@@ -188,27 +188,32 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
     })
   }
 
-  // Schema 1.4 corpus-only creature: no aonid anywhere, a book citation
-  // instead (oneOf aonid | corpus). ifrx.
-  describe('citation-only creature (no aonid)', () => {
+  // Schema 1.4 corpus-only creature: no aonid; corpus {book (PZO code),
+  // page, printing} is provenance, sources[0] is the source. ifrx.1.
+  describe('corpus creature (no aonid)', () => {
     const corpusOnly = () => creature({
       schema_version: 1.4,
-      corpus: { book: 'Monster Core', page: 212, printing: 2 },
+      sources: [{ name: 'Bestiary', page: 212 }],
+      corpus: { book: 'PZO2102', page: 12, printing: 2 },
       alternate_link: { 'game-obj': 'Monsters', alternate_type: 'legacy' },
     })
 
-    it('renders the stat block and the corpus citation as its source', () => {
+    it('shows sources[0] as Source and corpus as a provenance line', () => {
       const html = render(corpusOnly(), { onLoadMonster: () => {} })
       assert.match(html, /Monster__name[^>]*>Test Wolf/)
-      assert.match(html, /Monster__source[^>]*>Source: Monster Core, pg. 212 \(printing 2\)/)
+      assert.match(html, /Source: Bestiary, pg. 212/)
+      assert.match(html, /Corpus: PZO2102, pg. 12, printing 2/)
+      assert.doesNotMatch(html, /Source: PZO2102/)
     })
 
     it('offers no AoN loader without an aonid', () => {
       assert.doesNotMatch(render(corpusOnly(), { onLoadMonster: () => {} }), /Monster__alternateLink/)
     })
 
-    it('shows no citation line for an AoN creature', () => {
-      assert.doesNotMatch(render(creature({ schema_version: 1.4, aonid: 5 })), /Monster__source/)
+    it('shows Source but no Corpus line for an AoN creature', () => {
+      const html = render(creature({ schema_version: 1.4, aonid: 5, sources: [{ name: 'Bestiary', page: 30 }] }))
+      assert.match(html, /Source: Bestiary, pg. 30/)
+      assert.doesNotMatch(html, /Corpus:/)
     })
   })
 })
