@@ -18,6 +18,19 @@ import TemplateStatBlock from './components/TemplateStatBlock'
 import { useDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
 
+// Schema 1.4 corpus-only creatures carry a book citation instead of an aonid
+// (exactly one of the two); the citation is their provenance.
+const CorpusCitation = ({ corpus }) => {
+  if (!corpus || !corpus.book) { return null }
+  return (
+    <div className='Monster__source'>
+      Source: {corpus.book}
+      {corpus.page ? `, pg. ${corpus.page}` : ''}
+      {corpus.printing ? ` (printing ${corpus.printing})` : ''}
+    </div>
+  )
+}
+
 const CreatureStatBlockV1_3 = ({ data }) => {
   const { onLoadMonster, appliedTemplates } = useDisplay()
   const stat_block = data.stat_block
@@ -33,7 +46,7 @@ const CreatureStatBlockV1_3 = ({ data }) => {
           {data.edition ? (
             <span className='Monster__edition'>
               {' ('}{capitalize(data.edition)}{')'}
-              {data.alternate_link && onLoadMonster ? (
+              {data.alternate_link && data.alternate_link.aonid != null && onLoadMonster ? (
                 <span className='Monster__alternateLink'
                   onClick={() => onLoadMonster(`${data.alternate_link['game-obj']}:${data.alternate_link.aonid}`)}
                 > → {capitalize(data.alternate_link.alternate_type)}</span>
@@ -72,6 +85,8 @@ const CreatureStatBlockV1_3 = ({ data }) => {
       <Sections sections={data.sections} topLevel />
 
       <Family family={creature_type.family} />
+
+      <CorpusCitation corpus={data.corpus} />
 
       {appliedTemplates && appliedTemplates.length > 0 ? (
         <>

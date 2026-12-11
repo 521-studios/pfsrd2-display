@@ -187,4 +187,28 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
       assert.doesNotMatch(html, /Body\./)
     })
   }
+
+  // Schema 1.4 corpus-only creature: no aonid anywhere, a book citation
+  // instead (oneOf aonid | corpus). ifrx.
+  describe('citation-only creature (no aonid)', () => {
+    const corpusOnly = () => creature({
+      schema_version: 1.4,
+      corpus: { book: 'Monster Core', page: 212, printing: 2 },
+      alternate_link: { 'game-obj': 'Monsters', alternate_type: 'legacy' },
+    })
+
+    it('renders the stat block and the corpus citation as its source', () => {
+      const html = render(corpusOnly(), { onLoadMonster: () => {} })
+      assert.match(html, /Monster__name[^>]*>Test Wolf/)
+      assert.match(html, /Monster__source[^>]*>Source: Monster Core, pg. 212 \(printing 2\)/)
+    })
+
+    it('offers no AoN loader without an aonid', () => {
+      assert.doesNotMatch(render(corpusOnly(), { onLoadMonster: () => {} }), /Monster__alternateLink/)
+    })
+
+    it('shows no citation line for an AoN creature', () => {
+      assert.doesNotMatch(render(creature({ schema_version: 1.4, aonid: 5 })), /Monster__source/)
+    })
+  })
 })
