@@ -18,15 +18,25 @@ import TemplateStatBlock from './components/TemplateStatBlock'
 import { useDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
 
-// Schema 1.4 corpus-only creatures carry a book citation instead of an aonid
-// (exactly one of the two); the citation is their provenance.
-const CorpusCitation = ({ corpus }) => {
-  if (!corpus || !corpus.book) { return null }
+// Source line from sources[0], as for templates. Schema 1.4 corpus records
+// also carry corpus {book, page, printing}: book is the PZO code naming the
+// exact PDF and printing, so it renders as provenance, never as the source.
+const SourceLines = ({ sources, corpus }) => {
+  const src = sources && sources[0]
+  const hasCorpus = corpus && corpus.book
+  if (!src && !hasCorpus) { return null }
   return (
     <div className='Monster__source'>
-      Source: {corpus.book}
-      {corpus.page ? `, pg. ${corpus.page}` : ''}
-      {corpus.printing ? ` (printing ${corpus.printing})` : ''}
+      {src ? (
+        <div>Source: {src.name}{src.page ? `, pg. ${src.page}` : ''}</div>
+      ) : null}
+      {hasCorpus ? (
+        <div>
+          Corpus: {corpus.book}
+          {corpus.page ? `, pg. ${corpus.page}` : ''}
+          {corpus.printing ? `, printing ${corpus.printing}` : ''}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -86,7 +96,7 @@ const CreatureStatBlockV1_3 = ({ data }) => {
 
       <Family family={creature_type.family} />
 
-      <CorpusCitation corpus={data.corpus} />
+      <SourceLines sources={data.sources} corpus={data.corpus} />
 
       {appliedTemplates && appliedTemplates.length > 0 ? (
         <>
