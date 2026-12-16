@@ -169,6 +169,7 @@ describe('CreatureSearch (interactive)', () => {
     await afterDebounce()
     await act(async () => calls[0].resolve([row('Goblin'), row('Goblin Warrior'), row('Goblin Pyro')]))
 
+    assert.ok([...container.querySelectorAll('[role="status"]')].some((n) => n.textContent === '3 results'))
     assert.strictEqual(input.getAttribute('role'), 'combobox')
     assert.strictEqual(input.getAttribute('aria-expanded'), 'true')
     const list = container.querySelector('[role="listbox"]')
@@ -187,6 +188,14 @@ describe('CreatureSearch (interactive)', () => {
     key('ArrowUp')
     key('Enter')
     assert.deepStrictEqual(picked, ['Goblin Warrior'])
+
+    // Hover and keyboard share one highlight, so Enter opens what looks selected.
+    const goblin = container.querySelector('[data-name="Goblin"]')
+    // React derives mouseenter from mouseout on the element being left.
+    act(() => input.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true, relatedTarget: goblin })))
+    assert.deepStrictEqual(selected(), ['Goblin'])
+    key('Enter')
+    assert.deepStrictEqual(picked, ['Goblin Warrior', 'Goblin'])
 
     key('Escape')
     assert.strictEqual(input.value, '')

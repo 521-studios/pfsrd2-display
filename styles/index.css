@@ -485,11 +485,13 @@
   border-bottom: 1px solid #2a2a2a;
 }
 
-.CreatureSearch__result:hover,
-.ItemSearch__result:hover,
+/* One highlight for mouse and keyboard: hovering a row makes it the active
+   option (TypeAhead), so Enter always opens the row that looks selected. The
+   orange bar keeps it above 3:1 against the #222 rows (WCAG 1.4.11). */
 .CreatureSearch__result[aria-selected="true"],
 .ItemSearch__result[aria-selected="true"] {
   background: #333;
+  box-shadow: inset 3px 0 0 #F79639;
 }
 
 .CreatureSearch__name,

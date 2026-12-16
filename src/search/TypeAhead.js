@@ -118,11 +118,16 @@ export default function TypeAhead({
         {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
           <div className={`${block}__status`} role="status">No results</div>
         )}
+        {/* Announces the list opening to screen readers; not shown. */}
+        <div role="status" style={SR_ONLY}>
+          {!loading && results.length > 0 ? `${results.length} results` : ''}
+        </div>
         {results.map((r, i) => (
           <TypeAheadResult
             key={r.game_id}
             id={`${listId}-${i}`}
             selected={i === active}
+            onHover={() => setActive(i)}
             result={r}
             onSelect={onSelect}
             block={block}
@@ -134,7 +139,16 @@ export default function TypeAhead({
   )
 }
 
-function TypeAheadResult({ id, selected, result, onSelect, block, resultTestId }) {
+const SR_ONLY = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+}
+
+function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resultTestId }) {
   const ref = useRef(null)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
@@ -145,6 +159,7 @@ function TypeAheadResult({ id, selected, result, onSelect, block, resultTestId }
       id={id}
       role="option"
       aria-selected={selected}
+      onMouseEnter={onHover}
       className={`${block}__result`}
       data-testid={resultTestId}
       data-name={result.name}
@@ -197,6 +212,7 @@ TypeAhead.propTypes = {
 TypeAheadResult.propTypes = {
   id: PropTypes.string.isRequired,
   selected: PropTypes.bool.isRequired,
+  onHover: PropTypes.func.isRequired,
   result: PropTypes.shape({
     game_id: PropTypes.string,
     name: PropTypes.string,
