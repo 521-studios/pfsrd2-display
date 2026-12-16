@@ -52,7 +52,7 @@ const CreatureStatBlockV1_3 = ({ data }) => {
       <div className='Monster__header'>
         <div className='Monster__name'>{data.name}</div>
         <div className='Monster__level'>
-          {capitalize(data.type)} <Changed path="/stat_block/creature_type/level">{creatureLevel(data)}</Changed>
+          Creature <Changed path="/stat_block/creature_type/level">{creatureLevel(data)}</Changed>
           {data.edition ? (
             <span className='Monster__edition'>
               {' ('}{capitalize(data.edition)}{')'}
