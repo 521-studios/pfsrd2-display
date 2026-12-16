@@ -486,7 +486,9 @@
 }
 
 .CreatureSearch__result:hover,
-.ItemSearch__result:hover {
+.ItemSearch__result:hover,
+.CreatureSearch__result[aria-selected="true"],
+.ItemSearch__result[aria-selected="true"] {
   background: #333;
 }
 
