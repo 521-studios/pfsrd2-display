@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 
 // TypeAhead is the shared type-ahead behind CreatureSearch and ItemSearch — both
@@ -27,6 +27,10 @@ export default function TypeAhead({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
+  // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
+  const [active, setActive] = useState(-1)
+  const listId = useId()
+  useEffect(() => setActive(-1), [results])
   // Only the newest in-flight search may commit, so a slow early request can't
   // overwrite a fast later one (out-of-order races).
   const seq = useRef(0)
@@ -75,6 +79,22 @@ export default function TypeAhead({
     return () => clearTimeout(timer) // a new keystroke cancels the pending fetch
   }, [query, minChars, debounceMs, filtersKey, hasActiveFilter])
 
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown' && results.length) {
+      e.preventDefault()
+      setActive((i) => Math.min(i + 1, results.length - 1))
+    } else if (e.key === 'ArrowUp' && results.length) {
+      e.preventDefault()
+      setActive((i) => Math.max(i - 1, 0))
+    } else if (e.key === 'Enter' && results[active]) {
+      e.preventDefault()
+      onSelect(results[active])
+    } else if (e.key === 'Escape' && query) {
+      e.preventDefault()
+      setQuery('')
+    }
+  }
+
   return (
     <div className={block}>
       {filterBar}
@@ -84,17 +104,30 @@ export default function TypeAhead({
         placeholder={placeholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={onKeyDown}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={results.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         data-testid={inputTestId}
         autoFocus
       />
-      <div className={`${block}__results`}>
-        {loading && <div className={`${block}__status`}>Searching…</div>}
+      <div className={`${block}__results`} role="listbox" id={listId}>
+        {loading && <div className={`${block}__status`} role="status">Searching…</div>}
         {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
-          <div className={`${block}__status`}>No results</div>
+          <div className={`${block}__status`} role="status">No results</div>
         )}
-        {results.map((r) => (
+        {/* Announces the list opening to screen readers; not shown. */}
+        <div role="status" style={SR_ONLY}>
+          {!loading && results.length > 0 ? `${results.length} results` : ''}
+        </div>
+        {results.map((r, i) => (
           <TypeAheadResult
             key={r.game_id}
+            id={`${listId}-${i}`}
+            selected={i === active}
+            onHover={() => setActive(i)}
             result={r}
             onSelect={onSelect}
             block={block}
@@ -106,9 +139,27 @@ export default function TypeAhead({
   )
 }
 
-function TypeAheadResult({ result, onSelect, block, resultTestId }) {
+const SR_ONLY = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+}
+
+function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resultTestId }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [selected])
   return (
     <div
+      ref={ref}
+      id={id}
+      role="option"
+      aria-selected={selected}
+      onMouseEnter={onHover}
       className={`${block}__result`}
       data-testid={resultTestId}
       data-name={result.name}
@@ -159,6 +210,9 @@ TypeAhead.propTypes = {
 }
 
 TypeAheadResult.propTypes = {
+  id: PropTypes.string.isRequired,
+  selected: PropTypes.bool.isRequired,
+  onHover: PropTypes.func.isRequired,
   result: PropTypes.shape({
     game_id: PropTypes.string,
     name: PropTypes.string,

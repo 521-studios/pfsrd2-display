@@ -156,4 +156,66 @@ describe('CreatureSearch (interactive)', () => {
     await act(async () => calls[1].resolve([row('Ogre')]))
     assert.deepStrictEqual(names(), ['Ogre'])
   })
+
+  it('arrow keys move the highlight, Enter selects it, Escape clears (q8sj)', async () => {
+    const { search, calls } = deferredSearch()
+    const picked = []
+    mount(search, { onSelect: (r) => picked.push(r.name) })
+    const input = container.querySelector('[data-testid="creature-search"]')
+    const key = (k) => act(() => input.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true })))
+    const selected = () =>
+      [...container.querySelectorAll('[role="option"]')].filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.dataset.name)
+    type('gob')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([row('Goblin'), row('Goblin Warrior'), row('Goblin Pyro')]))
+
+    assert.ok([...container.querySelectorAll('[role="status"]')].some((n) => n.textContent === '3 results'))
+    assert.strictEqual(input.getAttribute('role'), 'combobox')
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'true')
+    const list = container.querySelector('[role="listbox"]')
+    assert.strictEqual(input.getAttribute('aria-controls'), list.id)
+    key('Enter')
+    assert.deepStrictEqual(picked, [], 'Enter with nothing highlighted selects nothing')
+
+    key('ArrowDown')
+    key('ArrowDown')
+    assert.deepStrictEqual(selected(), ['Goblin Warrior'])
+    assert.strictEqual(input.getAttribute('aria-activedescendant'),
+      container.querySelector('[aria-selected="true"]').id)
+    key('ArrowDown')
+    key('ArrowDown') // clamps at the last result
+    assert.deepStrictEqual(selected(), ['Goblin Pyro'])
+    key('ArrowUp')
+    key('Enter')
+    assert.deepStrictEqual(picked, ['Goblin Warrior'])
+
+    // Hover and keyboard share one highlight, so Enter opens what looks selected.
+    const goblin = container.querySelector('[data-name="Goblin"]')
+    // React derives mouseenter from mouseout on the element being left.
+    act(() => input.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true, relatedTarget: goblin })))
+    assert.deepStrictEqual(selected(), ['Goblin'])
+    key('Enter')
+    assert.deepStrictEqual(picked, ['Goblin Warrior', 'Goblin'])
+
+    key('Escape')
+    assert.strictEqual(input.value, '')
+    assert.deepStrictEqual(names(), [])
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'false')
+  })
+
+  it('new results drop the old highlight', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    const input = container.querySelector('[data-testid="creature-search"]')
+    type('gob')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([row('Goblin'), row('Goblin Warrior')]))
+    act(() => input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    assert.ok(input.getAttribute('aria-activedescendant'))
+    type('gobl')
+    await afterDebounce()
+    await act(async () => calls[1].resolve([row('Goblin Warrior')]))
+    assert.strictEqual(input.getAttribute('aria-activedescendant'), null)
+    assert.strictEqual(container.querySelector('[aria-selected="true"]'), null)
+  })
 })
