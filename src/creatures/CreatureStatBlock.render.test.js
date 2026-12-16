@@ -64,6 +64,12 @@ describe('CreatureStatBlock (render)', () => {
     assert.doesNotMatch(html, /Monster__edition/)
   })
 
+  it('heads NPCs "Creature N" like the books, not "Npc N" (9jmo)', () => {
+    for (const schema_version of [undefined, 1.4]) {
+      assert.match(render(creature({ type: 'npc', schema_version })), /Monster__level">Creature 1/)
+    }
+  })
+
   it('renders the core stat lines from the stat block', () => {
     const html = render(creature({ schema_version: 1.4 }))
     assert.match(html, /Perception<\/strong> <span>\+7</)
