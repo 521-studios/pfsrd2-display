@@ -143,7 +143,9 @@ const Ability = (props) => {
     { label: 'Prerequisite', content: ability.prerequisite },
     { label: 'Requirement', content: ability.requirement },
     { label: 'Requirements', content: ability.requirements },
-    { label: 'Frequency', content: ability.frequency },
+    // A breath weapon's "can't use … again for 1d4 rounds" is parsed into frequency;
+    // the book prints no label for it, so it shows only when the prose doesn't say it.
+    { label: 'Frequency', content: says(ability.frequency) ? null : ability.frequency },
     { label: 'Trigger', content: ability.trigger },
     { label: null, content: ability.text },
     { label: 'Effect', content: ability.effect },

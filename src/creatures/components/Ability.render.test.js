@@ -110,8 +110,13 @@ describe('Ability (render) — book order, no repeated numbers', () => {
     const b = html(boiling)
     assert.ok(b.indexOf('Trigger') < b.indexOf('Effect'))
     assert.match(b, /melee attack<\/span><\/span><span>; <strong class="Monster__ability-label">Effect/)
-    const p = html(pyre)
-    assert.ok(p.indexOf('Frequency') < p.indexOf('The dragon breathes'))
+  })
+
+  it('hides a Frequency the prose already states (breath weapons), keeps one it does not', () => {
+    const p = html({ ...pyre, text: `${pyre.text} The dragon can't use Pyre Breath again for 1d4 rounds.` })
+    assert.doesNotMatch(p, /Frequency/)
+    const f = html({ name: 'F', frequency: 'once per day', text: 'It heals.' })
+    assert.ok(f.indexOf('Frequency') < f.indexOf('It heals.'))
   })
 
   it('keeps a line the prose does not state, e.g. a template-raised DC', () => {
