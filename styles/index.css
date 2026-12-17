@@ -854,7 +854,8 @@
 @media (pointer: coarse) {
   .ItemSlotPicker__filter,
   .ItemSlotPicker__name-input,
-  .ItemSlotPicker__spell-input {
+  .ItemSlotPicker__spell-input,
+  .ItemSlotPicker__price-mode {
     min-height: 44px;
   }
 }
@@ -903,8 +904,12 @@
   font-size: 11px;
   color: #999;
 }
+/* 24px target (WCAG 2.5.8); 44px on touch, above. */
 .ItemSlotPicker__price-mode {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 24px;
   margin: 0.2rem 0 0.4rem;
   font-size: 0.9em;
 }
