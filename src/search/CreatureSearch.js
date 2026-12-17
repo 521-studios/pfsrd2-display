@@ -58,4 +58,8 @@ CreatureSearch.propTypes = {
   placeholder: PropTypes.string,
   minChars: PropTypes.number,
   debounceMs: PropTypes.number,
+  ariaLabel: PropTypes.string,
+  inputId: PropTypes.string,
+  clearOnSelect: PropTypes.bool,
+  autoFocus: PropTypes.bool,
 }
