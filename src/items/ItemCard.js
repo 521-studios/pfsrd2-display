@@ -80,6 +80,9 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
     ? stat_block.offense.weapon_modes
     : []
   const heldSpell = stat_block.spell_slots && stat_block.spell_slots.spell
+  // Runes applied through Customize (the API records each in stat_block.runes),
+  // including property runes, which change no numbers on the card.
+  const runes = Array.isArray(stat_block.runes) ? stat_block.runes : []
   const allVariants = Array.isArray(stat_block.variants) ? stat_block.variants : []
   // Only a real choice (>1) counts; a lone entry equals the base and renders plainly.
   const hasVariants = allVariants.length > 1
@@ -143,6 +146,18 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
             {heldSpell.rank != null ? ` (rank ${heldSpell.rank})` : ''}
           </div>
         </Changed>
+      ) : null}
+
+      {runes.length > 0 ? (
+        <div className='Monster__runes' data-testid='item-runes'>
+          <strong className='Monster__heading'>Runes </strong>
+          {runes.map((rune, i) => (
+            <React.Fragment key={i}>
+              {i > 0 ? ', ' : ''}
+              <Changed path={`/stat_block/runes/${i}`}>{rune.name}</Changed>
+            </React.Fragment>
+          ))}
+        </div>
       ) : null}
 
       {shownPrice && shownPrice.text ? (

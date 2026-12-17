@@ -105,4 +105,19 @@ describe('ItemCard offense rendering + highlighting', () => {
     assert.match(html, /Monster__trait--category[^>]*>Artifacts</)
     assert.doesNotMatch(html, /Monster__trait--subcategory/)
   })
+
+  // The API's shape: the first rune adds the whole list, later ones append.
+  it('lists applied runes and highlights each one the patches added (6cpk)', () => {
+    const item = { name: 'Longsword', stat_block: { runes: [{ name: 'Weapon Potency (+1)', level: 2 }, { name: 'Flaming', level: 8 }] } }
+    const runePatches = [
+      { change_category: 'rune', template_name: 'Weapon Potency (+1)', operations: [{ op: 'add', path: '/stat_block/runes', value: [{ name: 'Weapon Potency (+1)' }] }] },
+      { change_category: 'rune', template_name: 'Flaming', operations: [{ op: 'add', path: '/stat_block/runes/-', value: { name: 'Flaming' } }] },
+    ]
+    const html = renderToStaticMarkup(React.createElement(ItemCard, { data: item, patches: runePatches }))
+    assert.match(html, /data-testid="item-runes"/)
+    assert.match(html, /title="Modified by Weapon Potency \(\+1\)"[^>]*>Weapon Potency \(\+1\)</)
+    assert.match(html, /title="Modified by Flaming"[^>]*>Flaming</)
+    // No runes → no line.
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(ItemCard, { data: { name: 'Club', stat_block: {} } })), /item-runes/)
+  })
 })

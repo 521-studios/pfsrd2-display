@@ -36,10 +36,10 @@ export function buildChangedPaths(patchGroups, creature) {
         // all existing items). Instead, count appends and compute indexed paths below.
         const arrayPath = op.path.slice(0, -2)
         appendCounts[arrayPath] = (appendCounts[arrayPath] || 0) + 1
-        if (group.template_name) {
-          appendSources[arrayPath] = appendSources[arrayPath] || new Set()
-          appendSources[arrayPath].add(group.template_name)
-        }
+        // One source per append, in order, so each new element is credited to the
+        // group that appended it (not to every group that appended to the array).
+        appendSources[arrayPath] = appendSources[arrayPath] || []
+        appendSources[arrayPath].push(group.template_name)
       } else {
         paths.add(op.path)
         attribute(op.path, group.template_name)
@@ -56,9 +56,7 @@ export function buildChangedPaths(patchGroups, creature) {
         const startIdx = array.length - count
         for (let idx = startIdx; idx < array.length; idx++) {
           paths.add(`${arrayPath}/${idx}`)
-          for (const name of appendSources[arrayPath] || []) {
-            attribute(`${arrayPath}/${idx}`, name)
-          }
+          attribute(`${arrayPath}/${idx}`, (appendSources[arrayPath] || [])[idx - startIdx])
         }
       }
     }
@@ -76,13 +74,16 @@ export function buildChangedPaths(patchGroups, creature) {
 export function changeSources(changedPaths, path) {
   const sources = changedPaths && changedPaths.sources
   if (!sources || !path) return []
-  const names = new Set()
+  // A path's own (or its descendants') attribution wins over an ancestor's: when
+  // one group adds a whole array and a later group appends to it, the appended
+  // element is credited to its appender only. Ancestors are the fallback.
+  const own = new Set()
+  const inherited = new Set()
   for (const [cp, set] of sources) {
-    if (cp === path || cp.startsWith(path + '/') || path.startsWith(cp + '/')) {
-      for (const n of set) names.add(n)
-    }
+    const target = cp === path || cp.startsWith(path + '/') ? own : path.startsWith(cp + '/') ? inherited : null
+    if (target) for (const n of set) target.add(n)
   }
-  return [...names]
+  return [...(own.size ? own : inherited)]
 }
 
 /**
