@@ -25,6 +25,11 @@ test('applyItemEffect posts the in-progress item and adds ?grade when present', 
   assert.deepEqual(JSON.parse(calls[0].body), item) // the whole in-progress item is sent
   assert.equal(out.applied, 'Weapon Potency (+1)')
 
+  // A material passes its grade, shield form and price mode.
+  await applyItemEffect({ post, itemGameId: 'rap', item, effectGameId: 'ci', grade: 'low', form: 'buckler', price: 'replace' })
+  assert.equal(calls[1].path, '/entries/rap/apply/ci?grade=low&form=buckler&price=replace')
+  calls.splice(1, 1)
+
   // No grade → no query string.
   await applyItemEffect({ post, itemGameId: 'rap', item, effectGameId: 'flaming' })
   assert.equal(calls[1].path, '/entries/rap/apply/flaming')

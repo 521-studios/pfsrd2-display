@@ -26,6 +26,7 @@ describe('ItemSlotPicker', () => {
     assert.match(html, /Fundamental Runes/)
     assert.match(html, /Property Runes/)
     assert.match(html, /Materials/)
+    assert.match(html, /<input type="checkbox"\/> Material price replaces the item&#x27;s price/) // add by default (7r9w)
     assert.match(html, /Weapon Potency/)
     assert.match(html, /Flaming/)
     assert.match(html, /Cold Iron/)
