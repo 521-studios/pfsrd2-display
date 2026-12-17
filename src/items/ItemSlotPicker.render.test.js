@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import React from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
-import ItemSlotPicker, { materialGradeOptions } from './ItemSlotPicker.js'
+import ItemSlotPicker, { materialGradeOptions, filterCandidates } from './ItemSlotPicker.js'
 
 const eligibility = {
   item: { game_id: 'rap', name: 'Rapier', host: 'weapon' },
@@ -139,6 +139,26 @@ describe('ItemSlotPicker', () => {
       ['Standard', '1 gp'],
       ['Odd Thing · Item 3', '+1 gp per Bulk'],
     ])
+  })
+
+  it('sorts each section by name and renders a filter box above a scroll region (2zwu)', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ItemSlotPicker, { eligibility, stack: [{ applied: 'Striking' }], onApply: () => {} }),
+    )
+    assert.ok(html.indexOf('Striking</span>') < html.indexOf('Weapon Potency'), 'fundamental runes A-Z')
+    assert.match(html, /data-testid="slot-filter"/)
+    // Applied tags sit above the list, the list in its own bounded region.
+    assert.ok(html.indexOf('applied-tag') < html.indexOf('slot-options'))
+    assert.ok(html.indexOf('slot-filter') < html.indexOf('slot-options'))
+  })
+
+  it('filterCandidates matches case-insensitively and sorts by name (2zwu)', () => {
+    const list = [{ name: 'Frost' }, { name: 'Flaming' }, { name: 'Shock' }, { name: 'Ghost Touch' }]
+    assert.deepStrictEqual(filterCandidates(list, '').map((c) => c.name), ['Flaming', 'Frost', 'Ghost Touch', 'Shock'])
+    assert.deepStrictEqual(filterCandidates(list, ' fl ').map((c) => c.name), ['Flaming'])
+    assert.deepStrictEqual(filterCandidates(list, 'OST').map((c) => c.name), ['Frost', 'Ghost Touch'])
+    assert.deepStrictEqual(filterCandidates(undefined, 'x'), [])
+    assert.deepStrictEqual(list.map((c) => c.name), ['Frost', 'Flaming', 'Shock', 'Ghost Touch'], 'input not mutated')
   })
 
   it('renders nothing without eligibility', () => {

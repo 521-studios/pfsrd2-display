@@ -841,6 +841,27 @@
   border-radius: 3px;
   color: #e0e0e0;
 }
+.ItemSlotPicker__filter {
+  padding: 4px 8px;
+  background: #1a1a1a;
+  border: 1px solid #3a332a;
+  border-radius: 3px;
+  color: #e0e0e0;
+}
+/* Caps the browse list so the resulting item (name, level, price) the consumer
+   renders after the picker stays in view while choosing. */
+.ItemSlotPicker__options {
+  max-height: 45vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.ItemSlotPicker__empty {
+  margin: 0;
+  color: #888;
+  font-size: 13px;
+}
 .ItemSlotPicker__section {
   border: 1px solid #2c261e;
   border-radius: 4px;
