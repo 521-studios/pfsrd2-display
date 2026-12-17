@@ -11,13 +11,24 @@ const Ability = (props) => {
 
   if (!ability) { return null }
 
-  // A trailing "." goes before the ability text iff a stat line rendered — i.e. any of
-  // area (non-empty) / range / saving_throw / damage is present. Derived, not set as a
-  // side effect of the stat-line renderers (2ne).
-  const period =
-    (ability.area && ability.area.length > 0) || ability.range || ability.saving_throw || ability.damage
-      ? '.'
-      : ''
+  // Books print the save DC, damage, area and range once, inside the sentence. A
+  // structured stat line renders only when the prose doesn't already say it, so a
+  // template-changed DC (absent from the unchanged text) still shows (lcyx).
+  const prose = [ability.text, ability.effect].filter(Boolean).join(' ')
+  const says = (s) =>
+    !!s && new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(prose)
+  const saves = ability.saving_throw
+    ? (Array.isArray(ability.saving_throw) ? ability.saving_throw : [ability.saving_throw])
+    : []
+  const show = {
+    area: !!ability.area && ability.area.length > 0 && !ability.area.every((a) => says(a.text)),
+    range: !!ability.range && !says(ability.range.text),
+    save: saves.length > 0 && !saves.every((st) => st.dc && says(`DC ${st.dc}`)),
+    damage: !!ability.damage && ability.damage.length > 0 && !ability.damage.every((d) => says(d.formula)),
+  }
+
+  // A trailing "." goes before the ability text iff a stat line rendered (2ne).
+  const period = show.area || show.range || show.save || show.damage ? '.' : ''
 
   const renderAction = (ability) => {
     const action = ability.action_type || ability.action
@@ -42,7 +53,7 @@ const Ability = (props) => {
   }
 
   const renderRange = (ability) => {
-    if (!ability.range) { return null }
+    if (!show.range) { return null }
     const r = ability.range
     const display = r.touch ? 'touch' : r.text || `${r.range} ${r.unit}`
     return (
@@ -56,7 +67,7 @@ const Ability = (props) => {
   }
 
   const renderArea = (ability) => {
-    if (!ability.area || ability.area.length === 0) { return null }
+    if (!show.area) { return null }
     return (
       <span>
         {' '}
@@ -68,11 +79,9 @@ const Ability = (props) => {
   }
 
   const renderSavingThrow = (ability) => {
-    if (!ability.saving_throw) { return null }
-
-    // Handle both array (1.4) and object (1.3) formats
+    if (!show.save) { return null }
+    // saving_throw is an array in 1.4, an object in 1.3
     const isArray = Array.isArray(ability.saving_throw)
-    const saves = isArray ? ability.saving_throw : [ability.saving_throw]
 
     return (
       <span>
@@ -96,21 +105,10 @@ const Ability = (props) => {
   }
 
   const renderDamage = (ability) => {
-    const _dam = (damage) => {
-      let retval = ""
-      if (damage.formula) {
-        retval += `${damage.formula} `
-      }
-      if (damage.damage_type) {
-        retval += `${damage.damage_type} `
-      }
-      if (damage.notes) {
-        retval += `${damage.notes}`
-      }
-      return retval
-    }
+    const _dam = (d) =>
+      [d.formula, d.persistent ? 'persistent' : null, d.damage_type, d.notes].filter(Boolean).join(' ')
 
-    if (!ability.damage) { return null }
+    if (!show.damage) { return null }
     return (
       <Changed path={basePath ? `${basePath}/damage` : null}>
         <span>
@@ -135,19 +133,21 @@ const Ability = (props) => {
     )
   }
 
-  // Detail sections + affliction stages that trail the ability text, each separated by
-  // "; " (the first by " "). Sections render only when present; every stage entry
-  // renders. Built as one ordered list so the separator comes from position, not a
-  // mutated closure variable (2ne). Order matches the original JSX: the labelled
-  // sections, then the stages, then Special.
-  const detailSegments = [
+  // Sections around the ability text, in book order: cost/prerequisites/frequency/
+  // trigger lead, the text sits where an unlabelled Effect would, then effect,
+  // onset, duration, stages and Special (lcyx). A section is joined to the one
+  // before it with "; " unless that one already ends a sentence; the first gets " ".
+  const segments = [
     { label: null, content: ability.context },
     { label: 'Cost', content: ability.cost },
     { label: 'Prerequisite', content: ability.prerequisite },
     { label: 'Requirement', content: ability.requirement },
     { label: 'Requirements', content: ability.requirements },
-    { label: 'Frequency', content: ability.frequency },
+    // A breath weapon's "can't use … again for 1d4 rounds" is parsed into frequency;
+    // the book prints no label for it, so it shows only when the prose doesn't say it.
+    { label: 'Frequency', content: says(ability.frequency) ? null : ability.frequency },
     { label: 'Trigger', content: ability.trigger },
+    { label: null, content: ability.text },
     { label: 'Effect', content: ability.effect },
     { label: 'Onset', content: ability.onset },
     { label: 'Maximum Duration', content: ability.maximum_duration },
@@ -155,11 +155,10 @@ const Ability = (props) => {
     .filter((seg) => seg.content)
     .concat((ability.stages || []).map((s, j) => ({ label: s.name || `Stage ${j + 1}`, content: s.text })))
     .concat(ability.special ? [{ label: 'Special', content: ability.special }] : [])
-    .map((seg, k) => (
+    .map((seg, k, all) => (
       <span key={k}>
-        {k === 0 ? ' ' : '; '}
-        <strong className="Monster__ability-label">{seg.label}</strong>
-        {' '}
+        {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
+        {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
         <Markdown text={seg.content} />
       </span>
     ))
@@ -198,12 +197,8 @@ const Ability = (props) => {
         renderSavingThrow(ability)
       }{
         renderDamage(ability)
-      }{period}{' '}{
-        typeof ability.text === 'undefined'
-          ? null
-          : <Markdown text={ability.text} />
-      }{
-        detailSegments
+      }{period}{
+        segments
       }{
         renderSuccess(ability.critical_success, "Critical Success")
       }{

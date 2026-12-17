@@ -4,13 +4,9 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Ability from './Ability.js'
 
-// 2ne: Ability.js computed its trailing period and its section separators by mutating
-// render-local variables (`period` set as a side effect of the stat-line renderers;
-// `semicolon` flipped " "→"; " by a separator() closure). These characterization
-// tests lock the exact output so the mutation can be replaced by pure derivation:
-//   - a stat line (area/range/save/damage) puts a "." before the ability text;
-//   - the detail sections + stages are separated by "; ", the FIRST by " ";
-//   - sections render only when present; stages render for every stage entry.
+// 2ne + lcyx: a stat line (area/range/save/damage) puts a "." before the first section;
+// sections run in book order (lead sections, text, effect, stages, Special), each joined
+// to the previous with "; " unless that one already ends a sentence.
 
 const rich = {
   name: 'Breath Weapon',
@@ -35,29 +31,25 @@ describe('Ability (render) — period + separators', () => {
     assert.match(html, /<strong class="Monster__ability-label">Area<\/strong> 20-foot cone/)
     assert.match(html, /<strong class="Monster__ability-label">Range<\/strong> <span>30 feet<\/span>/)
     assert.match(html, /<strong class="Monster__ability-label">Save<\/strong> <span>basic DC 25 Reflex<\/span>/)
-    assert.match(html, /<strong class="Monster__ability-label">Damage<\/strong> 4d6 fire /)
+    assert.match(html, /<strong class="Monster__ability-label">Damage<\/strong> 4d6 fire<\/span>\./)
   })
 
-  it('puts a "." before the ability text when a stat line is present', () => {
-    assert.match(html, /4d6 fire <\/span>\. <span class="Markdown">The dragon breathes fire\.<\/span>/)
+  it('puts a "." after the stat line, then the first section with " "', () => {
+    assert.match(html, /4d6 fire<\/span>\.<span> <strong class="Monster__ability-label">Cost<\/strong>/)
   })
 
-  it('separates the FIRST detail section with " " and the rest with "; "', () => {
-    assert.match(html, /<span> <strong class="Monster__ability-label">Cost<\/strong>/) // first → " "
-    assert.match(html, /<span>; <strong class="Monster__ability-label">Frequency<\/strong>/) // rest → "; "
-    assert.match(html, /<span>; <strong class="Monster__ability-label">Effect<\/strong>/)
-    assert.match(html, /<span>; <strong class="Monster__ability-label">Stage 1<\/strong>/)
+  it('joins with "; " unless the previous section ends a sentence', () => {
+    assert.match(html, /<span>; <strong class="Monster__ability-label">Frequency<\/strong>/)
+    assert.match(html, /<span>; <span class="Markdown">The dragon breathes fire\./) // after "once per day"
+    assert.match(html, /<span> <strong class="Monster__ability-label">Effect<\/strong>/) // after "fire."
+    assert.match(html, /<span> <strong class="Monster__ability-label">Stage 1<\/strong>/)
     assert.match(html, /<span>; <strong class="Monster__ability-label">Stage 2<\/strong>/)
     assert.match(html, /<span>; <strong class="Monster__ability-label">Special<\/strong>/)
   })
 
-  it('orders sections then stages then special, matching the JSX order', () => {
-    const order = ['Cost', 'Frequency', 'Effect', 'Stage 1', 'Stage 2', 'Special'].map((s) => html.indexOf(s))
-    assert.deepStrictEqual(
-      order,
-      [...order].sort((a, b) => a - b),
-      'detail segments must stay in cost→frequency→effect→stages→special order',
-    )
+  it('orders cost, frequency, text, effect, stages, special', () => {
+    const order = ['Cost', 'Frequency', 'The dragon breathes', 'Effect', 'Stage 1', 'Stage 2', 'Special'].map((s) => html.indexOf(s))
+    assert.deepStrictEqual(order, [...order].sort((a, b) => a - b))
   })
 })
 
@@ -71,12 +63,76 @@ describe('Ability (render) — each stat field independently triggers the period
   for (const [field, ability] of cases) {
     it(`${field} alone puts a "." before the text`, () => {
       const html = renderToStaticMarkup(<Ability ability={ability} i={0} basePath="/x" />)
-      assert.match(html, /\. <span class="Markdown">t<\/span>/)
+      assert.match(html, /\.<span> <span class="Markdown">t<\/span>/)
     })
   }
   it('an empty area array does NOT trigger the period', () => {
     const html = renderToStaticMarkup(<Ability ability={{ name: 'A', area: [], text: 't' }} i={0} basePath="/x" />)
-    assert.doesNotMatch(html, /\. <span class="Markdown">t/)
+    assert.doesNotMatch(html, /\.<span> <span class="Markdown">t/)
+  })
+})
+
+// lcyx: Adult Cinder Dragon (Monster Core 2) as served on staging.
+describe('Ability (render) — book order, no repeated numbers', () => {
+  const boiling = {
+    name: 'Boiling Blood',
+    action_type: { name: 'Reaction' },
+    traits: [{ name: 'Fire' }],
+    damage: [{ damage_type: 'fire', formula: '8d6' }],
+    saving_throw: [{ basic: true, dc: 34, save_type: 'Ref' }],
+    trigger: 'The dragon is critically hit with a melee attack',
+    effect: "The dragon's superheated blood spills onto the attacker. The target takes 8d6 fire damage (DC 34 basic Reflex save).",
+  }
+  const pyre = {
+    name: 'Pyre Breath',
+    area: [{ shape: 'cone', size: 50, text: '50-foot cone', unit: 'feet' }],
+    damage: [{ damage_type: 'fire', formula: '13d6' }, { damage_type: 'fire', formula: '2d6', persistent: true }],
+    frequency: '1d4 rounds',
+    saving_throw: [{ basic: true, dc: 34, save_type: 'Ref' }],
+    text: 'The dragon breathes a blast of flame that deals 13d6 fire damage in a 50-foot cone (DC 34 basic Reflex save). Creatures that critically fail their save catch fire, taking 2d6 persistent fire damage.',
+  }
+  const stoke = {
+    name: 'Stoke the Flames',
+    damage: [{ damage_type: 'fire', formula: '4d6' }],
+    range: { range: 60, text: 'within 60 feet', unit: 'feet' },
+    text: 'Every foe within 60 feet that is taking persistent fire damage takes 4d6 fire damage.',
+  }
+  const html = (a) => renderToStaticMarkup(<Ability ability={a} i={0} />)
+
+  it('drops save/damage/area/range lines the prose already states', () => {
+    for (const a of [boiling, pyre, stoke]) {
+      assert.doesNotMatch(html(a), /Monster__ability-label">(Save|Damage|Area|Range)</, a.name)
+      assert.doesNotMatch(html(a), /<\/span>\.<span>/, `${a.name}: no stray period`)
+    }
+  })
+
+  it('puts Trigger before Effect and Frequency before the text', () => {
+    const b = html(boiling)
+    assert.ok(b.indexOf('Trigger') < b.indexOf('Effect'))
+    assert.match(b, /melee attack<\/span><\/span><span>; <strong class="Monster__ability-label">Effect/)
+  })
+
+  it('hides a Frequency the prose already states (breath weapons), keeps one it does not', () => {
+    const p = html({ ...pyre, text: `${pyre.text} The dragon can't use Pyre Breath again for 1d4 rounds.` })
+    assert.doesNotMatch(p, /Frequency/)
+    const f = html({ name: 'F', frequency: 'once per day', text: 'It heals.' })
+    assert.ok(f.indexOf('Frequency') < f.indexOf('It heals.'))
+  })
+
+  it('keeps a line the prose does not state, e.g. a template-raised DC', () => {
+    const elite = { ...boiling, saving_throw: [{ basic: true, dc: 36, save_type: 'Ref' }] }
+    assert.match(html(elite), /Save<\/strong> <span>basic DC 36 Ref<\/span>/)
+    assert.doesNotMatch(html(elite), /Damage<\/strong>/)
+  })
+
+  it('does not count "3d6" inside "13d6" as stated', () => {
+    const a = { name: 'A', damage: [{ formula: '3d6', damage_type: 'fire' }], text: 'deals 13d6 fire.' }
+    assert.match(html(a), /Damage<\/strong> 3d6 fire<\/span>\./)
+  })
+
+  it('renders persistent damage with no space before the full stop', () => {
+    const a = { name: 'A', damage: [{ formula: '2d6', damage_type: 'fire', persistent: true }] }
+    assert.match(html(a), /Damage<\/strong> 2d6 persistent fire<\/span>\.</)
   })
 })
 
