@@ -249,7 +249,7 @@ const WeaponMode = ({ mode, index, labelled, hands }) => {
             <span className='Monster__weapon-attack'>
               <strong className='Monster__heading'>Attack </strong>
               {signed(m.bonus_value)}
-              {m.bonus_type ? ` ${m.bonus_type}` : ''}
+              {m.bonus_type ? ` ${m.bonus_type} bonus` : ''}
             </span>
           </Changed>
         ) : null,

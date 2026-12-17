@@ -1020,6 +1020,13 @@
 .Monster__offense {
   margin: 0.3rem 0;
 }
+/* A strike row is a flex row of facts, not a hanging-indent paragraph: cancel
+   .Monster__offense > div's text-indent, which the facts inherit and which drew
+   each one 1.5em left of its own box, over the fact before it (aj2q). */
+.Monster__offense > .Monster__weapon-mode {
+  padding-left: 0;
+  text-indent: 0;
+}
 .Monster__weapon-mode {
   display: flex;
   flex-wrap: wrap;
