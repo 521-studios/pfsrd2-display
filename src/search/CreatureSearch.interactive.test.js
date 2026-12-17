@@ -155,6 +155,7 @@ describe('CreatureSearch (interactive)', () => {
     assert.deepStrictEqual([calls[1].filters.levelMin, calls[1].filters.levelMax], ['3', '5'])
     await act(async () => calls[1].resolve([row('Ogre')]))
     assert.deepStrictEqual(names(), ['Ogre'])
+    assert.ok([...container.querySelectorAll('[role="status"]')].some((n) => n.textContent === '1 result'))
   })
 
   it('arrow keys move the highlight, Enter selects it, Escape clears (q8sj)', async () => {

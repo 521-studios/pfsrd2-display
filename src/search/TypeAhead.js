@@ -120,7 +120,7 @@ export default function TypeAhead({
         )}
         {/* Announces the list opening to screen readers; not shown. */}
         <div role="status" style={SR_ONLY}>
-          {!loading && results.length > 0 ? `${results.length} results` : ''}
+          {!loading && results.length > 0 ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : ''}
         </div>
         {results.map((r, i) => (
           <TypeAheadResult
