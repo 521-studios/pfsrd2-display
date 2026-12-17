@@ -44,8 +44,8 @@ test('customize: name a weapon + apply a graded rune → highlighted result', as
 
   // The applied stack shows it, and the result highlights the added attack bonus.
   await expect(picker.getByTestId('applied-tag')).toContainText('Weapon Potency')
-  await expect(card.locator('.Monster__changed')).toBeVisible()
-  await expect(card.locator('.Monster__weapon-attack')).toContainText('item')
+  // (Level and price highlight too since 7r9w, so scope to the attack fact.)
+  await expect(card.locator('.Monster__changed .Monster__weapon-attack')).toContainText('item bonus')
 
   // Stack a second rune (Striking) → the damage dice bump + re-render, highlighted.
   const striking = row(/^Striking$/)
@@ -57,6 +57,11 @@ test('customize: name a weapon + apply a graded rune → highlighted result', as
     await striking.getByTestId('apply-candidate').click()
   }
   await expect(card.locator('.Monster__weapon-damage')).toContainText('2d6')
+  // aj2q: the Attack and Damage facts never overlap (an inherited hanging
+  // indent once drew the attack text over the damage line).
+  const a = await card.locator('.Monster__weapon-attack').first().boundingBox()
+  const d = await card.locator('.Monster__weapon-damage').first().boundingBox()
+  expect(a.x + a.width <= d.x + 1 || d.y >= a.y + a.height - 1, `attack ${JSON.stringify(a)} overlaps damage ${JSON.stringify(d)}`).toBe(true)
   // The 1-handed rapier must stay 1-handed (regression guard for the hands bug).
   await expect(card.locator('.Monster__name')).toHaveText('Sting')
 

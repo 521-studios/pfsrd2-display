@@ -42,7 +42,7 @@ describe('ItemCard offense rendering + highlighting', () => {
     assert.match(html, /Damage/)
     assert.match(html, /2d6 piercing/)
     assert.match(html, /Attack/)
-    assert.match(html, /\+1 item/)
+    assert.match(html, /\+1 item bonus/)
   })
 
   it('highlights the damage formula and the attack modifier when patched', () => {
