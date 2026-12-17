@@ -30,11 +30,15 @@ export default function ItemSlotPicker({
 }) {
   // Remove/clear unmount the clicked button; hand focus back to the panel.
   const rootRef = useRef(null)
+  const [filter, setFilter] = useState('')
   if (!eligibility) return null
   const refocus = (fn) => () => { fn(); rootRef.current?.focus() }
   const { item, runes, materials, spells } = eligibility
-  const fundamental = (runes && runes.fundamental) || []
-  const property = (runes && runes.property) || []
+  const fundamental = filterCandidates(runes && runes.fundamental, filter)
+  const property = filterCandidates(runes && runes.property, filter)
+  const shownMaterials = filterCandidates(materials, filter)
+  const total = ((runes && runes.fundamental) || []).length + ((runes && runes.property) || []).length + (materials || []).length
+  const none = filter && !fundamental.length && !property.length && !shownMaterials.length
 
   return (
     <div className="ItemSlotPicker" data-testid="item-slot-picker" ref={rootRef} tabIndex={-1}>
@@ -50,13 +54,6 @@ export default function ItemSlotPicker({
           onChange={(e) => onNameChange && onNameChange(e.target.value)}
         />
       </label>
-
-      <RuneSection title="Fundamental Runes" candidates={fundamental} onApply={onApply} loading={loading} />
-      <RuneSection title="Property Runes" candidates={property} onApply={onApply} loading={loading} />
-      <MaterialSection materials={materials || []} onApply={onApply} loading={loading} />
-      {spells ? (
-        <SpellSection spells={spells} searchSpells={searchSpells} onApplySpell={onApplySpell} loading={loading} />
-      ) : null}
 
       {stack.length > 0 && (
         <div className="ItemSlotPicker__stack">
@@ -77,6 +74,30 @@ export default function ItemSlotPicker({
           )}
         </div>
       )}
+
+      {total > 0 && (
+        <input
+          className="ItemSlotPicker__filter"
+          data-testid="slot-filter"
+          type="search"
+          value={filter}
+          placeholder="Filter runes and materials…"
+          aria-label="Filter runes and materials"
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      )}
+
+      {/* Bounded scroll region: the consumer's result card below stays on screen. */}
+      <div className="ItemSlotPicker__options" data-testid="slot-options">
+        <RuneSection title="Fundamental Runes" candidates={fundamental} onApply={onApply} loading={loading} />
+        <RuneSection title="Property Runes" candidates={property} onApply={onApply} loading={loading} />
+        <MaterialSection materials={shownMaterials} onApply={onApply} loading={loading} />
+        {none ? <p className="ItemSlotPicker__empty">Nothing matches “{filter}”.</p> : null}
+      </div>
+      {spells ? (
+        <SpellSection spells={spells} searchSpells={searchSpells} onApplySpell={onApplySpell} loading={loading} />
+      ) : null}
+
     </div>
   )
 }
@@ -295,6 +316,15 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
       ) : null}
     </section>
   )
+}
+
+// filterCandidates keeps the runes/materials whose name contains `filter`
+// (case-insensitive), sorted by name so a long list is scannable.
+export function filterCandidates(list, filter) {
+  const f = (filter || '').trim().toLowerCase()
+  return (list || [])
+    .filter((c) => !f || (c.name || '').toLowerCase().includes(f))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
 }
 
 // lowestLevel is the minimum grade level (the array isn't assumed sorted), or
