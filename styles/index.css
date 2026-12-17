@@ -1014,12 +1014,19 @@
 .Monster__weapon-mode {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  column-gap: 0.75rem;
   align-items: baseline;
 }
 .Monster__weapon-damage,
 .Monster__spell-slot {
   margin: 0.15rem 0;
+}
+/* Hands / Range / Reload / Group: its own line under the strike (sxgp) */
+.Monster__weapon-stats {
+  flex-basis: 100%;
+}
+.Monster__weapon-type {
+  font-style: italic;
 }
 
 /* Hazard + affliction stat blocks — flat-doc entities rendered via the shared

@@ -79,6 +79,10 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
   const weaponModes = Array.isArray(stat_block.offense && stat_block.offense.weapon_modes)
     ? stat_block.offense.weapon_modes
     : []
+  // The book's weapon lines: Category (Simple/Martial/...) is per weapon, Hands
+  // falls back to it when a mode doesn't carry its own (sxgp).
+  const weaponCategory = stat_block.statistics && stat_block.statistics.category
+  const statHands = stat_block.statistics && stat_block.statistics.hands
   const heldSpell = stat_block.spell_slots && stat_block.spell_slots.spell
   // Runes applied through Customize (the API records each in stat_block.runes),
   // including property runes, which change no numbers on the card.
@@ -137,8 +141,13 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
 
       {weaponModes.length > 0 ? (
         <div className='Monster__offense'>
+          {weaponCategory ? (
+            <div className='Monster__weapon-category'>
+              <strong className='Monster__heading'>Category </strong>{weaponCategory}
+            </div>
+          ) : null}
           {weaponModes.map((mode, i) => (
-            <WeaponMode key={i} mode={mode} index={i} />
+            <WeaponMode key={i} mode={mode} index={i} labelled={weaponModes.length > 1} hands={statHands} />
           ))}
         </div>
       ) : null}
@@ -217,11 +226,23 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
 // wrapped in Changed at its own JSON-Pointer path so an applied rune highlights it.
 // Modifiers are mapped by their real array index (not filtered) so the path matches
 // the append the engine emitted.
-const WeaponMode = ({ mode, index }) => {
+const WeaponMode = ({ mode, index, labelled, hands }) => {
   const damage = Array.isArray(mode.damage) ? mode.damage : []
   const modifiers = Array.isArray(mode.modifiers) ? mode.modifiers : []
+  // Hands, Range, Reload and Group as the book prints them (sxgp).
+  const reload = mode.reload && mode.reload.value != null ? `${mode.reload.value}` : null
+  const stats = [
+    ['Hands', mode.hands || hands],
+    ['Range', mode.range && mode.range.text],
+    ['Reload', reload],
+    ['Ammunition', mode.ammunition && mode.ammunition.text],
+    ['Group', mode.weapon_group && mode.weapon_group.name],
+  ].filter(([, v]) => v)
   return (
     <div className='Monster__weapon-mode'>
+      {labelled && mode.weapon_type ? (
+        <strong className='Monster__weapon-type'>{mode.weapon_type}</strong>
+      ) : null}
       {modifiers.map((m, k) =>
         m && m.subtype === 'attack' ? (
           <Changed key={k} path={`/stat_block/offense/weapon_modes/${index}/modifiers/${k}`}>
@@ -246,6 +267,16 @@ const WeaponMode = ({ mode, index }) => {
           ))}
         </div>
       ) : null}
+      {stats.length > 0 ? (
+        <div className='Monster__weapon-stats'>
+          {stats.map(([label, v], k) => (
+            <React.Fragment key={label}>
+              {k > 0 ? '; ' : ''}
+              <strong className='Monster__heading'>{label} </strong>{v}
+            </React.Fragment>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -255,6 +286,8 @@ const signed = (n) => (typeof n === 'number' && n >= 0 ? `+${n}` : `${n}`)
 WeaponMode.propTypes = {
   mode: PropTypes.object.isRequired,
   index: PropTypes.number.isRequired,
+  labelled: PropTypes.bool, // more than one mode: name each (Melee / Ranged)
+  hands: PropTypes.string, // statistics.hands fallback
 }
 
 // The stacked version list, shown while choosing. A keyboard-navigable radiogroup

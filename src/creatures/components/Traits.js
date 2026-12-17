@@ -74,7 +74,9 @@ const traitlist = traits => {
     } else if (isRarity(trait)) {
       rarityTraits.push({ 'name': trait.name, 'class': isRarity(trait), 'trait': trait, 'idx': idx })
     } else {
-      newTraits.push({ 'name': trait.name, 'class': 'general', 'trait': trait, 'idx': idx })
+      // a valued trait reads as the book prints it: Versatile P, Deadly d10 (sxgp)
+      const name = trait.value ? `${trait.name} ${trait.value}` : trait.name
+      newTraits.push({ 'name': name, 'class': 'general', 'trait': trait, 'idx': idx })
     }
   })
 
