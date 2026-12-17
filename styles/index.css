@@ -520,7 +520,14 @@
   border: 0;
   background: none;
   text-align: left;
+  min-height: 24px; /* WCAG 2.5.8 tap target */
   cursor: pointer;
+}
+
+.CreatureSearch__alternate:focus-visible,
+.ItemSearch__alternate:focus-visible {
+  outline: 2px solid #F79639;
+  outline-offset: 2px;
 }
 
 .CreatureSearch__status,
