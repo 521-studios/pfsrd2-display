@@ -219,4 +219,52 @@ describe('CreatureSearch (interactive)', () => {
     assert.strictEqual(input.getAttribute('aria-activedescendant'), null)
     assert.strictEqual(container.querySelector('[aria-selected="true"]'), null)
   })
+  it('the alternate edition is a button: it picks the alternate, not the row (wbup)', async () => {
+    const { search, calls } = deferredSearch()
+    const picked = []
+    mount(search, { onSelect: (r) => picked.push(r.name) })
+    type('gob')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([{ ...row('Goblin'), alternate: { game_id: 'g2', name: 'Goblin', edition: 'legacy' } }]))
+    const alt = container.querySelector('[data-testid="search-result-alternate"]')
+    assert.strictEqual(alt.tagName, 'BUTTON')
+    assert.strictEqual(alt.getAttribute('type'), 'button')
+    act(() => alt.click())
+    assert.deepStrictEqual(picked, ['Goblin'])
+    assert.strictEqual(calls.length, 1)
+  })
+
+  it('ariaLabel, inputId and autoFocus reach the input', () => {
+    mount(deferredSearch().search, { ariaLabel: 'Add Monster', inputId: 'add-monster', autoFocus: false })
+    const input = container.querySelector('[data-testid="creature-search"]')
+    assert.strictEqual(input.getAttribute('aria-label'), 'Add Monster')
+    assert.strictEqual(input.id, 'add-monster')
+    assert.notStrictEqual(document.activeElement, input)
+  })
+
+  it('clearOnSelect empties the query and closes the list after a pick', async () => {
+    const { search, calls } = deferredSearch()
+    const picked = []
+    mount(search, { onSelect: (r) => picked.push(r.name), clearOnSelect: true })
+    const input = container.querySelector('[data-testid="creature-search"]')
+    type('gob')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([row('Goblin'), row('Goblin Warrior')]))
+    act(() => container.querySelector('[data-testid="search-result"]').click())
+    assert.deepStrictEqual(picked, ['Goblin'])
+    assert.strictEqual(input.value, '')
+    assert.deepStrictEqual(names(), [])
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'false')
+  })
+
+  it('without clearOnSelect a pick leaves the query and list in place', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('gob')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([row('Goblin')]))
+    act(() => container.querySelector('[data-testid="search-result"]').click())
+    assert.strictEqual(container.querySelector('[data-testid="creature-search"]').value, 'gob')
+    assert.deepStrictEqual(names(), ['Goblin'])
+  })
 })

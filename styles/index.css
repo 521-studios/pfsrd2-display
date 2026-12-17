@@ -511,9 +511,15 @@
 
 .CreatureSearch__alternate,
 .ItemSearch__alternate {
+  display: block;
+  font: inherit;
   font-size: 12px;
   color: #f79639;
   margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
 

@@ -23,6 +23,10 @@ export default function TypeAhead({
   debounceMs = 250,
   filters,
   filterBar,
+  ariaLabel,
+  inputId,
+  clearOnSelect = false,
+  autoFocus = true,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -79,6 +83,16 @@ export default function TypeAhead({
     return () => clearTimeout(timer) // a new keystroke cancels the pending fetch
   }, [query, minChars, debounceMs, filtersKey, hasActiveFilter])
 
+  // clearOnSelect: empty the box after a pick, for consumers that add several
+  // results in a row. With a filter active the filter-only browse list refills.
+  const pick = (r) => {
+    onSelect(r)
+    if (clearOnSelect) {
+      setQuery('')
+      setResults([])
+    }
+  }
+
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' && results.length) {
       e.preventDefault()
@@ -88,7 +102,7 @@ export default function TypeAhead({
       setActive((i) => Math.max(i - 1, 0))
     } else if (e.key === 'Enter' && results[active]) {
       e.preventDefault()
-      onSelect(results[active])
+      pick(results[active])
     } else if (e.key === 'Escape' && query) {
       e.preventDefault()
       setQuery('')
@@ -100,6 +114,8 @@ export default function TypeAhead({
       {filterBar}
       <input
         type="text"
+        id={inputId}
+        aria-label={ariaLabel}
         className={`${block}__input`}
         placeholder={placeholder}
         value={query}
@@ -111,7 +127,7 @@ export default function TypeAhead({
         aria-controls={listId}
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         data-testid={inputTestId}
-        autoFocus
+        autoFocus={autoFocus}
       />
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
@@ -129,7 +145,7 @@ export default function TypeAhead({
             selected={i === active}
             onHover={() => setActive(i)}
             result={r}
-            onSelect={onSelect}
+            onSelect={pick}
             block={block}
             resultTestId={resultTestId}
           />
@@ -172,7 +188,10 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
         {result.edition ? ` · ${result.edition}` : ''}
       </div>
       {result.alternate && (
-        <div
+        // A real button so keyboard users can Tab to the other edition; the
+        // listbox's arrow keys still move between rows only.
+        <button
+          type="button"
           className={`${block}__alternate`}
           data-testid={`${resultTestId}-alternate`}
           onClick={(e) => {
@@ -181,7 +200,7 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
           }}
         >
           ↔ {result.alternate.name} ({result.alternate.edition})
-        </div>
+        </button>
       )}
     </div>
   )
@@ -207,6 +226,10 @@ TypeAhead.propTypes = {
   debounceMs: PropTypes.number,
   filters: PropTypes.object, // opaque; forwarded to search + re-runs on change
   filterBar: PropTypes.node, // filter UI rendered above the input
+  ariaLabel: PropTypes.string, // accessible name for the input
+  inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
+  clearOnSelect: PropTypes.bool, // empty query + results after a pick
+  autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
 }
 
 TypeAheadResult.propTypes = {
