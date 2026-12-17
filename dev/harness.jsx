@@ -243,7 +243,7 @@ function ItemDetail({ item }) {
 
   // Chain one effect onto the current item state (base item, or the last result).
   const applyEffect = useCallback(
-    async (effectGameId, grade) => {
+    async (effectGameId, grade, form, price) => {
       const current = stack.length > 0 ? stack[stack.length - 1].item : data
       setApplying(true)
       setError(null)
@@ -254,6 +254,8 @@ function ItemDetail({ item }) {
           item: current,
           effectGameId,
           grade,
+          form,
+          price,
         })
         setStack((s) => [...s, res])
       } catch (e) {
@@ -291,7 +293,7 @@ function ItemDetail({ item }) {
           onNameChange={setName}
           stack={stack}
           loading={applying}
-          onApply={(candidate, { grade }) => applyEffect(candidate.game_id, grade)}
+          onApply={(candidate, { grade, form, price }) => applyEffect(candidate.game_id, grade, form, price)}
           onApplySpell={(spell) => applyEffect(spell.game_id)}
           onRemoveLast={() => setStack((s) => s.slice(0, -1))}
           onClearAll={() => setStack([])}

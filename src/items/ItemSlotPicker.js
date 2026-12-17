@@ -207,10 +207,17 @@ function GradeStepRow({ id, name, aside, options, defaultKey, onApply, loading }
 }
 
 function MaterialSection({ materials, onApply, loading }) {
+  // A material's grade price adds to the item's by default; the GM can have it
+  // replace the item's price instead (Devon, 7r9w).
+  const [replacePrice, setReplacePrice] = useState(false)
   if (!materials.length) return null
   return (
     <section className="ItemSlotPicker__section">
       <h4 className="ItemSlotPicker__section-title">Materials</h4>
+      <label className="ItemSlotPicker__price-mode">
+        <input type="checkbox" checked={replacePrice} onChange={(e) => setReplacePrice(e.target.checked)} />
+        {' '}Material price replaces the item&apos;s price
+      </label>
       <ul className="ItemSlotPicker__list">
         {materials.map((m) => {
           const options = materialGradeOptions(m)
@@ -222,10 +229,12 @@ function MaterialSection({ materials, onApply, loading }) {
               aside={m.precious ? <span className="ItemSlotPicker__badge">precious</span> : null}
               options={options}
               defaultKey={options.length ? options[0].key : undefined}
-              // The consumer gets the chosen grade_prices row (price_cp, cp_per_bulk,
-              // form) to price the item; /apply ignores ?grade for materials. No
+              // The consumer gets the chosen grade_prices row plus grade, shield form
+              // and price mode to pass to /apply, which prices the item. No
               // grade_prices (older API) applies ungraded, as before.
-              onApply={(opt) => onApply(m, opt ? { grade: opt.grade, gradePrice: opt.row } : {})}
+              onApply={(opt) => onApply(m, opt
+                ? { grade: opt.grade, gradePrice: opt.row, form: opt.row.form, price: replacePrice ? 'replace' : 'add' }
+                : {})}
               loading={loading}
             />
           )

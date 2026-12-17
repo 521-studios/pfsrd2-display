@@ -903,6 +903,11 @@
   font-size: 11px;
   color: #999;
 }
+.ItemSlotPicker__price-mode {
+  display: block;
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.9em;
+}
 .ItemSlotPicker__badge {
   font-size: 10px;
   text-transform: uppercase;
