@@ -109,7 +109,12 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
     <div className='Monster'>
       <div className='Monster__header'>
         <div className='Monster__name'>{headerName}</div>
-        {headerLevel ? <div className='Monster__level'>{headerLevel}</div> : null}
+        {headerLevel ? (
+          <div className='Monster__level'>
+            {/* A rune raises the item's level (the API recomputes it). */}
+            <Changed path='/stat_block/level'>{headerLevel}</Changed>
+          </div>
+        ) : null}
       </div>
 
       <hr />
@@ -163,7 +168,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
       {shownPrice && shownPrice.text ? (
         <div className='Monster__price'>
           <strong className="Monster__heading">Price </strong>
-          {shownPrice.text}
+          <Changed path='/stat_block/price'>{shownPrice.text}</Changed>
         </div>
       ) : null}
 

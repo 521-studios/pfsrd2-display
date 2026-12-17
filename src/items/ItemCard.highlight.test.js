@@ -120,4 +120,19 @@ describe('ItemCard offense rendering + highlighting', () => {
     // No runes → no line.
     assert.doesNotMatch(renderToStaticMarkup(React.createElement(ItemCard, { data: { name: 'Club', stat_block: {} } })), /item-runes/)
   })
+
+  it('highlights the level and price a rune changed (7r9w)', () => {
+    const item = { name: 'Longsword', stat_block: { level: 8, price: { text: '536 gp' }, runes: [{ name: 'Flaming' }] } }
+    const p = [{ template_name: 'Flaming', operations: [
+      { op: 'add', path: '/stat_block/runes', value: [{ name: 'Flaming' }] },
+      { op: 'replace', path: '/stat_block/level', value: 8 },
+      { op: 'replace', path: '/stat_block/price', value: { text: '536 gp' } },
+    ] }]
+    const html = renderToStaticMarkup(React.createElement(ItemCard, { data: item, patches: p }))
+    assert.match(html, /title="Modified by Flaming"[^>]*>Item 8</)
+    assert.match(html, /title="Modified by Flaming"[^>]*>536 gp</)
+    // Untouched → plain.
+    const plain = renderToStaticMarkup(React.createElement(ItemCard, { data: item }))
+    assert.doesNotMatch(plain, /Monster__changed/)
+  })
 })
