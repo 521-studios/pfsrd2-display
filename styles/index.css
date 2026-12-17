@@ -837,19 +837,27 @@
   flex: 1;
   padding: 4px 8px;
   background: #1a1a1a;
-  border: 1px solid #3a332a;
+  border: 1px solid #777;
   border-radius: 3px;
   color: #e0e0e0;
 }
 .ItemSlotPicker__filter {
   padding: 4px 8px;
   background: #1a1a1a;
-  border: 1px solid #3a332a;
+  border: 1px solid #777;
   border-radius: 3px;
   color: #e0e0e0;
 }
 /* Caps the browse list so the resulting item (name, level, price) the consumer
    renders after the picker stays in view while choosing. */
+/* Touch: the picker's text inputs get a 44px target (WCAG 2.5.5). */
+@media (pointer: coarse) {
+  .ItemSlotPicker__filter,
+  .ItemSlotPicker__name-input,
+  .ItemSlotPicker__spell-input {
+    min-height: 44px;
+  }
+}
 .ItemSlotPicker__options {
   max-height: 45vh;
   overflow-y: auto;
@@ -944,7 +952,7 @@
   width: 100%;
   padding: 4px 8px;
   background: #1a1a1a;
-  border: 1px solid #3a332a;
+  border: 1px solid #777;
   border-radius: 3px;
   color: #e0e0e0;
 }
