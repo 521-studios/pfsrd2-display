@@ -74,13 +74,16 @@ export function buildChangedPaths(patchGroups, creature) {
 export function changeSources(changedPaths, path) {
   const sources = changedPaths && changedPaths.sources
   if (!sources || !path) return []
-  const names = new Set()
+  // A path's own (or its descendants') attribution wins over an ancestor's: when
+  // one group adds a whole array and a later group appends to it, the appended
+  // element is credited to its appender only. Ancestors are the fallback.
+  const own = new Set()
+  const inherited = new Set()
   for (const [cp, set] of sources) {
-    if (cp === path || cp.startsWith(path + '/') || path.startsWith(cp + '/')) {
-      for (const n of set) names.add(n)
-    }
+    const target = cp === path || cp.startsWith(path + '/') ? own : path.startsWith(cp + '/') ? inherited : null
+    if (target) for (const n of set) target.add(n)
   }
-  return [...names]
+  return [...(own.size ? own : inherited)]
 }
 
 /**

@@ -193,6 +193,21 @@ describe('changeSources attribution', () => {
     const paths = buildChangedPaths(groups, null)
     assert.deepStrictEqual(changeSources(paths, '/stat_block/defense/ac/value').sort(), ['Elite', 'Ghost'])
   })
+
+  it('each append is credited to its own group; a whole-array add is the ancestor fallback (6cpk)', () => {
+    const groups = [
+      { template_name: 'Potency', operations: [{ op: 'add', path: '/stat_block/runes', value: [{ name: 'P' }] }] },
+      { template_name: 'Flaming', operations: [{ op: 'add', path: '/stat_block/runes/-', value: { name: 'F' } }] },
+      { template_name: 'Frost', operations: [{ op: 'add', path: '/stat_block/runes/-', value: { name: 'R' } }] },
+    ]
+    const item = { stat_block: { runes: [{ name: 'P' }, { name: 'F' }, { name: 'R' }] } }
+    const paths = buildChangedPaths(groups, item)
+    assert.deepStrictEqual(changeSources(paths, '/stat_block/runes/0'), ['Potency'])
+    assert.deepStrictEqual(changeSources(paths, '/stat_block/runes/1'), ['Flaming'])
+    assert.deepStrictEqual(changeSources(paths, '/stat_block/runes/2'), ['Frost'])
+    // The container gathers everyone below it.
+    assert.deepStrictEqual(changeSources(paths, '/stat_block/runes').sort(), ['Flaming', 'Frost', 'Potency'])
+  })
 })
 
 describe('isPathAdded', () => {
