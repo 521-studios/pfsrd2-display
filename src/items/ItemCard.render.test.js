@@ -258,3 +258,38 @@ describe('ItemCard "Varies" price (render)', () => {
     assert.match(html, /Alchemical Bomb/)
   })
 })
+
+// sxgp: a weapon card prints the book's lines (pfsrd2-data weapons/player_core).
+describe('ItemCard weapon lines', () => {
+  const html = (sb) => renderToStaticMarkup(<ItemCard data={{ name: 'W', stat_block: sb }} />)
+  const strip = (h) => h.replace(/<[^>]+>/g, '')
+
+  it('longsword: Versatile P, Category, Hands, Group', () => {
+    const t = strip(html({
+      traits: [{ name: 'Versatile', value: 'P' }],
+      statistics: { category: 'Martial' },
+      offense: { weapon_modes: [{ weapon_type: 'Melee', hands: '1', weapon_group: { name: 'Sword' },
+        damage: [{ formula: '1d8', damage_type: 'slashing' }] }] },
+    }))
+    assert.match(t, /Versatile P/)
+    assert.match(t, /Category Martial/)
+    assert.match(t, /Hands 1; Group Sword/)
+    assert.doesNotMatch(t, /Melee/, 'a single mode is not labelled')
+  })
+
+  it('longbow: Range, Reload 0, Ammunition', () => {
+    const t = strip(html({
+      offense: { weapon_modes: [{ weapon_type: 'Ranged', hands: '1+', weapon_group: { name: 'Bow' },
+        range: { text: '100 ft.' }, reload: { value: 0 }, ammunition: { text: 'Arrows' } }] },
+    }))
+    assert.match(t, /Hands 1\+; Range 100 ft\.; Reload 0; Ammunition Arrows; Group Bow/)
+  })
+
+  it('labels each mode of a combination weapon, hands from statistics', () => {
+    const t = strip(html({
+      statistics: { hands: '2' },
+      offense: { weapon_modes: [{ weapon_type: 'Melee' }, { weapon_type: 'Ranged' }] },
+    }))
+    assert.match(t, /Melee.*Hands 2.*Ranged.*Hands 2/)
+  })
+})
