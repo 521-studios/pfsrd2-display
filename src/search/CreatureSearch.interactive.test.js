@@ -74,9 +74,11 @@ describe('CreatureSearch (interactive)', () => {
     await act(async () => calls[0].resolve([
       { game_id: 'a', name: 'Longsword', type: 'weapons', level: 0, attrs: { price: '1 gp' } },
       { game_id: 'b', name: 'Skyrider Sword', type: 'weapons', level: 8, attrs: { price: null } },
+      { game_id: 'c', name: 'Rope', type: 'equipment', level: 0, price: '5 sp' }, // suggest/unified shape
+      { game_id: 'd', name: 'Mystery', type: 'equipment', level: 2 }, // price omitted
     ]))
     const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent)
-    assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8'])
+    assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2'])
   })
 
   it('debounces keystrokes into one search for the final query', async () => {
