@@ -25,7 +25,7 @@ const Action = props => {
   const range = ranges[name]
   if (range) {
     return (
-      <span title={name}>
+      <span title={name} style={{ whiteSpace: 'nowrap' }}>
         <span className="Monster__actionIcon">{range[0]}</span>
         {` ${range[1]} `}
         <span className="Monster__actionIcon">{range[2]}</span>{' '}

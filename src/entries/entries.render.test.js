@@ -52,7 +52,7 @@ const fireball = (edition, cast) => ({
 describe('SpellCard', () => {
   it('shows a cast range such as Heal\'s One to Three Actions (7p7s)', () => {
     const html = render(SpellCard, fireball('remastered', { action_type: { name: 'One to Three Actions' } }))
-    assert.match(html, /title="One to Three Actions"><span class="Monster__actionIcon">A<\/span> to <span class="Monster__actionIcon">T<\/span>/)
+    assert.match(html, /title="One to Three Actions" style="white-space:nowrap"><span class="Monster__actionIcon">A<\/span> to <span class="Monster__actionIcon">T<\/span>/)
     const or = render(SpellCard, fireball('remastered', { action_type: { name: 'Two or Three Actions' } }))
     assert.match(or, /D<\/span> or <span class="Monster__actionIcon">T</)
   })
