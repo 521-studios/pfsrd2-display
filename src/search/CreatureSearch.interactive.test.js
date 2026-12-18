@@ -80,8 +80,8 @@ describe('CreatureSearch (interactive)', () => {
       { game_id: 'f', name: 'One Grade', type: 'equipment', level: 3, price_min: '60 gp', price_max: '60 gp' },
       { game_id: 'g', name: 'Mixed', type: 'equipment', level: 1, price_min: '5 sp', price_max: '2 gp' },
     ]))
-    const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent.replace(/\u00a0/g, ' '))
-    assert.ok(container.querySelectorAll('.CreatureSearch__meta')[4].textContent.endsWith('2,500\u00a0gp'), 'the unit stays with its number')
+    const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent.replace(/\u00a0/g, ' ').replace(/\u2060/g, ''))
+    assert.ok(container.querySelectorAll('.CreatureSearch__meta')[4].textContent.endsWith('340–\u20602,500\u00a0gp'), 'a price never breaks')
     assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2', 'equipment · Lvl 7 · 340–2,500 gp', 'equipment · Lvl 3 · 60 gp', 'equipment · Lvl 1 · 5 sp–2 gp'])
   })
 
