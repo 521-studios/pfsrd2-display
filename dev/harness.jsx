@@ -5,6 +5,9 @@ import {
   CreatureSearch,
   ItemSearch,
   ItemCard,
+  ConditionCard,
+  SpellCard,
+  SkillCard,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -66,11 +69,11 @@ async function signedApplyPost(body) {
   return signedPost('/templates/apply', body)
 }
 
-// --- Mode Toggle (creatures vs items) ---
+// --- Mode Toggle (creatures, items, rules) ---
 function ModeToggle({ mode, onChange }) {
   return (
     <div style={styles.modeToggle}>
-      {[['creatures', 'Creatures'], ['items', 'Items']].map(([m, label]) => (
+      {[['creatures', 'Creatures'], ['items', 'Items'], ['rules', 'Rules']].map(([m, label]) => (
         <button
           key={m}
           onClick={() => onChange(m)}
@@ -124,6 +127,63 @@ function SearchPanel({ onSelect, mode, onModeChange }) {
           onSelect={onSelect}
         />
       </div>
+    </div>
+  )
+}
+
+// --- Rules Panel ---
+// Reference wiring for conditions, spells and skills: search across the three
+// types, fetch the pick full, and render the card for its game-obj. These types
+// exist only at schema 1.0, so the fetch names no version.
+const RULE_TYPES = ['conditions', 'spells', 'skills']
+const RULE_CARDS = { Conditions: ConditionCard, Spells: SpellCard, Skills: SkillCard }
+
+function RulesPanel({ onSelect, mode, onModeChange }) {
+  const searchRules = useCallback(async (query) => {
+    const params = new URLSearchParams({ q: query, limit: '15' })
+    for (const t of RULE_TYPES) params.append('type', t)
+    const res = await fetch(`${API}/search/suggest/unified?${params}`)
+    return res.json()
+  }, [])
+
+  return (
+    <div style={styles.searchPanel}>
+      <div style={styles.searchHeader}>
+        <h2 style={{ margin: '0 0 8px' }}>pfsrd2-display</h2>
+        <ModeToggle mode={mode} onChange={onModeChange} />
+        <CreatureSearch search={searchRules} onSelect={onSelect} />
+      </div>
+    </div>
+  )
+}
+
+function RulesDetail({ entry }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    setData(null)
+    setError(null)
+    if (!entry) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(`${API}/entries/${entry.game_id}/full`)
+        if (!res.ok) throw new Error(`Could not load ${entry.name} (${res.status}).`)
+        const full = await res.json()
+        if (!cancelled) setData(full.entry ? full.entry : full)
+      } catch (e) {
+        if (!cancelled) setError(String(e.message || e))
+      }
+    })()
+    return () => { cancelled = true }
+  }, [entry])
+
+  const Card = data && RULE_CARDS[data['game-obj']]
+  return (
+    <div style={styles.detailPanel}>
+      {error ? <div role="alert">{error}</div> : null}
+      {Card ? <Card data={data} /> : data ? <div>No card for {data['game-obj']}.</div> : null}
     </div>
   )
 }
@@ -1328,6 +1388,7 @@ function App() {
   const [mode, setMode] = useState('creatures')
   const [selected, setSelected] = useState(null)
   const [selectedItem, setSelectedItem] = useState(null)
+  const [selectedRule, setSelectedRule] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
 
   // Deep-link restore: ?creature=<gid>&v=<schema>&stack=<b64url>
@@ -1364,10 +1425,15 @@ function App() {
             onInitialStackConsumed={() => setInitialStack(null)}
           />
         </>
-      ) : (
+      ) : mode === 'items' ? (
         <>
           <ItemPanel onSelect={setSelectedItem} mode={mode} onModeChange={setMode} />
           <ItemDetail item={selectedItem} />
+        </>
+      ) : (
+        <>
+          <RulesPanel onSelect={setSelectedRule} mode={mode} onModeChange={setMode} />
+          <RulesDetail entry={selectedRule} />
         </>
       )}
     </>

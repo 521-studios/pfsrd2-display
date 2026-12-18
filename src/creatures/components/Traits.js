@@ -45,7 +45,8 @@ const Traits = (props) => {
 
 const isRarity = trait => {
   const rarity = ["common", "uncommon", "rare", "unique"]
-  const classes = trait.classes || []
+  // Spell and skill traits carry no classes; their rarity is the trait's name.
+  const classes = trait.classes || [String(trait.name || '').toLowerCase()]
   for (let i = 0; i < rarity.length; i++) {
     if (classes.includes(rarity[i])) {
       return rarity[i]

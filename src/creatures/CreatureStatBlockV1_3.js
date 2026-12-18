@@ -1,5 +1,6 @@
 import React from 'react'
 import Changed from '../shared/Changed'
+import SourceLines from '../shared/SourceLines'
 import { creatureLevel } from '../shared/pf2e'
 import Traits from './components/Traits'
 import Grafts from './components/Grafts'
@@ -17,29 +18,6 @@ import Family from './components/Family'
 import TemplateStatBlock from './components/TemplateStatBlock'
 import { useDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
-
-// Source line from sources[0], as for templates. Schema 1.4 corpus records
-// also carry corpus {book, page, printing}: book is the PZO code naming the
-// exact PDF and printing, so it renders as provenance, never as the source.
-const SourceLines = ({ sources, corpus }) => {
-  const src = sources && sources[0]
-  const hasCorpus = corpus && corpus.book
-  if (!src && !hasCorpus) { return null }
-  return (
-    <div className='Monster__source'>
-      {src ? (
-        <div>Source: {src.name}{src.page ? `, pg. ${src.page}` : ''}</div>
-      ) : null}
-      {hasCorpus ? (
-        <div>
-          Corpus: {corpus.book}
-          {corpus.page ? `, pg. ${corpus.page}` : ''}
-          {corpus.printing ? `, printing ${corpus.printing}` : ''}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 const CreatureStatBlockV1_3 = ({ data }) => {
   const { onLoadMonster, appliedTemplates } = useDisplay()

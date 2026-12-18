@@ -1052,9 +1052,26 @@
 .Monster__hazard-reset,
 .Monster__hazard-routine,
 .Monster__hazard-defense,
-.Monster__affliction-line {
+.Monster__affliction-line,
+.Monster__entry-line {
   margin: 0.2rem 0;
 }
 .Monster__affliction-body {
   margin-top: 0.3rem;
+}
+
+/* Rules cards (ConditionCard, SpellCard, SkillCard). A skill action is a small
+   stat block of its own under the skill: a ruled-off name with its actions. */
+.Monster__entry-action {
+  margin-top: 0.75rem;
+}
+.Monster__entry-action-name {
+  font-weight: bold;
+  text-transform: uppercase;
+  border-bottom: 1px solid currentColor;
+  margin-bottom: 0.2rem;
+}
+/* Text then degrees sit tight whatever comes between, so Grapple matches Climb. */
+.Monster__entry-action .Markdown--block > :last-child {
+  margin-bottom: 0;
 }
