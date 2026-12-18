@@ -101,13 +101,13 @@ describe('CreatureSearch (interactive)', () => {
     ]))
     const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent.replace(/\u00a0/g, ' '))
     assert.deepStrictEqual(metas, [
-      'equipment · Lvl 2 · Fortitude DC 19 · 12 gp',
-      'diseases · Lvl 7 · Fortitude DC 23',
-      'curses · Lvl 9 · Will DC 28',
+      'equipment · Lvl 2 · DC 19 Fortitude · 12 gp',
+      'diseases · Lvl 7 · DC 23 Fortitude',
+      'curses · Lvl 9 · DC 28 Will',
       'equipment · Lvl 1',
       'curses · Lvl 5',
       'curses · Lvl 5 · DC 20',
-      'equipment · Lvl 3 · Reflex DC 21',
+      'equipment · Lvl 3 · DC 21 Reflex',
     ])
   })
 
