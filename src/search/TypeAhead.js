@@ -2,7 +2,14 @@ import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 
 // priceText is a row's price, or "min–max" for an item priced per variant; '' when none.
+// The unit is held to its number (no-break space), so a wrap never strands "gp".
 function priceText(r) {
+  const t = rawPrice(r)
+  const i = t.lastIndexOf(' ')
+  return i < 0 ? t : `${t.slice(0, i)}\u00a0${t.slice(i + 1)}`
+}
+
+function rawPrice(r) {
   const p = r.price ?? r.attrs?.price
   if (p) return p
   if (!r.price_min) return ''
