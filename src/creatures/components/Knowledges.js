@@ -1,29 +1,24 @@
 import React from 'react'
+import { EntryLink } from '../../shared/links'
 
 const Knowledges = (props) => {
   const { knowledges } = props
 
   if (!knowledges) { return null }
 
-  let text = knowledges.map(k => {
-    let name = k.name
-
-    if (k.skills) {
-      let skills = k.skills.map(s => {
-        return s.name
-      }).join(", ")
-      name += ` (${skills})`
-    }
-
-    let dc = k.dc
-    name += ` DC ${dc}`
-    return name
-  }).join("; ")
-
   return (
     <div className='Monster__knowledge'>
       <strong className="Monster__heading">Recall Knowledge</strong>
-      &nbsp;{text}
+      &nbsp;{knowledges.map((k, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? '; ' : null}
+          {k.name}
+          {k.skills ? <> ({k.skills.map((s, j) => (
+            <React.Fragment key={j}>{j > 0 ? ', ' : null}<EntryLink link={s.link}>{s.name}</EntryLink></React.Fragment>
+          ))})</> : null}
+          {` DC ${k.dc}`}
+        </React.Fragment>
+      ))}
     </div>
   )
 }

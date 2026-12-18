@@ -2,6 +2,7 @@ import React from 'react'
 import Modifiers from './Modifiers'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
+import { EntryLink } from '../../shared/links'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
 
@@ -13,7 +14,7 @@ const Skill = (props) => {
 
   return (
     <span className='Monster__skill' key={i}>
-      {skill.name}<Modifiers modifiers={skill.modifiers} />&nbsp;
+      <EntryLink link={skill.link}>{skill.name}</EntryLink><Modifiers modifiers={skill.modifiers} />&nbsp;
       <Changed path={changePath}>
         <RollableText type="d20" label={`${monsterName} ${skill.name}`} formula={`1d20${decoratedNumber(skill.value)}`}>
           {decoratedNumber(skill.value)}

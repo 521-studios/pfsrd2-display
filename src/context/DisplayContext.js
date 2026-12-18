@@ -4,6 +4,7 @@ import { changeSources, isPathAdded, isPathChanged } from '../shared/patches'
 const DisplayContext = createContext({
   onRoll: null,
   onLoadMonster: null,
+  onOpenLink: null,
   imageBaseUrl: '',
   monsterName: '',
   changedPaths: null,

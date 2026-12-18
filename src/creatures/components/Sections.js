@@ -16,7 +16,7 @@ const Sidebar = ({ section }) => {
         header={<>{typeLabel ? <span className="Monster__sidebar-type">{typeLabel}</span> : null}{section.name}</>}
         bodyClassName="Monster__sidebar-body"
       >
-        {section.text ? <Markdown text={section.text} /> : null}
+        {section.text ? <Markdown text={section.text} links={section.links} /> : null}
       </Collapsible>
     </div>
   )
@@ -38,7 +38,7 @@ const ProseSection = ({ section, isTopLevel }) => {
     <>
       {section.text ? (
         <div className="Monster__section-text">
-          <Markdown text={section.text} />
+          <Markdown text={section.text} links={section.links} />
         </div>
       ) : null}
       {abilities && abilities.length > 0 ? (
