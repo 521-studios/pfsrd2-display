@@ -64,7 +64,7 @@ const Spells = (props) => {
   let modifiers = getModifiers()
 
   return (
-    <div key={i}>
+    <div className="Monster__spells" key={i}>
       <strong className="Monster__ability-name">{spells.name}{' '}</strong>
       {modifiers}{' '}
       {spells.spell_list.map((sl, j) => {

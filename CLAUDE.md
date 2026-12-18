@@ -65,6 +65,7 @@ import '@521studios/pfsrd2-display/style.css'
   patches={patchGroups}           // optional — from template API, enables highlighting
   onRoll={({ type, label, formula, structuredFormula }) => { /* ... */ }}
   onLoadMonster={(gameId) => { /* ... */ }}
+  onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional: open a condition, spell or skill */ }}
   imageBaseUrl="/api/pfsrd2/images"  // currently unused — portraits removed pending CUP licensing
 />
 ```
@@ -79,6 +80,15 @@ shows its actions by the name and a "Defense" line; a legacy one, a Cast line
 and "Saving Throw". See the harness's Rules mode for the wiring. Classes:
 `.Monster__entry-line` (a labelled line), `.Monster__entry-action` and
 `-action-name` (a skill action).
+
+## Opening conditions, spells and skills
+
+`onOpenLink` is opt-in. Without it a stat block renders exactly as before. With
+it, skills, listed spells, condition immunities, Recall Knowledge skills, and the
+first mention of each Conditions/Spells/Skills link in ability, UMA and section
+text become `<button class="Monster__link">`s. The callback gets
+`{'game-obj', aonid, name}`, plus `game_id` when the link carries one; links in
+the data have an aonid, not a game_id, so the consumer resolves the entry.
 
 ## Search & Filtering
 

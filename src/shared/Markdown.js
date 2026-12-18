@@ -1,6 +1,8 @@
 import React from 'react'
 import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
+import { useDisplay } from '../context/DisplayContext'
+import { isOpenable, linkPayload, injectLinks } from './links'
 
 function markdown(text) {
   let configured_md = MarkdownIt({ breaks: true }).use(actions_plugin)
@@ -99,22 +101,30 @@ function get_action_image(action_name) {
 // stripped) — right for the short flavor strings inside a stat block. Pass
 // block for multi-paragraph prose (an encounter description): a <div> that keeps
 // paragraphs and headings via the full block renderer.
-const Markdown = ({ text, block = false }) => {
+//
+// links (the text's own links array): when the consumer passed onOpenLink, the
+// first mention of each condition, spell or skill becomes a button that opens it.
+const Markdown = ({ text, block = false, links }) => {
+  const { onOpenLink } = useDisplay()
   if (!text) {
     return null
   }
-  if (block) {
-    return (
-      <div
-        className="Markdown Markdown--block"
-        dangerouslySetInnerHTML={{ __html: markdown(text) }}
-      />
-    )
+  const openable = onOpenLink && links ? links.filter(isOpenable) : []
+  let html = block ? markdown(text) : markdown_inline(text)
+  let onClick
+  if (openable.length > 0) {
+    html = injectLinks(html, openable)
+    onClick = (e) => {
+      const b = e.target.closest && e.target.closest('[data-link]')
+      if (b) onOpenLink(linkPayload(openable[Number(b.getAttribute('data-link'))]))
+    }
   }
+  const Tag = block ? 'div' : 'span'
   return (
-    <span
-      className="Markdown"
-      dangerouslySetInnerHTML={{ __html: markdown_inline(text) }}
+    <Tag
+      className={block ? 'Markdown Markdown--block' : 'Markdown'}
+      onClick={onClick}
+      dangerouslySetInnerHTML={{ __html: html }}
     />
   )
 }
@@ -122,6 +132,7 @@ const Markdown = ({ text, block = false }) => {
 Markdown.propTypes = {
   text: PropTypes.string,
   block: PropTypes.bool,
+  links: PropTypes.array,
 }
 
 export { markdown, markdown_inline }

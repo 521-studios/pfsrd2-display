@@ -1,4 +1,5 @@
 import React from 'react'
+import { EntryLink } from '../../shared/links'
 
 const getCount = (spell) => {
   if (spell.count_text) {
@@ -17,7 +18,7 @@ const Spell = (props) => {
 
   return (
     <span>
-      {spell.name}
+      <EntryLink link={(spell.links || []).find((l) => l['game-obj'] === 'Spells')}>{spell.name}</EntryLink>
       {count ? <React.Fragment>{' '}{count}</React.Fragment> : null}
     </span>
   )

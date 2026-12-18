@@ -1,6 +1,7 @@
 import React from 'react'
 import Modifiers from './Modifiers'
 import Markdown from '../../shared/Markdown'
+import { EntryLink } from '../../shared/links'
 
 const Protection = (props) => {
   const { protection, children } = props
@@ -16,7 +17,7 @@ const Protection = (props) => {
 
   return (
     <span className='Monster__protection'>
-      <Markdown text={protection.name} />{renderValue(protection)}<Modifiers modifiers={protection.modifiers} />{children}
+      <EntryLink link={protection.link}><Markdown text={protection.name} /></EntryLink>{renderValue(protection)}<Modifiers modifiers={protection.modifiers} />{children}
     </span>
   )
 }

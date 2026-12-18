@@ -128,7 +128,7 @@ const Ability = (props) => {
     return (
       <div className='Monster__ability_success'>
         <strong className="Monster__ability-label">{name}</strong>
-        {' '}{success}
+        {' '}<Markdown text={success} links={ability.links} />
       </div>
     )
   }
@@ -159,7 +159,7 @@ const Ability = (props) => {
       <span key={k}>
         {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
         {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
-        <Markdown text={seg.content} />
+        <Markdown text={seg.content} links={ability.links} />
       </span>
     ))
 

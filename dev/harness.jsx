@@ -643,6 +643,12 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setRolls((prev) => [{ ...rollData, ts: Date.now() }, ...prev].slice(0, 20))
   }, [])
 
+  // onOpenLink (opt-in): a consumer opens the condition, spell or skill, e.g. in a
+  // modal. Links carry {game-obj, aonid, name}; the harness just logs the open.
+  const handleOpenLink = useCallback((link) => {
+    handleRoll({ label: `Open ${link['game-obj']}: ${link.name}`, formula: `aonid ${link.aonid}` })
+  }, [handleRoll])
+
   // Restore a deep-linked template stack once the base creature is loaded:
   // sequential applies, selections included, then a single stack commit.
   useEffect(() => {
@@ -755,6 +761,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
                 appliedTemplates={appliedTemplates}
                 onRoll={handleRoll}
                 onLoadMonster={onLoadMonster}
+                onOpenLink={handleOpenLink}
                 imageBaseUrl={`${API}/images`}
               />
             </ErrorBoundary>
