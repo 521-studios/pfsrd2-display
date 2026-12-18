@@ -212,7 +212,7 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
       <div className={`${block}__name`}>{result.name}</div>
       <div className={`${block}__meta`}>
         {result.type}
-        {levelText(result) ? ` · Lvl ${levelText(result)}` : ''}
+        {levelText(result) ? ` · Lvl\u00a0${levelText(result)}` : ''}
         {result.edition ? ` · ${result.edition}` : ''}
         {/* gql1.11: an item row's price, when the search returns one: top-level on
             suggest/unified rows (data-api #107), under attrs on /search rows.
