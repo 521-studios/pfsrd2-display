@@ -1071,3 +1071,7 @@
   border-bottom: 1px solid currentColor;
   margin-bottom: 0.2rem;
 }
+/* Text then degrees sit tight whatever comes between, so Grapple matches Climb. */
+.Monster__entry-action .Markdown--block > :last-child {
+  margin-bottom: 0;
+}

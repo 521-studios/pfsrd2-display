@@ -57,6 +57,7 @@ describe('SpellCard', () => {
     assert.match(html, /Monster__trait--uncommon/) // rarity styled by name, as spell traits carry no classes
     assert.match(t, /Traditions arcane, primal/)
     assert.match(t, /Deity Angradd(?!, Angradd)/) // a name listed twice shows once
+    assert.ok(t.indexOf("Defense") < t.indexOf("Deity")) // AoN-only access follows the lines a caster needs
     assert.match(t, /Mystery flames/)
     assert.match(t, /Range 500 feet; Area 20-foot burst/)
     assert.match(t, /Defense basic Reflex; Duration 1 round/)

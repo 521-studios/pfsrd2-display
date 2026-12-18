@@ -45,6 +45,11 @@ export default function SpellCard({ data }) {
     ? `${def.basic ? 'basic ' : ''}${SAVES[def.save_type] || def.save_type}`
     : def.text)
 
+  // Traditions lead as in the book; deities, bloodlines and the like are AoN's
+  // extras, so they follow the lines a caster needs first (Range, Defense).
+  const access = accessLines(s.spell_access)
+  const isTradition = ([label]) => label.startsWith('Tradition')
+
   return (
     <DisplayProvider value={{ monsterName: data.name, onRoll: () => {}, onLoadMonster: () => {}, changedPaths: null }}>
       <div className="Monster" data-testid="spell-card">
@@ -57,13 +62,12 @@ export default function SpellCard({ data }) {
         </div>
         <hr />
         <Traits traits={s.traits} />
-        {accessLines(s.spell_access).map(([label, names]) => (
-          <Line key={label} parts={[[label, names]]} />
-        ))}
+        {access.filter(isTradition).map(([label, names]) => <Line key={label} parts={[[label, names]]} />)}
         <Line parts={[['Access', s.access]]} />
         <Line parts={[['Cast', castLine], ['Cost', s.cost], ['Trigger', s.trigger], ['Requirements', s.requirement]]} />
         <Line parts={[['Range', s.range && s.range.text], ['Area', s.area && s.area.text], ['Targets', s.targets]]} />
         <Line parts={[[remastered ? 'Defense' : 'Saving Throw', defense], ['Duration', s.duration]]} />
+        {access.filter((a) => !isTradition(a)).map(([label, names]) => <Line key={label} parts={[[label, names]]} />)}
         <hr />
         <Markdown text={s.text} block />
         <Degrees of={def} />
