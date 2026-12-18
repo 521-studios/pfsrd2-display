@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 
+// levelText is a row's level, or "min–max" for an item whose variants span levels
+// (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
+function levelText(r) {
+  const lo = r.level_min ?? r.level
+  if (r.level_max != null && lo != null && r.level_max !== lo) return `${lo}–\u2060${r.level_max}`
+  return r.level != null ? String(r.level) : ''
+}
+
 // priceText is a row's price, or "min–max" for an item priced per variant; '' when none.
 // A price never breaks across lines (no-break spaces, a word joiner after the dash),
 // so a wrap moves it whole instead of stranding "gp" or "2,500 gp".
@@ -204,7 +212,7 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
       <div className={`${block}__name`}>{result.name}</div>
       <div className={`${block}__meta`}>
         {result.type}
-        {result.level != null ? ` · Lvl ${result.level}` : ''}
+        {levelText(result) ? ` · Lvl ${levelText(result)}` : ''}
         {result.edition ? ` · ${result.edition}` : ''}
         {/* gql1.11: an item row's price, when the search returns one: top-level on
             suggest/unified rows (data-api #107), under attrs on /search rows.
