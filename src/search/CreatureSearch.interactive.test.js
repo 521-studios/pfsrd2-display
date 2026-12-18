@@ -76,9 +76,12 @@ describe('CreatureSearch (interactive)', () => {
       { game_id: 'b', name: 'Skyrider Sword', type: 'weapons', level: 8, attrs: { price: null } },
       { game_id: 'c', name: 'Rope', type: 'equipment', level: 0, price: '5 sp' }, // suggest/unified shape
       { game_id: 'd', name: 'Mystery', type: 'equipment', level: 2 }, // price omitted
+      { game_id: 'e', name: 'Retrieval Belt', type: 'equipment', level: 7, price_min: '340 gp', price_max: '2,500 gp' }, // zy2l range
+      { game_id: 'f', name: 'One Grade', type: 'equipment', level: 3, price_min: '60 gp', price_max: '60 gp' },
+      { game_id: 'g', name: 'Mixed', type: 'equipment', level: 1, price_min: '5 sp', price_max: '2 gp' },
     ]))
     const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent)
-    assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2'])
+    assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2', 'equipment · Lvl 7 · 340–2,500 gp', 'equipment · Lvl 3 · 60 gp', 'equipment · Lvl 1 · 5 sp–2 gp'])
   })
 
   it('debounces keystrokes into one search for the final query', async () => {

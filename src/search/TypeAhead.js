@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 
+// priceText is a row's price, or "min–max" for an item priced per variant; '' when none.
+function priceText(r) {
+  const p = r.price ?? r.attrs?.price
+  if (p) return p
+  if (!r.price_min) return ''
+  const lo = r.price_min
+  const hi = r.price_max
+  if (!hi || hi === lo) return lo
+  const unit = (t) => t.slice(t.lastIndexOf(' ') + 1)
+  // "340 gp"–"2,500 gp" reads "340–2,500 gp"; mixed units keep both.
+  return unit(lo) === unit(hi) && lo.includes(' ') ? `${lo.slice(0, lo.lastIndexOf(' '))}–${hi}` : `${lo}–${hi}`
+}
+
 // TypeAhead is the shared type-ahead behind CreatureSearch and ItemSearch — both
 // search the same suggest endpoint and get the same result shape ({game_id, name,
 // type, level, edition, alternate?}), so they differ only in BEM block name, test
@@ -12,6 +25,7 @@ import PropTypes from 'prop-types'
 // logic. `filters` (optional) is an opaque object forwarded to search and, via its
 // serialization, re-runs the query when a filter changes; `filterBar` renders
 // above the input (both supplied by the CreatureSearch/ItemSearch presets).
+
 export default function TypeAhead({
   search,
   onSelect,
@@ -187,8 +201,9 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
         {result.level != null ? ` · Lvl ${result.level}` : ''}
         {result.edition ? ` · ${result.edition}` : ''}
         {/* gql1.11: an item row's price, when the search returns one: top-level on
-            suggest/unified rows (data-api #107), under attrs on /search rows. */}
-        {(result.price ?? result.attrs?.price) ? ` · ${result.price ?? result.attrs.price}` : ''}
+            suggest/unified rows (data-api #107), under attrs on /search rows.
+            zy2l: an item priced per variant gets its range (data-api #108). */}
+        {priceText(result) ? ` · ${priceText(result)}` : ''}
       </div>
       {result.alternate && (
         // A real button so keyboard users can Tab to the other edition; the
