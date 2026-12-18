@@ -9,6 +9,16 @@ function levelText(r) {
   return r.level != null ? String(r.level) : ''
 }
 
+// saveText is an affliction row's save, "Fortitude DC 19"; '' with no save DC
+// (Midnight Milk, curses with no save). The search sends save_type short ("Fort").
+const SAVES = { Fort: 'Fortitude', Ref: 'Reflex' }
+function saveText(r) {
+  const dc = r.save_dc ?? r.attrs?.save_dc
+  if (dc == null) return ''
+  const t = r.save_type ?? r.attrs?.save_type
+  return `${t ? `${SAVES[t] ?? t}\u00a0` : ''}DC\u00a0${dc}`
+}
+
 // priceText is a row's price, or "min–max" for an item priced per variant; '' when none.
 // A price never breaks across lines (no-break spaces, a word joiner after the dash),
 // so a wrap moves it whole instead of stranding "gp" or "2,500 gp".
@@ -214,6 +224,8 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
         {result.type}
         {levelText(result) ? ` · Lvl\u00a0${levelText(result)}` : ''}
         {result.edition ? ` · ${result.edition}` : ''}
+        {/* agle: a poison, disease or curse row's save (data-api #110). */}
+        {saveText(result) ? ` · ${saveText(result)}` : ''}
         {/* gql1.11: an item row's price, when the search returns one: top-level on
             suggest/unified rows (data-api #107), under attrs on /search rows.
             zy2l: an item priced per variant gets its range (data-api #108). */}

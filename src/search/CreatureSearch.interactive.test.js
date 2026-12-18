@@ -85,6 +85,32 @@ describe('CreatureSearch (interactive)', () => {
     assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2', 'equipment · Lvl 7–13 · 340–2,500 gp', 'equipment · Lvl 3 · 60 gp', 'equipment · Lvl 1 · 5 sp–2 gp'])
   })
 
+  it('shows an affliction row\'s save, and nothing without a save DC (agle)', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('venom')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([
+      { game_id: 'a', name: 'Spider Venom', type: 'equipment', level: 2, save_dc: 19, save_type: 'Fort', price: '12 gp' },
+      { game_id: 'b', name: 'Mummy Rot', type: 'diseases', level: 7, save_dc: 23, save_type: 'Fortitude' },
+      { game_id: 'c', name: 'Lingering Doom', type: 'curses', level: 9, save_dc: 28, save_type: 'Will' },
+      { game_id: 'd', name: 'Midnight Milk', type: 'equipment', level: 1, save_type: 'Fort' }, // no save_dc
+      { game_id: 'e', name: 'Oath', type: 'curses', level: 5 },
+      { game_id: 'f', name: 'Odd', type: 'curses', level: 5, save_dc: 20 },
+      { game_id: 'g', name: 'Bottled', type: 'equipment', level: 3, attrs: { save_dc: 21, save_type: 'Ref' } }, // /search shape
+    ]))
+    const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent.replace(/\u00a0/g, ' '))
+    assert.deepStrictEqual(metas, [
+      'equipment · Lvl 2 · Fortitude DC 19 · 12 gp',
+      'diseases · Lvl 7 · Fortitude DC 23',
+      'curses · Lvl 9 · Will DC 28',
+      'equipment · Lvl 1',
+      'curses · Lvl 5',
+      'curses · Lvl 5 · DC 20',
+      'equipment · Lvl 3 · Reflex DC 21',
+    ])
+  })
+
   it('debounces keystrokes into one search for the final query', async () => {
     const { search, calls } = deferredSearch()
     mount(search)
