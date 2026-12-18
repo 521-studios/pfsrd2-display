@@ -50,6 +50,11 @@ const fireball = (edition, cast) => ({
 })
 
 describe('SpellCard', () => {
+  it('shows a cast range such as Heal\'s One to Three Actions (7p7s)', () => {
+    const html = render(SpellCard, fireball('remastered', { action_type: { name: 'One to Three Actions' } }))
+    assert.match(html, /title="One to Three Actions">A–T /)
+  })
+
   it('renders a remastered spell in book order: actions by the name, Defense', () => {
     const html = render(SpellCard, fireball('remastered', { action_type: { name: 'Two Actions' } }))
     const t = text(html)
