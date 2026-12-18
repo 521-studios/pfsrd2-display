@@ -1095,3 +1095,9 @@
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
+/* On touch, adjacent links in the skills and spell lines get a taller hit area
+   without 44px rows: padding grows the button, line-height keeps rows apart. */
+@media (pointer: coarse) {
+  .Monster__link { padding-block: 4px; }
+  .Monster__skills, .Monster__spells { line-height: 1.7; }
+}
