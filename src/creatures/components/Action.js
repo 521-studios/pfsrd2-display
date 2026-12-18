@@ -12,7 +12,25 @@ const Action = props => {
     'Reaction': 'R',
     'One Action or more': 'A+',
     'Reaction or One Action': 'R/A',
-    'Two to Three Actions': 'D+',
+  }
+  // A cast range prints as the books do, "◆ to ◆◆◆": a glyph, a word in the body
+  // font, a glyph. The word stays out of the action font, whose lowercase letters
+  // are glyphs too (7p7s, design review).
+  const ranges = {
+    'Two to Three Actions': ['D', 'to', 'T'],
+    'One to Three Actions': ['A', 'to', 'T'],
+    'One or Two Actions': ['A', 'or', 'D'],
+    'Two or Three Actions': ['D', 'or', 'T'],
+  }
+  const range = ranges[name]
+  if (range) {
+    return (
+      <span title={name} style={{ whiteSpace: 'nowrap' }}>
+        <span className="Monster__actionIcon">{range[0]}</span>
+        {` ${range[1]} `}
+        <span className="Monster__actionIcon">{range[2]}</span>{' '}
+      </span>
+    )
   }
   let text = symbols[name]
 
