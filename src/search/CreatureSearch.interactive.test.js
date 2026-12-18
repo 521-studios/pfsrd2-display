@@ -66,6 +66,21 @@ const status = () => container.querySelector('.CreatureSearch__status')?.textCon
 const row = (name) => ({ game_id: name, name, type: 'monsters' })
 
 describe('CreatureSearch (interactive)', () => {
+  it('shows an item row\'s price when the search returns one, and nothing when it is missing (gql1.11)', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('sword')
+    await afterDebounce()
+    await act(async () => calls[0].resolve([
+      { game_id: 'a', name: 'Longsword', type: 'weapons', level: 0, attrs: { price: '1 gp' } },
+      { game_id: 'b', name: 'Skyrider Sword', type: 'weapons', level: 8, attrs: { price: null } },
+      { game_id: 'c', name: 'Rope', type: 'equipment', level: 0, price: '5 sp' }, // suggest/unified shape
+      { game_id: 'd', name: 'Mystery', type: 'equipment', level: 2 }, // price omitted
+    ]))
+    const metas = [...container.querySelectorAll('.CreatureSearch__meta')].map((n) => n.textContent)
+    assert.deepStrictEqual(metas, ['weapons · Lvl 0 · 1 gp', 'weapons · Lvl 8', 'equipment · Lvl 0 · 5 sp', 'equipment · Lvl 2'])
+  })
+
   it('debounces keystrokes into one search for the final query', async () => {
     const { search, calls } = deferredSearch()
     mount(search)
