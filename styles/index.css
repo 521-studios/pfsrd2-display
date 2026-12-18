@@ -44,6 +44,9 @@
 
 .Monster__traits {
   display: flex;
+  /* A long trait row (Fire Ray's seven) wraps on a phone instead of clipping. */
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 
 .Monster__trait {
