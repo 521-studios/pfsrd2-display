@@ -186,6 +186,8 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
         {result.type}
         {result.level != null ? ` · Lvl ${result.level}` : ''}
         {result.edition ? ` · ${result.edition}` : ''}
+        {/* gql1.11: an item row's price, when the search returns one (attrs.price). */}
+        {result.attrs?.price ? ` · ${result.attrs.price}` : ''}
       </div>
       {result.alternate && (
         // A real button so keyboard users can Tab to the other edition; the
@@ -212,6 +214,7 @@ const resultShape = PropTypes.shape({
   type: PropTypes.string,
   level: PropTypes.number,
   edition: PropTypes.string,
+  attrs: PropTypes.shape({ price: PropTypes.string }),
 })
 
 TypeAhead.propTypes = {
