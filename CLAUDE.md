@@ -69,6 +69,17 @@ import '@521studios/pfsrd2-display/style.css'
 />
 ```
 
+## Rules cards
+
+`ConditionCard`, `SpellCard` and `SkillCard` render a condition, spell or skill
+(game-obj `Conditions` / `Spells` / `Skills`, schema 1.0 only: fetch
+`/entries/<id>/full` with no version) in book order. Each takes `data` (the
+entry); a consumer picks the card by `data['game-obj']`. A remastered spell
+shows its actions by the name and a "Defense" line; a legacy one, a Cast line
+and "Saving Throw". See the harness's Rules mode for the wiring. Classes:
+`.Monster__entry-line` (a labelled line), `.Monster__entry-action` and
+`-action-name` (a skill action).
+
 ## Search & Filtering
 
 `CreatureSearch` / `ItemSearch` are debounced type-aheads. The **consumer owns the
