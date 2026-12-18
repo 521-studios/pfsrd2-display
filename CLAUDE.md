@@ -88,7 +88,11 @@ it, skills, listed spells, condition immunities, Recall Knowledge skills, and th
 first mention of each Conditions/Spells/Skills link in ability, UMA and section
 text become `<button class="Monster__link">`s. The callback gets
 `{'game-obj', aonid, name}`, plus `game_id` when the link carries one; links in
-the data have an aonid, not a game_id, so the consumer resolves the entry.
+the data have an aonid, not a game_id, so the consumer resolves the entry with
+pfsrd2-data-api's `GET /entries/by-aonid/{game-obj}/{aonid}` (`game-obj` exactly
+as the link carries it). One match returns `{entry, versions}`, like
+`/entries/{game_id}`; a reprint returns `{matches: [...]}`. Then fetch
+`/entries/<game_id>/full` for the card.
 
 ## Search & Filtering
 
