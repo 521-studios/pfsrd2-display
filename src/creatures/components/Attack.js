@@ -85,7 +85,8 @@ const Attack = (props) => {
               <React.Fragment key={j}>
               {k === 0 ? null : ', '}
               <Changed path={dmgBasePath}>
-                <span>
+                {/* pb8j: a bare adjustment ("+2 Elite") is short; it wraps as one piece, so its highlight never splits. */}
+                <span className={/^[+−–-]\d+$/.test(d.formula || '') && !d.damage_type ? 'Monster__adjustment' : undefined}>
                   {d.formula ? <RollableText type="formula" label={damageLabel(attack, d)} formula={d.formula}>{d.formula}</RollableText> : null}
                   {d.effect ? <React.Fragment>{' '}{d.effect}</React.Fragment> : null}
                   {d.persistent ? <React.Fragment>{' '}persistent</React.Fragment> : null}
