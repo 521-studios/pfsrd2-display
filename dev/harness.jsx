@@ -234,15 +234,24 @@ function LabPanel({ user, onSelect, mode, onModeChange, phone }) {
   )
 }
 
+// A Lab creature is its own, not the book's: say so, and name what it started from.
+function labSource(creature, base) {
+  const from = base ? `based on ${base.name}${base.source ? ` (${base.source}${base.source_page ? ` pg. ${base.source_page}` : ''})` : ''}` : ''
+  if (creature.author_name) return `Shared by ${creature.author_name}${from ? `, ${from}` : ''}, changed in Monster Lab`
+  return `Monster Lab creature${from ? `, ${from}` : ''}`
+}
+
 // The pick's /ref is a pfsrd2 creature: a changed one carries the finished block in
 // `json`, an unchanged one is just the published creature's game_id and version.
 function LabDetail({ creature, user, onLoadMonster }) {
   const [block, setBlock] = useState(null)
+  const [base, setBase] = useState(null) // the published creature it started from
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     setBlock(null)
+    setBase(null)
     setError(null)
     if (!creature) return
     let cancelled = false
@@ -260,7 +269,14 @@ function LabDetail({ creature, user, onLoadMonster }) {
           if (!full.ok) throw new Error(`Could not load ${creature.name} (${full.status}).`)
           data = await full.json()
         }
-        if (!cancelled) setBlock(data)
+        if (cancelled) return
+        setBlock(data)
+        const baseId = ref.base?.game_id || ref.game_id
+        if (baseId) {
+          const res = await fetch(`${API}/entries/${baseId}`)
+          const entry = res.ok ? (await res.json()).entry : null
+          if (!cancelled && entry) setBase(entry)
+        }
       } catch (e) {
         if (!cancelled) setError(e)
       }
@@ -271,7 +287,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
   if (!creature) {
     return (
       <div className="detail-panel">
-        <div style={styles.placeholder}>Search and select a Monster Lab creature</div>
+        {user ? <div style={styles.placeholder}>Choose one of your Monster Lab creatures</div> : null}
       </div>
     )
   }
@@ -287,8 +303,10 @@ function LabDetail({ creature, user, onLoadMonster }) {
       ) : (
         <div style={styles.statBlock} data-testid="stat-block">
           <ErrorBoundary>
-            <CreatureStatBlock data={block} onLoadMonster={onLoadMonster} imageBaseUrl={`${API}/images`} />
+            {/* Its other-edition link would open the published creature, not this one. */}
+            <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} imageBaseUrl={`${API}/images`} />
           </ErrorBoundary>
+          <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
         </div>
       )}
     </div>
