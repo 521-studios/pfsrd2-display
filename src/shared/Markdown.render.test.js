@@ -30,3 +30,14 @@ describe('Markdown', () => {
     assert.strictEqual(renderToStaticMarkup(<Markdown text={undefined} block />), '')
   })
 })
+
+// A creature another user wrote must not make the reader's browser fetch from a site (4bwx).
+describe('Markdown images', () => {
+  it('draws no image, but keeps the action icons', () => {
+    for (const block of [false, true]) {
+      const html = renderToStaticMarkup(<Markdown block={block} text={'![x](https://example.com/a.png) ![y][r] [#] Strike\n\n[r]: https://example.com/b.png'} />)
+      assert.doesNotMatch(html, /<img[^>]*src="(?!data:)/)
+      assert.match(html, /<img src="data:[^>]*alt="One Action"/)
+    }
+  })
+})
