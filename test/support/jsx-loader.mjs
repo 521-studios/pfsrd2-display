@@ -1,5 +1,5 @@
 // Minimal ESM load hook so `node --test` can import the JSX components
-// directly (they use `.js` with classic-runtime JSX). Only project src files
+// directly (they use `.js` with classic-runtime JSX). Only project src and dev files
 // are transformed; node_modules (react, react-dom) pass through untouched.
 // preset-react rewrites JSX to React.createElement; ESM import/export is left
 // to Node, so no preset-env is needed.
@@ -21,7 +21,7 @@ export async function resolve (specifier, context, nextResolve) {
 }
 
 export async function load (url, context, nextLoad) {
-  if (url.startsWith('file:') && url.includes('/src/') && !url.includes('/node_modules/') && (url.endsWith('.js') || url.endsWith('.jsx'))) {
+  if (url.startsWith('file:') && (url.includes('/src/') || url.includes('/dev/')) && !url.includes('/node_modules/') && (url.endsWith('.js') || url.endsWith('.jsx'))) {
     const loaded = await nextLoad(url, { ...context, format: 'module' })
     const source = loaded.source.toString()
     const { code } = await transformAsync(source, {

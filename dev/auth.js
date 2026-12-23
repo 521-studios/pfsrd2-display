@@ -1,0 +1,75 @@
+// The rules reference's optional sign-in (h1hn.20.5; 521-architect lab-creatures-elsewhere.md §3).
+// The reference stays public: nothing here runs until someone clicks Sign in, and a
+// visit never goes to the auth host just to check (sso.md). OIDC code + PKCE against
+// auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
+// VITE_OIDC_CLIENT_ID (production until its client exists) there's no Sign in at all.
+import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
+
+const env = import.meta.env || {} // empty under node's test runner
+const authority = env.VITE_OIDC_AUTHORITY
+const clientId = env.VITE_OIDC_CLIENT_ID
+
+export const enabled = !!(authority && clientId)
+
+const manager = enabled
+  ? new UserManager({
+      authority,
+      client_id: clientId,
+      redirect_uri: `${window.location.origin}/auth/callback`,
+      post_logout_redirect_uri: `${window.location.origin}/`,
+      response_type: 'code',
+      scope: 'openid', // auth-service adds offline_access, so a refresh token comes too
+      loadUserInfo: true, // the email for the account menu
+      // ponytail: renews in every open tab; EB's cross-tab lock (keepSessionFresh) if that ever bites.
+      automaticSilentRenew: true,
+      userStore: new WebStorageStateStore({ store: window.localStorage }),
+    })
+  : null
+
+export const CALLBACK_PATH = '/auth/callback'
+
+// Back where you were (the page and its ?creature= deep link) after signing in.
+export const signIn = () => manager.signinRedirect({ state: window.location.pathname + window.location.search })
+
+// Ends the auth-service session: every 521 app in this browser.
+export const signOut = () => manager.signoutRedirect()
+
+// On /auth/callback: trade the code for tokens and return the path to go back to.
+export async function completeSignIn() {
+  const user = await manager.signinRedirectCallback()
+  return returnPath(user.state)
+}
+
+// A same-origin path only ('/x?y', never '//host'), so replaceState can't throw on it.
+export const returnPath = (state) => (typeof state === 'string' && /^\/(?!\/)/.test(state) ? state : '/')
+
+// The stored user, or null. Never a network call to the auth host.
+export async function getUser() {
+  if (!manager) return null
+  const user = await manager.getUser()
+  return user && !user.expired ? user : null
+}
+
+export function onUserChange(cb) {
+  if (!manager) return () => {}
+  const loaded = (u) => cb(u)
+  const gone = () => cb(null)
+  manager.events.addUserLoaded(loaded)
+  manager.events.addUserUnloaded(gone)
+  manager.events.addSilentRenewError(gone)
+  return () => {
+    manager.events.removeUserLoaded(loaded)
+    manager.events.removeUserUnloaded(gone)
+    manager.events.removeSilentRenewError(gone)
+  }
+}
+
+// auth-service's /account sections (TEAM.md common patterns), back to this page.
+export function accountLinks(returnTo) {
+  const url = `${authority}/account?${new URLSearchParams({ client_id: clientId, return_to: returnTo })}`
+  return [
+    { name: 'Account settings', href: url },
+    { name: 'Password and sign-in', href: `${url}#security` },
+    { name: 'API tokens', href: `${url}#tokens` },
+  ]
+}

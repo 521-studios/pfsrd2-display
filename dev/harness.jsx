@@ -21,6 +21,8 @@ import {
   customizedItem,
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
+import AccountMenu from './AccountMenu.jsx'
+import * as auth from './auth.js'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
@@ -1399,6 +1401,12 @@ function ShareLink({ href }) {
 // --- App ---
 function App() {
   const [mode, setMode] = useState('creatures')
+  // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
+  const [user, setUser] = useState(null)
+  useEffect(() => {
+    auth.getUser().then(setUser)
+    return auth.onUserChange(setUser)
+  }, [])
   const [selected, setSelected] = useState(null)
   const [selectedItem, setSelectedItem] = useState(null)
   const [selectedRule, setSelectedRule] = useState(null)
@@ -1477,6 +1485,7 @@ function App() {
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
       <header className="brand-band">
         <h1>Rules reference&nbsp;<span className="release-tag">(Beta)</span></h1>
+        {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
       <div className="harness-body">
       {mode === 'creatures' ? (
@@ -1705,4 +1714,17 @@ const styles = {
   },
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+// Back from auth-service: finish signing in, return to the page it started on, then render.
+async function start() {
+  if (auth.enabled && window.location.pathname === auth.CALLBACK_PATH) {
+    let to = '/'
+    try {
+      to = await auth.completeSignIn()
+    } catch (e) {
+      console.error('sign-in failed', e) // a stale or replayed callback: carry on signed out
+    }
+    window.history.replaceState(null, '', to)
+  }
+  createRoot(document.getElementById('root')).render(<App />)
+}
+start()
