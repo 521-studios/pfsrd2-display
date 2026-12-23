@@ -2,6 +2,7 @@ import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
+import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
 
@@ -30,13 +31,13 @@ const Spells = (props) => {
       }
     }
     if (spells.notes) {
-      spells.notes.forEach((note, j) => {
+      mergeRepeats(spells.notes).forEach(({ item: note, index: j, count }) => {
         // kmlf: the separator sits outside the highlight, whose padding read as a space before the comma.
         items.push(
           <React.Fragment key={`note-${j}`}>
             {items.length > 0 ? ', ' : ' '}
             <Changed path={basePath ? `${basePath}/notes/${j}` : null}>
-              <span>{note}</span>
+              <span>{sumSigned(note, count)}{times(count)}</span>
             </Changed>
           </React.Fragment>
         )
