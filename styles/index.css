@@ -1149,8 +1149,13 @@
 @media (pointer: coarse) {
   .Monster__link { padding-block: 4px; }
   /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
-  .Monster__edit { position: relative; padding-block: 4px; }
+  .Monster__edit { position: relative; }
   .Monster__edit::after { content: ''; position: absolute; inset: 0 -4px; }
-  .Monster:has(.Monster__edit) { line-height: 1.7; }
+  /* Every row gets the height, so rows with and without a button stay even. */
+  .Monster:has(.Monster__edit),
+  .Monster:has(.Monster__edit) :is(.Monster__abilities, .Monster__offense, .Monster__defense, .Monster__inlineAbility,
+    .Monster__ac, .Monster__hitpoints, .Monster__saves, .Monster__knowledge, .Monster__senses, .Monster__languages,
+    .Monster__skills, .Monster__skill, .Monster__abilityScores, .Monster__speed) { line-height: 1.7; }
+  .Monster:has(.Monster__edit) .Monster__link { padding-block: 0; }
   .Monster__skills, .Monster__spells { line-height: 1.7; }
 }

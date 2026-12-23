@@ -7,6 +7,7 @@ import Markdown from '../shared/Markdown'
 import SourceLines from '../shared/SourceLines'
 import { DisplayProvider } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
+import { SAVE_NAMES } from '../shared/pf2e'
 import { Line, Degrees } from './parts'
 
 // spell_access types, as the book and AoN label them: [one, many].
@@ -21,7 +22,6 @@ const ACCESS = {
   patron_theme: ['Patron Theme', 'Patron Themes'],
 }
 
-const SAVES = { Fort: 'Fortitude', Ref: 'Reflex', Will: 'Will' }
 
 // Renders a spell (game-obj Spells, schema 1.0) in book order. A remastered spell
 // puts its actions by the name and calls its save "Defense"; a legacy spell has a
@@ -42,7 +42,7 @@ export default function SpellCard({ data }) {
 
   const def = s.defense
   const defense = def && (def.save_type
-    ? `${def.basic ? 'basic ' : ''}${SAVES[def.save_type] || def.save_type}`
+    ? `${def.basic ? 'basic ' : ''}${SAVE_NAMES[def.save_type] || def.save_type}`
     : def.text)
 
   // Traditions lead as in the book; deities, bloodlines and the like are AoN's

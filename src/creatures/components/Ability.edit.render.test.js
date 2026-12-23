@@ -37,19 +37,19 @@ describe('Ability edit buttons', () => {
 
   it('go on the stat line when the sentence has no one place for the number', () => {
     const html = render({ ...editing, editSpan: (p) => (p.includes('damage') ? spans[p] : null) })
-    assert.match(html, /Save<\/strong> <button[^>]*><span>basic DC 22 Ref<\/span><\/button>/)
-    assert.deepStrictEqual(buttons(html).map((b) => b.textContent), ['basic DC 22 Ref', '2d6'])
+    assert.match(html, /Save<\/strong> <button[^>]*><span>DC 22 basic Reflex<\/span><\/button>/)
+    assert.deepStrictEqual(buttons(html).map((b) => b.textContent), ['DC 22 basic Reflex', '2d6'])
     const both = render({ ...editing, editSpan: null })
-    assert.deepStrictEqual(buttons(both).map((b) => b.textContent), ['basic DC 22 Ref', '2d6 fire'])
+    assert.deepStrictEqual(buttons(both).map((b) => b.textContent), ['DC 22 basic Reflex', '2d6 fire'])
   })
 
   it('never appear twice for one number', () => {
     const two = { ...breath, saving_throw: [...breath.saving_throw, { dc: 5 }] }
-    assert.deepStrictEqual(buttons(render(editing, two)).map((b) => b.textContent), ['basic DC 22 Ref', 'DC 5', '2d6'])
+    assert.deepStrictEqual(buttons(render(editing, two)).map((b) => b.textContent), ['DC 22 basic Reflex', 'DC 5', '2d6'])
   })
 
   it('go on the stat line when a span is unusable', () => {
-    const lined = ['basic DC 22 Ref', '2d6']
+    const lined = ['DC 22 basic Reflex', '2d6']
     const dc = at('DC 22')
     for (const bad of [{ ...dc, field: 'effect' }, { ...dc, field: 'name' }, { ...dc, start: -1 }, { ...dc, end: 999 }, { ...dc, end: dc.start }, { ...dc, start: undefined }]) {
       const html = render({ ...editing, editSpan: (p) => (p.includes('damage') ? spans[p] : bad) })
@@ -60,7 +60,7 @@ describe('Ability edit buttons', () => {
     assert.deepStrictEqual(buttons(over).map((b) => b.textContent), ['2d6 fire', 'DC 22'])
     // Text that already holds a mark.
     const odd = { ...breath, text: `\uE000${breath.text}` }
-    assert.deepStrictEqual(buttons(render(editing, odd)).map((b) => b.textContent), ['basic DC 22 Ref', '2d6 fire'])
+    assert.deepStrictEqual(buttons(render(editing, odd)).map((b) => b.textContent), ['DC 22 basic Reflex', '2d6 fire'])
   })
 
   it('leave a link beside the number alone, and make none inside it', () => {
@@ -72,6 +72,12 @@ describe('Ability edit buttons', () => {
     const inside = { ...beside, links: [link('DC')] }
     const [dc, ...rest] = buttons(render(span(inside), inside))
     assert.deepStrictEqual([dc.textContent, dc.querySelector('button'), rest.length], ['DC 22', null, 0])
+  })
+
+  it('nest correctly when two numbers touch', () => {
+    const touching = { ...breath, text: 'Deals (DC 22/2d6 fire).' }
+    const html = render({ ...editing, editSpan: (p) => at(p.includes('damage') ? '2d6 fire' : 'DC 22', 'text', touching) }, touching)
+    assert.match(html, /<span class="Markdown__joined">\(<button[^>]*>DC 22<\/button>\/<\/span><span class="Markdown__joined"><button[^>]*>2d6 fire<\/button>\)\.<\/span>/)
   })
 
   it('print no line for a number that cannot be edited', () => {

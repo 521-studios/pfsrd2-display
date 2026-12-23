@@ -3,6 +3,7 @@ import Action from './Action'
 import Modifiers from './Modifiers'
 import Changed, { Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
+import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
 import Markdown, { MARKS } from '../../shared/Markdown'
 
@@ -118,10 +119,10 @@ const Ability = (props) => {
           {j > 0 ? ', ' : ''}
           <Changed path={basePath ? (isArray ? `${basePath}/saving_throw/${j}` : `${basePath}/saving_throw`) : null}>
             <span>
-              {st.basic ? 'basic ' : ''}
               DC{st.dc ? ` ${st.dc}` : ''}
-              {st.save_type ? ` ${st.save_type}` : ''}
-              {st.result ? ` ${st.result}` : ''}
+              {st.basic || st.result === 'basic' ? ' basic' : ''}
+              {st.save_type ? ` ${SAVE_NAMES[st.save_type] || st.save_type}` : ''}
+              {st.result && st.result !== 'basic' ? ` ${st.result}` : ''}
               <Modifiers modifiers={st.modifiers} />
             </span>
           </Changed>

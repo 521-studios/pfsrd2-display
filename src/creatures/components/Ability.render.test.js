@@ -30,7 +30,7 @@ describe('Ability (render) — period + separators', () => {
   it('renders the stat line', () => {
     assert.match(html, /<strong class="Monster__ability-label">Area<\/strong> 20-foot cone/)
     assert.match(html, /<strong class="Monster__ability-label">Range<\/strong> <span>30 feet<\/span>/)
-    assert.match(html, /<strong class="Monster__ability-label">Save<\/strong> <span>basic DC 25 Reflex<\/span>/)
+    assert.match(html, /<strong class="Monster__ability-label">Save<\/strong> <span>DC 25 basic Reflex<\/span>/)
     assert.match(html, /<strong class="Monster__ability-label">Damage<\/strong> 4d6 fire<\/span>\./)
   })
 
@@ -121,7 +121,7 @@ describe('Ability (render) — book order, no repeated numbers', () => {
 
   it('keeps a line the prose does not state, e.g. a template-raised DC', () => {
     const elite = { ...boiling, saving_throw: [{ basic: true, dc: 36, save_type: 'Ref' }] }
-    assert.match(html(elite), /Save<\/strong> <span>basic DC 36 Ref<\/span>/)
+    assert.match(html(elite), /Save<\/strong> <span>DC 36 basic Reflex<\/span>/)
     assert.doesNotMatch(html(elite), /Damage<\/strong>/)
   })
 

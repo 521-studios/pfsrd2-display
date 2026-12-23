@@ -108,7 +108,7 @@ function injectEdits(html, edits, changedPaths) {
   let i = 0
   const close = []
   // A line may break on either side of a button; keep "(DC 22)" together.
-  html = html.replace(/([^\s<>]*)(\uE000[^\uE001]*\uE001)([^\s<>]*)/g, (all, before, edit, after) =>
+  html = html.replace(/([^\s<>\uE000\uE001]*)(\uE000[^\uE001]*\uE001)([^\s<>\uE000\uE001]*)/g, (all, before, edit, after) =>
     (before || after ? `<span class="Markdown__joined">${all}</span>` : all))
   return html.replace(/[\uE000\uE001]/g, (c) => {
     if (c === '\uE001') return close.pop()
