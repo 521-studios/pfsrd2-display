@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import TypeAhead from './TypeAhead.js'
 import { TraitChips, FacetSelect, LevelRange } from './filters.js'
@@ -13,7 +13,7 @@ import { TraitChips, FacetSelect, LevelRange } from './filters.js'
 //   - `suggestTraits(prefix, selected)` adds a trait-chip filter.
 //   - `loadFacets()` adds cascading category / subcategory dropdowns.
 // Active filters flow to `search(query, { traits, category, subcategory })`.
-export default function ItemSearch({ suggestTraits, loadFacets, levelFilter, ...props }) {
+export default function ItemSearch({ suggestTraits, loadFacets, levelFilter, onFilterCount, ...props }) {
   const [traits, setTraits] = useState([])
   const [category, setCategory] = useState('')
   const [subcategory, setSubcategory] = useState('')
@@ -23,6 +23,12 @@ export default function ItemSearch({ suggestTraits, loadFacets, levelFilter, ...
     () => ({ traits, category, subcategory, levelMin, levelMax }),
     [traits, category, subcategory, levelMin, levelMax],
   )
+  // fm8k: set filters by control (each trait; category+subcategory once; the level
+  // range once), for "Filters (n)". Called on mount (0) and on every change.
+  const filterCount = traits.length + (category ? 1 : 0) + (levelMin !== '' || levelMax !== '' ? 1 : 0)
+  useEffect(() => {
+    onFilterCount?.(filterCount)
+  }, [filterCount]) // eslint-disable-line react-hooks/exhaustive-deps -- the latest callback is read when it fires
 
   const filterBar =
     suggestTraits || loadFacets || levelFilter ? (
@@ -91,4 +97,6 @@ ItemSearch.propTypes = {
   inputId: PropTypes.string,
   clearOnSelect: PropTypes.bool,
   autoFocus: PropTypes.bool,
+  current: PropTypes.string,
+  onFilterCount: PropTypes.func, // fm8k: (n) => void, set filters by control; on mount and on change
 }

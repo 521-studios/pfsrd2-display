@@ -65,6 +65,7 @@ export default function TypeAhead({
   inputId,
   clearOnSelect = false,
   autoFocus = true,
+  current,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -181,6 +182,7 @@ export default function TypeAhead({
             key={r.game_id}
             id={`${listId}-${i}`}
             selected={i === active}
+            current={current != null && r.game_id === current}
             onHover={() => setActive(i)}
             result={r}
             onSelect={pick}
@@ -202,7 +204,7 @@ const SR_ONLY = {
   whiteSpace: 'nowrap',
 }
 
-function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resultTestId }) {
+function TypeAheadResult({ id, selected, current, onHover, result, onSelect, block, resultTestId }) {
   const ref = useRef(null)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
@@ -213,13 +215,17 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
       id={id}
       role="option"
       aria-selected={selected}
+      aria-current={current || undefined}
       onMouseEnter={onHover}
-      className={`${block}__result`}
+      className={`${block}__result${current ? ` ${block}__result--current` : ''}`}
       data-testid={resultTestId}
       data-name={result.name}
       onClick={() => onSelect(result)}
     >
-      <div className={`${block}__name`}>{result.name}</div>
+      <div className={`${block}__name`}>
+        {result.name}
+        {current && <span className={`${block}__open`}> · open</span>}
+      </div>
       <div className={`${block}__meta`}>
         {result.type}
         {levelText(result) ? ` · Lvl\u00a0${levelText(result)}` : ''}
@@ -276,6 +282,7 @@ TypeAhead.propTypes = {
   inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
   clearOnSelect: PropTypes.bool, // empty query + results after a pick
   autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
+  current: PropTypes.string, // fm8k: game_id of the entry open beside the list; its row is marked
 }
 
 TypeAheadResult.propTypes = {

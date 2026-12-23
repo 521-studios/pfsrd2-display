@@ -125,6 +125,8 @@ function SearchPanel({ onSelect, mode, onModeChange, phone }) {
           suggestTraits={suggestCreatureTraits}
           levelFilter
           onSelect={onSelect}
+          current={phone?.current}
+          onFilterCount={phone?.onFilterCount}
         />
         {phone?.results}
       </div>
@@ -239,6 +241,8 @@ function ItemPanel({ onSelect, mode, onModeChange, phone }) {
           loadFacets={loadItemFacets}
           levelFilter
           onSelect={onSelect}
+          current={phone?.current}
+          onFilterCount={phone?.onFilterCount}
         />
         {phone?.results}
       </div>
@@ -1403,6 +1407,12 @@ function App() {
   // filters sit behind a Filters toggle. Desktop CSS ignores both.
   const [collapsed, setCollapsed] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [filterCount, setFilterCount] = useState(0) // fm8k: "Filters (n)"
+  // fm8k: reopening the list brings the open entry's row into view.
+  const reopen = () => {
+    setCollapsed(false)
+    requestAnimationFrame(() => document.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }))
+  }
   const pick = (setter) => (entry) => {
     setter(entry)
     setCollapsed(true)
@@ -1431,7 +1441,10 @@ function App() {
   }, [])
 
   const pickedName = (mode === 'creatures' ? selected : mode === 'items' ? selectedItem : selectedRule)?.name
+  const pickedId = (mode === 'creatures' ? selected : mode === 'items' ? selectedItem : selectedRule)?.game_id
   const phone = {
+    current: pickedId,
+    onFilterCount: setFilterCount,
     filters:
       mode === 'rules' ? null : (
         <button
@@ -1439,14 +1452,15 @@ function App() {
           className="phone-only filters-toggle"
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((o) => !o)}
-          style={{ ...styles.modeBtn, flex: '0 0 auto', ...(filtersOpen ? styles.modeBtnActive : {}) }}
+          style={{ ...styles.modeBtn, flex: '0 0 auto', ...(filtersOpen || filterCount ? { borderColor: '#F79639', color: '#F79639' } : {}) }}
         >
-          Filters
+          {/* fm8k: an outlined toggle, not a mode tab; ▾/▴ says open or closed. */}
+          Filters{filterCount ? ` (${filterCount})` : ''} {filtersOpen ? '▴' : '▾'}
         </button>
       ),
     results:
       collapsed && pickedName ? (
-        <button type="button" className="phone-only results-row" onClick={() => setCollapsed(false)}>
+        <button type="button" className="phone-only results-row" onClick={reopen}>
           ▾ {pickedName} · show results
         </button>
       ) : null,

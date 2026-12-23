@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import TypeAhead from './TypeAhead.js'
 import { TraitChips, LevelRange } from './filters.js'
@@ -12,7 +12,7 @@ import { TraitChips, LevelRange } from './filters.js'
 // Optional trait filtering: pass `suggestTraits(prefix, selected) => Promise<string[]>`
 // and a trait-chip filter appears. Selected traits AND together and are handed to
 // `search(query, { traits })` so the consumer forwards them to the API.
-export default function CreatureSearch({ suggestTraits, levelFilter, ...props }) {
+export default function CreatureSearch({ suggestTraits, levelFilter, onFilterCount, ...props }) {
   const [traits, setTraits] = useState([])
   const [levelMin, setLevelMin] = useState('')
   const [levelMax, setLevelMax] = useState('')
@@ -20,6 +20,12 @@ export default function CreatureSearch({ suggestTraits, levelFilter, ...props })
     () => ({ traits, levelMin, levelMax }),
     [traits, levelMin, levelMax],
   )
+  // fm8k: set filters by control (each trait; the level range once), for "Filters (n)".
+  // Called on mount (0) and on every change.
+  const filterCount = traits.length + (levelMin !== '' || levelMax !== '' ? 1 : 0)
+  useEffect(() => {
+    onFilterCount?.(filterCount)
+  }, [filterCount]) // eslint-disable-line react-hooks/exhaustive-deps -- the latest callback is read when it fires
 
   const filterBar =
     suggestTraits || levelFilter ? (
@@ -62,4 +68,6 @@ CreatureSearch.propTypes = {
   inputId: PropTypes.string,
   clearOnSelect: PropTypes.bool,
   autoFocus: PropTypes.bool,
+  current: PropTypes.string,
+  onFilterCount: PropTypes.func, // fm8k: (n) => void, set filters by control; on mount and on change
 }
