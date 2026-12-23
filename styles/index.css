@@ -177,7 +177,9 @@
 .Monster__changed {
   background-color: rgba(247, 150, 57, 0.2);
   border-bottom: 1px solid #F79639;
-  padding: 0 2px;
+  /* kmlf: no side padding. Next to a separator it read as a stray space
+     ('+2 Elite , +2 Elite'), wherever a component puts the comma. */
+  padding: 0;
   border-radius: 2px;
 }
 
