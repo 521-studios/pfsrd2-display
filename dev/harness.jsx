@@ -244,6 +244,10 @@ function labSource(creature, base) {
 // The pick's /ref is a pfsrd2 creature: a changed one carries the finished block in
 // `json`, an unchanged one is just the published creature's game_id and version.
 function LabDetail({ creature, user, onLoadMonster }) {
+  // Read at fetch time, not a dependency: a silent renewal replaces the user every 15
+  // minutes, and that shouldn't blank and refetch the open block.
+  const userNow = useRef(user)
+  userNow.current = user
   const [block, setBlock] = useState(null)
   const [base, setBase] = useState(null) // the published creature it started from
   const [error, setError] = useState(null)
@@ -257,7 +261,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await labFetch(`/creatures/${encodeURIComponent(creature.id)}/ref`, user)
+        const res = await labFetch(`/creatures/${encodeURIComponent(creature.id)}/ref`, userNow.current)
         if (res.status === 503) throw Object.assign(new Error(`${creature.name} is being rebuilt. Try again in a moment.`), { retry: true })
         if (res.status === 409) throw new Error(`${creature.name} has no finished stat block yet.`)
         if (!res.ok) throw new Error(`Could not load ${creature.name} (${res.status}).`)
@@ -271,18 +275,21 @@ function LabDetail({ creature, user, onLoadMonster }) {
         }
         if (cancelled) return
         setBlock(data)
+        // The base only feeds the "based on" line, so a failure here leaves the block up.
         const baseId = ref.base?.game_id || ref.game_id
         if (baseId) {
-          const res = await fetch(`${API}/entries/${baseId}`)
-          const entry = res.ok ? (await res.json()).entry : null
-          if (!cancelled && entry) setBase(entry)
+          try {
+            const res = await fetch(`${API}/entries/${baseId}`)
+            const entry = res.ok ? (await res.json()).entry : null
+            if (!cancelled && entry) setBase(entry)
+          } catch {}
         }
       } catch (e) {
         if (!cancelled) setError(e)
       }
     })()
     return () => { cancelled = true }
-  }, [creature, user, attempt])
+  }, [creature, attempt])
 
   if (!creature) {
     return (
