@@ -61,7 +61,9 @@ const Spells = (props) => {
               {decoratedNumber(spell_attack)}
             </RollableText>
           </Changed>
-        </span> : null};
+        </span> : null}
+        {/* jfo3: the ';' separates the DC and attack from the spells; with none yet, it's left off. */}
+        {spells.spell_list?.length ? ';' : null}
       </span>
     )
   }
@@ -72,7 +74,7 @@ const Spells = (props) => {
     <div className="Monster__spells" key={i}>
       <strong className="Monster__ability-name">{spells.name}{' '}</strong>
       {modifiers}{' '}
-      {spells.spell_list.map((sl, j) => {
+      {(spells.spell_list || []).map((sl, j) => {
         return (<SpellList spell_list={sl} basePath={basePath ? `${basePath}/spell_list/${j}` : null} key={j} />)
       })}
     </div>
