@@ -2,6 +2,7 @@ import React from 'react'
 import Action from './Action'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
+import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
 
@@ -72,12 +73,16 @@ const Attack = (props) => {
       return (
         <React.Fragment>
           <strong className="Monster__ability-label"> <RollableText type="complex" label={label} structuredFormula={sf}>Damage</RollableText></strong>&nbsp;
-          {attack.damage.map((d, j) => {
+          {mergeRepeats(attack.damage).map(({ item, index: j, count }, k) => {
+            const formula = sumSigned(item.formula, count)
+            // Design (#91): a summed bonus carries its count with the template name, "+4 (Elite ×2)".
+            const summed = count > 1 && formula !== item.formula
+            const d = { ...item, formula, notes: summed ? `(${[item.notes, `×${count}`].filter(Boolean).join(' ')})` : item.notes }
             const dmgBasePath = `/stat_block/offense/offensive_actions/${i}/attack/damage/${j}`
             // kmlf: the comma sits outside the highlight, whose padding read as a space before it.
             return (
               <React.Fragment key={j}>
-              {j === 0 ? null : ', '}
+              {k === 0 ? null : ', '}
               <Changed path={dmgBasePath}>
                 <span>
                   {d.formula ? <RollableText type="formula" label={damageLabel(attack, d)} formula={d.formula}>{d.formula}</RollableText> : null}
@@ -86,6 +91,7 @@ const Attack = (props) => {
                   {d.splash ? <React.Fragment>{' '}splash</React.Fragment> : null}
                   {d.damage_type ? <React.Fragment>{' '}{d.damage_type}</React.Fragment> : null}
                   {d.notes ? <React.Fragment>{' '}{d.notes}</React.Fragment> : null}
+                  {summed ? null : times(count)}
                 </span>
               </Changed>
               </React.Fragment>

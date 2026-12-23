@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
 import { useDisplay } from '../context/DisplayContext'
 import { isOpenable, linkPayload, injectLinks } from './links'
+import { joinSigns } from './repeats'
 
 function markdown(text) {
   let configured_md = MarkdownIt({ breaks: true }).use(actions_plugin)
@@ -110,7 +111,7 @@ const Markdown = ({ text, block = false, links }) => {
     return null
   }
   const openable = onOpenLink && links ? links.filter(isOpenable) : []
-  let html = block ? markdown(text) : markdown_inline(text)
+  let html = joinSigns(block ? markdown(text) : markdown_inline(text)) // kmlf
   let onClick
   if (openable.length > 0) {
     html = injectLinks(html, openable)
