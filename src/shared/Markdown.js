@@ -6,8 +6,12 @@ import { escapeHtml, isOpenable, linkPayload, injectLinks } from './links'
 import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
+// No images: a creature another user wrote could make the reader's browser fetch from
+// any site (4bwx). The action icons are their own rule.
+const configure = () => MarkdownIt({ breaks: true }).disable('image').use(actions_plugin)
+
 function markdown(text) {
-  let configured_md = MarkdownIt({ breaks: true }).use(actions_plugin)
+  let configured_md = configure()
   if (text) {
     return configured_md.render(text)
   }
@@ -15,7 +19,7 @@ function markdown(text) {
 
 function markdown_inline(text) {
   if (text) {
-    let configured_md = MarkdownIt({ breaks: true }).use(actions_plugin)
+    let configured_md = configure()
 
     const defaultSoftBreak = configured_md.renderer.rules.hardbreak
     configured_md.renderer.rules.paragraph_open = function (
