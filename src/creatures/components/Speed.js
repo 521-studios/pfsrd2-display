@@ -10,18 +10,20 @@ const Speed = (props) => {
     <div className='Monster__speed'>
       <strong className="Monster__heading">Speed{' '}</strong>
       {speed.movement.map((m, i) =>
-        <Changed path={`/stat_block/offense/speed/movement/${i}`} key={i}>
-          <span>
-            {m.name}
-            {typeof m.modifiers === 'undefined'
-              ? null
-              : <span>{' '}({
-                m.modifiers.map((mod, j) => mod.name).join(', ')
-              })</span>
-            }
-            {i < speed.movement.length - 1 ? ", " : ""}
-          </span>
-        </Changed>
+        <React.Fragment key={i}>
+          <Changed path={`/stat_block/offense/speed/movement/${i}`}>
+            <span>
+              {m.name}
+              {typeof m.modifiers === 'undefined'
+                ? null
+                : <span>{' '}({
+                  m.modifiers.map((mod, j) => mod.name).join(', ')
+                })</span>
+              }
+            </span>
+          </Changed>
+          {i < speed.movement.length - 1 ? ', ' : ''}
+        </React.Fragment>
       )}
       {typeof speed.modifiers === 'undefined'
         ? null
