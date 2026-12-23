@@ -30,10 +30,10 @@ afterEach(() => {
 const ogre = { id: 'c1', name: 'Bog Ogre', base: { game_id: 'g1', version: '1.4' }, level: 3, traits: [], size: 'Large', updated: '2026-12-23T00:00:00Z' }
 const shared = { ...ogre, id: 'c2', name: 'Shared Ogre', author_name: 'Ana', size: '', level: null }
 
-function mount(props) {
+function mount(props, lists = { mine: [ogre], community: [shared] }) {
   const calls = []
   const picked = []
-  const search = (q, f) => { calls.push({ q, ...f }); return Promise.resolve(f.scope === 'community' ? [shared] : [ogre]) }
+  const search = (q, f) => { calls.push({ q, ...f }); return Promise.resolve(lists[f.scope]) }
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -75,5 +75,52 @@ describe('LabCreatureSearch', () => {
     const { q } = mount({ current: 'c1' })
     await settle()
     assert.strictEqual(q('[data-testid="lab-result"]').getAttribute('aria-current'), 'true')
+  })
+
+  it('signed out with Community, starts there; onSignIn makes "Sign in" a button', async () => {
+    let signIns = 0
+    const { calls, q } = mount({ signedIn: false, community: true, onSignIn: () => signIns++ })
+    await settle()
+    assert.deepStrictEqual(calls.map((c) => c.scope), ['community'])
+    act(() => q('[data-testid="lab-scope-mine"]').click())
+    assert.strictEqual(q('[data-testid="lab-sign-in"]').textContent, 'Sign in to see your Monster Lab creatures')
+    act(() => q('.LabCreatureSearch__sign-in').click())
+    assert.strictEqual(signIns, 1)
+  })
+
+  it('a tab switch drops the other tab\'s rows at once and leaves focus on the tab', async () => {
+    const { q, all } = mount({ community: true })
+    await settle()
+    assert.strictEqual(document.activeElement, q('[data-testid="lab-search"]')) // first mount focuses
+    const tab = q('[data-testid="lab-scope-community"]')
+    act(() => { tab.focus(); tab.click() })
+    assert.strictEqual(all('[data-testid="lab-result"]').length, 0)
+    assert.strictEqual(document.activeElement, tab)
+    await settle()
+    assert.deepStrictEqual(all('[data-testid="lab-result"]').map((r) => r.dataset.name), ['Shared Ogre'])
+  })
+
+  it('an empty list says so before you type, and "No results" after', async () => {
+    const { q } = mount({ community: true }, { mine: [], community: [] })
+    await settle()
+    assert.strictEqual(q('.CreatureSearch__status').textContent, 'No Monster Lab creatures yet')
+    act(() => q('[data-testid="lab-scope-community"]').click())
+    await settle()
+    assert.strictEqual(q('.CreatureSearch__status').textContent, 'No community creatures yet')
+    const input = q('[data-testid="lab-search"]')
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'zz')
+      input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    await settle()
+    assert.strictEqual(q('.CreatureSearch__status').textContent, 'No results')
+  })
+
+  it('clearOnSelect with nothing typed keeps the list', async () => {
+    const { picked, all } = mount({ clearOnSelect: true })
+    await settle()
+    act(() => all('[data-testid="lab-result"]')[0].click())
+    assert.strictEqual(picked.length, 1)
+    assert.strictEqual(all('[data-testid="lab-result"]').length, 1)
   })
 })

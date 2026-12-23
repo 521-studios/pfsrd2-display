@@ -176,13 +176,17 @@ its stat block (503: being rebuilt, try again; 409: no finished block).
   search={(q, { scope, levelMin, levelMax }) => labSearch(q, scope, levelMin, levelMax)} // -> creature[]
   onSelect={(c) => openRef(c.id)}
   signedIn={!!token}   // false: My creatures says "Sign in to see your Monster Lab creatures"
-  community            // shows the Community tab (scope 'community', no token needed)
+  onSignIn={signIn}    // optional: makes "Sign in" a button
+  community            // shows the Community tab (scope 'community', no token needed);
+                       // signed out, the search opens on it
   levelFilter
   current={openId}     // Lab id of the creature open beside the list
 />
 ```
 
-The list shows before anything is typed. The rows and the list use `CreatureSearch__*`
+The list shows before anything is typed; an empty one says "No Monster Lab creatures
+yet" (or "No community creatures yet") until you type or set a level. A tab switch
+clears the search box. The rows and the list use `CreatureSearch__*`
 classes; the tabs are `.LabCreatureSearch__tab` (`aria-pressed`). Only the first page
 (the Lab's default 50) is shown: typing narrows it.
 

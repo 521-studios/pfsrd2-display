@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import TypeAhead from './TypeAhead.js'
 import { LevelRange } from './filters.js'
@@ -11,8 +11,12 @@ import { LevelRange } from './filters.js'
 //
 // Tabs: My creatures, plus Community when `community` is set. Signed out, My
 // creatures asks you to sign in instead of searching. Your list shows before you type.
-export default function LabCreatureSearch({ search, onSelect, signedIn = true, community = false, levelFilter, current, ...props }) {
-  const [scope, setScope] = useState('mine')
+export default function LabCreatureSearch({ search, onSelect, signedIn = true, community = false, onSignIn, levelFilter, current, ...props }) {
+  // Signed out, My creatures can't show anything, so start on Community when it's there.
+  const [scope, setScope] = useState(!signedIn && community ? 'community' : 'mine')
+  // A tab click remounts the list (no rows from the other tab stay clickable) and
+  // leaves focus on the tab, so only the first mount may autofocus.
+  const tabbed = useRef(false)
   const [levelMin, setLevelMin] = useState('')
   const [levelMax, setLevelMax] = useState('')
   const filters = useMemo(() => ({ scope, levelMin, levelMax }), [scope, levelMin, levelMax])
@@ -24,6 +28,7 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
         ...c,
         game_id: `lab:${c.id}`,
         type: [c.size || 'Creature', c.author_name ? `by ${c.author_name}` : null].filter(Boolean).join(' · '),
+        alternate: undefined, // TypeAhead's other-edition button: not a Lab thing
         lab: c,
       })),
     )
@@ -37,7 +42,10 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
           className="LabCreatureSearch__tab"
           aria-pressed={scope === s}
           data-testid={`lab-scope-${s}`}
-          onClick={() => setScope(s)}
+          onClick={() => {
+            tabbed.current = true
+            setScope(s)
+          }}
         >
           {label}
         </button>
@@ -50,16 +58,22 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
       {tabs}
       {scope === 'mine' && !signedIn ? (
         <div className="CreatureSearch__status" role="status" data-testid="lab-sign-in">
-          Sign in to see your Monster Lab creatures
+          {onSignIn ? (
+            <button type="button" className="LabCreatureSearch__sign-in" onClick={onSignIn}>Sign in</button>
+          ) : 'Sign in'}{' '}
+          to see your Monster Lab creatures
         </div>
       ) : (
         <TypeAhead
           {...props}
+          key={scope}
+          autoFocus={tabbed.current ? false : props.autoFocus}
           search={rows}
           onSelect={(r) => onSelect(r.lab)}
           current={current != null ? `lab:${current}` : undefined}
           filters={filters}
           minChars={0}
+          emptyText={levelMin || levelMax ? undefined : scope === 'mine' ? 'No Monster Lab creatures yet' : 'No community creatures yet'}
           filterBar={
             levelFilter ? (
               <div className="CreatureSearch__filters">
@@ -84,6 +98,7 @@ LabCreatureSearch.propTypes = {
   onSelect: PropTypes.func.isRequired, // (creature) => void
   signedIn: PropTypes.bool, // default true; false shows the sign-in line on My creatures
   community: PropTypes.bool, // show the Community tab
+  onSignIn: PropTypes.func, // signed out: "Sign in" becomes a button that calls it
   levelFilter: PropTypes.bool,
   current: PropTypes.string, // the Lab id of the creature open beside the list
   placeholder: PropTypes.string,

@@ -593,8 +593,20 @@
   font-weight: bold;
 }
 
+/* Signed out: "Sign in" reads as a link in the sentence. */
+.LabCreatureSearch__sign-in {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #F79639;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (pointer: coarse) {
-  .LabCreatureSearch__tab { min-height: 44px; }
+  .LabCreatureSearch__tab, .LabCreatureSearch__sign-in { min-height: 44px; }
+  .CreatureSearch__level-input, .ItemSearch__level-input { min-height: 44px; box-sizing: border-box; }
 }
 
 /* Search filters — trait chips + cascading category/subcategory dropdowns.
