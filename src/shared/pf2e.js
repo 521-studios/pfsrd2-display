@@ -3,6 +3,9 @@
 // budgeting) need as numbers. Kept here in the library because reading the
 // entry JSON is the library's job; the app supplies the entries.
 
+// The books' names for the data's save_type.
+export const SAVE_NAMES = { Fort: 'Fortitude', Ref: 'Reflex', Will: 'Will' }
+
 // PF2e coin exchange: 1 gp = 10 sp = 100 cp; 1 pp = 10 gp = 100 sp = 1000 cp.
 // (https://2e.aonprd.com/Rules.aspx?ID=2144)
 export const COIN_TO_CP = { cp: 1, sp: 10, gp: 100, pp: 1000 }

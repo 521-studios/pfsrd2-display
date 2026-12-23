@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
+import { SAVE_NAMES } from '../shared/pf2e'
 
 // levelText is a row's level, or "min–max" for an item whose variants span levels
 // (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
@@ -11,12 +12,11 @@ function levelText(r) {
 
 // saveText is an affliction row's save as the books print it, "DC 19 Fortitude"; '' with no save DC
 // (Midnight Milk, curses with no save). The search sends save_type short ("Fort").
-const SAVES = { Fort: 'Fortitude', Ref: 'Reflex' }
 function saveText(r) {
   const dc = r.save_dc ?? r.attrs?.save_dc
   if (dc == null) return ''
   const t = r.save_type ?? r.attrs?.save_type
-  return `DC\u00a0${dc}${t ? `\u00a0${SAVES[t] ?? t}` : ''}`
+  return `DC\u00a0${dc}${t ? `\u00a0${SAVE_NAMES[t] ?? t}` : ''}`
 }
 
 // priceText is a row's price, or "min–max" for an item priced per variant; '' when none.

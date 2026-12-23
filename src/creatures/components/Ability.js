@@ -1,13 +1,16 @@
 import React, { useState } from 'react'
 import Action from './Action'
 import Modifiers from './Modifiers'
-import Changed from '../../shared/Changed'
+import Changed, { Editable } from '../../shared/Changed'
+import { useDisplay } from '../../context/DisplayContext'
+import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
-import Markdown from '../../shared/Markdown'
+import Markdown, { MARKS } from '../../shared/Markdown'
 
 const Ability = (props) => {
   const { ability, i, basePath } = props
   const [umaExpanded, setUmaExpanded] = useState(false)
+  const { editLabel, onEdit, editSpan } = useDisplay()
 
   if (!ability) { return null }
 
@@ -26,6 +29,29 @@ const Ability = (props) => {
     save: saves.length > 0 && !saves.every((st) => st.dc && says(`DC ${st.dc}`)),
     damage: !!ability.damage && ability.damage.length > 0 && !ability.damage.every((d) => says(d.formula)),
   }
+
+  // Numbers the consumer can edit are buttons in the sentence that states them. The stat
+  // line is printed, and has the button instead, if any of its numbers has no such place.
+  const taken = []
+  const usable = (span) => {
+    const { field, start, end } = span || {}
+    const content = field === 'text' || field === 'effect' ? ability[field] : null
+    if (typeof content !== 'string' || MARKS.test(content)) { return null }
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= end || end > content.length) { return null }
+    if (taken.some((t) => t.field === field && start < t.end && t.start < end)) { return null }
+    taken.push(span)
+    return { field, start, end }
+  }
+  const editable = (field, entries) => (onEdit && editLabel && basePath && Array.isArray(entries) ? entries : [])
+    .map((_, j) => `${basePath}/${field}/${j}`)
+    .map((path) => ({ path, label: editLabel(path) }))
+    .filter((e) => e.label)
+    .map((e) => ({ ...e, ...usable(editSpan?.(e.path)) }))
+  const editSaves = editable('saving_throw', ability.saving_throw)
+  const editDamage = editable('damage', ability.damage)
+  if (editSaves.some((e) => !e.field)) show.save = true
+  if (editDamage.some((e) => !e.field)) show.damage = true
+  const inProse = [...(show.save ? [] : editSaves), ...(show.damage ? [] : editDamage)]
 
   // A trailing "." goes before the ability text iff a stat line rendered (2ne).
   const period = show.area || show.range || show.save || show.damage ? '.' : ''
@@ -93,10 +119,10 @@ const Ability = (props) => {
           {j > 0 ? ', ' : ''}
           <Changed path={basePath ? (isArray ? `${basePath}/saving_throw/${j}` : `${basePath}/saving_throw`) : null}>
             <span>
-              {st.basic ? 'basic ' : ''}
               DC{st.dc ? ` ${st.dc}` : ''}
-              {st.save_type ? ` ${st.save_type}` : ''}
-              {st.result ? ` ${st.result}` : ''}
+              {st.basic || st.result === 'basic' ? ' basic' : ''}
+              {st.save_type ? ` ${SAVE_NAMES[st.save_type] || st.save_type}` : ''}
+              {st.result && st.result !== 'basic' ? ` ${st.result}` : ''}
               <Modifiers modifiers={st.modifiers} />
             </span>
           </Changed>
@@ -112,14 +138,17 @@ const Ability = (props) => {
 
     if (!show.damage) { return null }
     return (
-      <Changed path={basePath ? `${basePath}/damage` : null}>
+      <Changed path={basePath ? `${basePath}/damage` : null} edit={false}>
         <span>
           {' '}
           <strong className="Monster__ability-label">Damage</strong>
           {' '}
-          {ability.damage.map((d, i) =>
-            `${_dam(d)}`).join(', ')
-          }
+          {ability.damage.map((d, j) => (
+            <React.Fragment key={j}>
+              {j > 0 ? ', ' : ''}
+              <Editable path={basePath ? `${basePath}/damage/${j}` : null}>{_dam(d)}</Editable>
+            </React.Fragment>
+          ))}
         </span>
       </Changed>
     )
@@ -149,8 +178,8 @@ const Ability = (props) => {
     // the book prints no label for it, so it shows only when the prose doesn't say it.
     { label: 'Frequency', content: says(ability.frequency) ? null : ability.frequency },
     { label: 'Trigger', content: ability.trigger },
-    { label: null, content: ability.text },
-    { label: 'Effect', content: ability.effect },
+    { label: null, content: ability.text, field: 'text' },
+    { label: 'Effect', content: ability.effect, field: 'effect' },
     { label: 'Onset', content: ability.onset },
     { label: 'Maximum Duration', content: ability.maximum_duration },
   ]
@@ -161,7 +190,7 @@ const Ability = (props) => {
       <span key={k}>
         {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
         {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
-        <Markdown text={seg.content} links={ability.links} />
+        <Markdown text={seg.content} links={ability.links} edits={inProse.filter((e) => seg.field && e.field === seg.field)} />
       </span>
     ))
 
