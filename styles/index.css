@@ -567,6 +567,48 @@
   font-size: 13px;
 }
 
+/* LabCreatureSearch's My creatures / Community tabs (its list uses CreatureSearch's classes). */
+.LabCreatureSearch__tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.LabCreatureSearch__tab {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: #1a1a1a;
+  color: #aaa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.LabCreatureSearch__tab[aria-pressed="true"] {
+  background: #F79639;
+  border-color: #F79639;
+  color: #1a1a1a;
+  font-weight: bold;
+}
+
+/* Signed out: "Sign in" reads as a link in the sentence. */
+.LabCreatureSearch__sign-in {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #F79639;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .LabCreatureSearch__tab, .LabCreatureSearch__sign-in { min-height: 44px; }
+  .CreatureSearch__level-input, .ItemSearch__level-input { min-height: 44px; box-sizing: border-box; }
+}
+
 /* Search filters — trait chips + cascading category/subcategory dropdowns.
    Neutral defaults; consuming apps override the per-block classes freely. */
 .ItemSearch__filters,

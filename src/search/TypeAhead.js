@@ -66,6 +66,7 @@ export default function TypeAhead({
   clearOnSelect = false,
   autoFocus = true,
   current,
+  emptyText,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -124,9 +125,10 @@ export default function TypeAhead({
 
   // clearOnSelect: empty the box after a pick, for consumers that add several
   // results in a row. With a filter active the filter-only browse list refills.
+  // An already-empty box keeps its list: nothing would refill it.
   const pick = (r) => {
     onSelect(r)
-    if (clearOnSelect) {
+    if (clearOnSelect && query) {
       setQuery('')
       setResults([])
     }
@@ -171,7 +173,7 @@ export default function TypeAhead({
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
         {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
-          <div className={`${block}__status`} role="status">No results</div>
+          <div className={`${block}__status`} role="status">{(query === '' && emptyText) || 'No results'}</div>
         )}
         {/* Announces the list opening to screen readers; not shown. */}
         <div role="status" style={SR_ONLY}>
@@ -282,6 +284,7 @@ TypeAhead.propTypes = {
   inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
   clearOnSelect: PropTypes.bool, // empty query + results after a pick
   autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
+  emptyText: PropTypes.string, // said instead of "No results" when nothing is typed
   current: PropTypes.string, // fm8k: game_id of the entry open beside the list; its row is marked
 }
 

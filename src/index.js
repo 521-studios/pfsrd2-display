@@ -12,6 +12,7 @@ export { default as SkillCard } from './entries/SkillCard'
 export { default as Markdown } from './shared/Markdown'
 export { default as CreatureSearch } from './search/CreatureSearch'
 export { default as ItemSearch } from './search/ItemSearch'
+export { default as LabCreatureSearch } from './search/LabCreatureSearch'
 export { default as TemplatePicker } from './templates/TemplatePicker'
 export { default as ItemSlotPicker } from './items/ItemSlotPicker'
 export {
