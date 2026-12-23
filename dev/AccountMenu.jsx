@@ -41,6 +41,7 @@ export default function AccountMenu({ user, onSignIn, onSignOut }) {
         type="button"
         className="account-trigger"
         aria-label={`Account menu${email ? ` (${email})` : ''}`}
+        aria-haspopup="true"
         aria-expanded={open}
         data-testid="account-menu"
         onClick={() => setOpen((o) => !o)}

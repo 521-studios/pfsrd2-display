@@ -1,6 +1,6 @@
 // The rules reference's optional sign-in (h1hn.20.5; 521-architect lab-creatures-elsewhere.md §3).
-// The reference stays public: nothing here runs until someone clicks Sign in, and a
-// visit never goes to the auth host just to check (sso.md). OIDC code + PKCE against
+// The reference stays public: a signed-out visitor never reaches the auth host until
+// they click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
 // auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
 // VITE_OIDC_CLIENT_ID (production until its client exists) there's no Sign in at all.
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
@@ -41,13 +41,22 @@ export async function completeSignIn() {
 }
 
 // A same-origin path only ('/x?y', never '//host'), so replaceState can't throw on it.
-export const returnPath = (state) => (typeof state === 'string' && /^\/(?!\/)/.test(state) ? state : '/')
+export const returnPath = (state) => (typeof state === 'string' && /^\/(?![/\\])/.test(state) ? state : '/')
 
-// The stored user, or null. Never a network call to the auth host.
+// The stored user, or null. Signed out, nothing reaches the auth host. A stored user
+// whose access token has run out (15 min) renews with the refresh token, no redirect;
+// if that fails they're signed out.
 export async function getUser() {
   if (!manager) return null
   const user = await manager.getUser()
-  return user && !user.expired ? user : null
+  if (!user || !user.expired) return user
+  if (!user.refresh_token) return null
+  try {
+    return await manager.signinSilent()
+  } catch {
+    await manager.removeUser()
+    return null
+  }
 }
 
 export function onUserChange(cb) {
@@ -56,11 +65,12 @@ export function onUserChange(cb) {
   const gone = () => cb(null)
   manager.events.addUserLoaded(loaded)
   manager.events.addUserUnloaded(gone)
-  manager.events.addSilentRenewError(gone)
+  // A failed renewal retries on its own; only a token that has run out signs you out here.
+  manager.events.addAccessTokenExpired(gone)
   return () => {
     manager.events.removeUserLoaded(loaded)
     manager.events.removeUserUnloaded(gone)
-    manager.events.removeSilentRenewError(gone)
+    manager.events.removeAccessTokenExpired(gone)
   }
 }
 

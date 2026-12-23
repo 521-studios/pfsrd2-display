@@ -57,6 +57,6 @@ describe('AccountMenu', () => {
 describe('returnPath', () => {
   it('keeps a same-origin path and refuses anything else', () => {
     assert.strictEqual(returnPath('/?creature=abc'), '/?creature=abc')
-    for (const bad of ['//evil.example/x', 'https://evil.example', undefined, null, '']) assert.strictEqual(returnPath(bad), '/')
+    for (const bad of ['//evil.example/x', '/\\evil.example', 'https://evil.example', undefined, null, '']) assert.strictEqual(returnPath(bad), '/')
   })
 })

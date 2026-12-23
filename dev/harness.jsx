@@ -1717,13 +1717,12 @@ const styles = {
 // Back from auth-service: finish signing in, return to the page it started on, then render.
 async function start() {
   if (auth.enabled && window.location.pathname === auth.CALLBACK_PATH) {
-    let to = '/'
     try {
-      to = await auth.completeSignIn()
+      window.history.replaceState(null, '', await auth.completeSignIn())
     } catch (e) {
       console.error('sign-in failed', e) // a stale or replayed callback: carry on signed out
+      window.history.replaceState(null, '', '/')
     }
-    window.history.replaceState(null, '', to)
   }
   createRoot(document.getElementById('root')).render(<App />)
 }
