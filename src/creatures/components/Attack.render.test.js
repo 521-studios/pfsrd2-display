@@ -57,4 +57,10 @@ describe('Attack (render)', () => {
     assert.match(html, /<strong>Effect<\/strong> &lt;img/)
     assert.doesNotMatch(attack(undefined), /undefined/)
   })
+  // pb8j: "+2 Elite" wraps as one piece, so its highlight never splits across lines.
+  it('keeps a bare damage adjustment on one line, but not a typed damage entry', () => {
+    const html = renderToStaticMarkup(<Attack attack={{ ...makeAttack(), damage: [{ formula: '2d8', damage_type: 'fire' }, { formula: '+2', notes: 'Elite' }] }} i={0} />)
+    assert.match(html, /<span class="Monster__adjustment">.*\+2.* Elite<\/span>/)
+    assert.strictEqual(html.match(/Monster__adjustment/g).length, 1)
+  })
 })

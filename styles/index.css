@@ -175,9 +175,11 @@
   margin-bottom: 2px;
 }
 
-/* kmlf: a signed number never wraps between its sign and digits. */
+/* kmlf: a signed number never wraps between its sign and digits. pb8j: nor does a
+   damage adjustment ("+2 Elite") between its number and template name. */
 .Markdown__joined,
-.Markdown__signed {
+.Markdown__signed,
+.Monster__adjustment {
   white-space: nowrap;
 }
 
