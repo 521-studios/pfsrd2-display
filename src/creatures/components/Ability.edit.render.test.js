@@ -31,6 +31,7 @@ describe('Ability edit buttons', () => {
     assert.strictEqual(text(html), text(plain))
     assert.ok(!plain.includes('Monster__edit'))
     assert.match(html, /data-link="0">frightened/)
+    assert.match(html, /<span class="Markdown__joined">\(<button[^>]*>DC 22<\/button><\/span> basic/)
     assert.doesNotMatch(html, /[\uE000\uE001]/)
   })
 

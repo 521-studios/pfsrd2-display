@@ -176,6 +176,7 @@
 }
 
 /* kmlf: a signed number never wraps between its sign and digits. */
+.Markdown__joined,
 .Markdown__signed {
   white-space: nowrap;
 }
