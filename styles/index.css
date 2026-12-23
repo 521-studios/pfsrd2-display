@@ -507,6 +507,19 @@
   box-shadow: inset 3px 0 0 #F79639;
 }
 
+/* fm8k: the entry open beside the list (`current`): a full orange outline, so it
+   reads apart from the hover/keyboard bar, plus an "open" tag. */
+.CreatureSearch__result--current,
+.ItemSearch__result--current {
+  box-shadow: inset 0 0 0 2px #F79639;
+}
+.CreatureSearch__result--current .CreatureSearch__name::after,
+.ItemSearch__result--current .ItemSearch__name::after {
+  content: ' · open';
+  font-weight: normal;
+  color: #F79639;
+}
+
 .CreatureSearch__name,
 .ItemSearch__name {
   font-weight: bold;

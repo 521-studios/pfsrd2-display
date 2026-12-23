@@ -62,4 +62,6 @@ CreatureSearch.propTypes = {
   inputId: PropTypes.string,
   clearOnSelect: PropTypes.bool,
   autoFocus: PropTypes.bool,
+  current: PropTypes.string,
+  onFilterCount: PropTypes.func,
 }

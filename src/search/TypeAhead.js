@@ -65,6 +65,8 @@ export default function TypeAhead({
   inputId,
   clearOnSelect = false,
   autoFocus = true,
+  current,
+  onFilterCount,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -93,9 +95,12 @@ export default function TypeAhead({
   // Any active filter (a non-empty chip array, or a chosen category/subcategory)
   // lets the search run on an empty/short query, so picking a filter populates the
   // list without typing — the API returns matches for a filter-only query.
-  const hasActiveFilter =
-    !!filters &&
-    Object.values(filters).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))
+  // fm8k: how many filters are set (each trait counts), for a consumer's "Filters (n)".
+  const filterCount = Object.values(filters || {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : v ? 1 : 0), 0)
+  const hasActiveFilter = filterCount > 0
+  useEffect(() => {
+    onFilterCount?.(filterCount)
+  }, [filterCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     // Bump the token BEFORE the early-return: shortening the query below minChars
@@ -181,6 +186,7 @@ export default function TypeAhead({
             key={r.game_id}
             id={`${listId}-${i}`}
             selected={i === active}
+            current={current != null && r.game_id === current}
             onHover={() => setActive(i)}
             result={r}
             onSelect={pick}
@@ -202,7 +208,7 @@ const SR_ONLY = {
   whiteSpace: 'nowrap',
 }
 
-function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resultTestId }) {
+function TypeAheadResult({ id, selected, current, onHover, result, onSelect, block, resultTestId }) {
   const ref = useRef(null)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
@@ -213,8 +219,9 @@ function TypeAheadResult({ id, selected, onHover, result, onSelect, block, resul
       id={id}
       role="option"
       aria-selected={selected}
+      aria-current={current || undefined}
       onMouseEnter={onHover}
-      className={`${block}__result`}
+      className={`${block}__result${current ? ` ${block}__result--current` : ''}`}
       data-testid={resultTestId}
       data-name={result.name}
       onClick={() => onSelect(result)}
@@ -276,6 +283,8 @@ TypeAhead.propTypes = {
   inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
   clearOnSelect: PropTypes.bool, // empty query + results after a pick
   autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
+  current: PropTypes.string, // fm8k: game_id of the entry open beside the list; its row is marked
+  onFilterCount: PropTypes.func, // fm8k: (n) => void whenever the number of set filters changes
 }
 
 TypeAheadResult.propTypes = {
