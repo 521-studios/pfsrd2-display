@@ -74,10 +74,12 @@ const Attack = (props) => {
           <strong className="Monster__ability-label"> <RollableText type="complex" label={label} structuredFormula={sf}>Damage</RollableText></strong>&nbsp;
           {attack.damage.map((d, j) => {
             const dmgBasePath = `/stat_block/offense/offensive_actions/${i}/attack/damage/${j}`
+            // kmlf: the comma sits outside the highlight, whose padding read as a space before it.
             return (
-              <Changed path={dmgBasePath} key={j}>
+              <React.Fragment key={j}>
+              {j === 0 ? null : ', '}
+              <Changed path={dmgBasePath}>
                 <span>
-                  {j === 0 ? null : <React.Fragment>, </React.Fragment>}
                   {d.formula ? <RollableText type="formula" label={damageLabel(attack, d)} formula={d.formula}>{d.formula}</RollableText> : null}
                   {d.effect ? <React.Fragment>{' '}{d.effect}</React.Fragment> : null}
                   {d.persistent ? <React.Fragment>{' '}persistent</React.Fragment> : null}
@@ -86,6 +88,7 @@ const Attack = (props) => {
                   {d.notes ? <React.Fragment>{' '}{d.notes}</React.Fragment> : null}
                 </span>
               </Changed>
+              </React.Fragment>
             )
           })}
         </React.Fragment>

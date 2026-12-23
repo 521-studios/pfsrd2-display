@@ -31,10 +31,14 @@ const Spells = (props) => {
     }
     if (spells.notes) {
       spells.notes.forEach((note, j) => {
+        // kmlf: the separator sits outside the highlight, whose padding read as a space before the comma.
         items.push(
-          <Changed path={basePath ? `${basePath}/notes/${j}` : null} key={`note-${j}`}>
-            <span>{items.length > 0 ? ', ' : ' '}{note}</span>
-          </Changed>
+          <React.Fragment key={`note-${j}`}>
+            {items.length > 0 ? ', ' : ' '}
+            <Changed path={basePath ? `${basePath}/notes/${j}` : null}>
+              <span>{note}</span>
+            </Changed>
+          </React.Fragment>
         )
       })
     }
