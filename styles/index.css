@@ -49,7 +49,9 @@
   row-gap: 2px;
 }
 
+/* A span, so it can sit in an edit button. */
 .Monster__trait {
+  display: block;
   flex: 0 0 auto;
   border: 1px solid #D9C484;
   background-color: #5E0000;
@@ -1129,7 +1131,8 @@
 @media (pointer: coarse) {
   .Monster__link { padding-block: 4px; }
   /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
-  .Monster__edit { min-width: 24px; padding-block: 4px; }
+  .Monster__edit { position: relative; padding-block: 4px; }
+  .Monster__edit::after { content: ''; position: absolute; inset: 0 -4px; }
   .Monster:has(.Monster__edit) { line-height: 1.7; }
   .Monster__skills, .Monster__spells { line-height: 1.7; }
 }

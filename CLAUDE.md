@@ -67,7 +67,7 @@ import '@521studios/pfsrd2-display/style.css'
   onLoadMonster={(gameId) => { /* ... */ }}
   onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional: open a condition, spell or skill */ }}
   editLabel={(path) => null}         // optional, with onEdit: see "Editing values"
-  onEdit={(path, element) => { /* ... */ }}
+  onEdit={(path) => { /* ... */ }}
   editing={path}                     // the path whose dialog is open
   imageBaseUrl="/api/pfsrd2/images"  // currently unused — portraits removed pending CUP licensing
 />
@@ -99,20 +99,21 @@ as the link carries it). One match returns `{entry, versions}`, like
 
 ## Editing values
 
-`editLabel(path)` and `onEdit(path, element)` are opt-in, for an app that edits the
+`editLabel(path)` and `onEdit(path)` are opt-in, for an app that edits the
 creature (Monster Lab). Every value inside a `Changed` has a JSON Pointer with list
 positions, such as `/stat_block/statistics/skills/0/value`. When `editLabel` returns
 a string for it, the value becomes a `<button class="Monster__edit">` with that
-string as its accessible name ("Stealth +7, change"), and a click calls `onEdit` with
-the button, to hang a dialog from. Return null for a path that can't be edited. Pass
-`editing={path}` while that dialog is open; it sets `aria-expanded`.
+string as its accessible name ("Stealth +7, change"), and a click calls `onEdit`.
+Return null for a path that can't be edited. Pass `editing={path}` while its dialog is
+open: that button has `aria-expanded="true"`, so the dialog can find it. Don't keep the
+element, since a value that becomes changed gets a new one.
 
 - The path is the wrapper's, not always the number's: a Strike's attack bonuses are one
   value (`…/attack/bonus/bonuses`), and a resistance is the whole item
   (`…/resistances/0`).
 - Rolls and links inside an edit button are off, since a button can't hold another control.
 - Whole blocks (`block`: abilities, sections) are never buttons.
-- Merged repeats ("+4 Elite (×2)") have the path of the run's last entry only.
+- Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
 
 ## Search & Filtering
 

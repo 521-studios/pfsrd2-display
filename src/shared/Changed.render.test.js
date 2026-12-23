@@ -9,7 +9,7 @@ const wolf = {
   name: 'Wolf',
   schema_version: 1.4,
   stat_block: {
-    creature_type: { level: 1, traits: [] },
+    creature_type: { level: 1, traits: [{ name: 'Animal' }], creature_types: ['Animal', 'Beast'] },
     senses: { perception: { value: 7 } },
     statistics: { str: 2, dex: 4, con: 1, int: -4, wis: 2, cha: -2, skills: [{ name: 'Stealth', value: 7, link: { 'game-obj': 'Skills', aonid: 1, name: 'Stealth' } }] },
     defense: {
@@ -41,7 +41,7 @@ describe('edit buttons', () => {
   it('wrap every value but no block, and hold no other control', () => {
     const paths = []
     const els = edits({ editLabel: (p) => { paths.push(p); return `change ${p}` } })
-    for (const p of ['/stat_block/defense/ac/value', '/stat_block/statistics/str', '/stat_block/defense/hitpoints/0/hp',
+    for (const p of ['/stat_block/creature_type/traits/0', '/stat_block/creature_type/creature_types', '/stat_block/defense/ac/value', '/stat_block/statistics/str', '/stat_block/defense/hitpoints/0/hp',
       '/stat_block/defense/hitpoints/0/resistances/1', '/stat_block/offense/offensive_actions/0/attack/bonus/bonuses']) assert.ok(paths.includes(p), p)
     assert.ok(!paths.includes('/stat_block/offense/offensive_actions/1'))
     assert.strictEqual(els.length, paths.length)

@@ -20,7 +20,7 @@ const Traits = (props) => {
   return (
     <div className='Monster__traits'>
       {renderTraits.map((trait, i) => {
-        const badge = <div className={`Monster__trait Monster__trait--${trait.class}`}>{trait.name}</div>
+        const badge = <span className={`Monster__trait Monster__trait--${trait.class}`}>{trait.name}</span>
         // A trait REPLACED in place by a template (Miniature's Small→Tiny) highlights,
         // keyed on its original creature_type.traits index. The merged alignment
         // abbreviation has no single source index, so it renders unwrapped. (tee)
@@ -34,9 +34,9 @@ const Traits = (props) => {
       })}
       {extraTypes.map((ct, i) => (
         <Changed key={`ct-${i}`} path="/stat_block/creature_type/creature_types">
-          <div className={`Monster__trait Monster__trait--${ct.class}`}>
+          <span className={`Monster__trait Monster__trait--${ct.class}`}>
             {ct.name}
-          </div>
+          </span>
         </Changed>
       ))}
     </div>
