@@ -2,7 +2,8 @@ import React from 'react'
 import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
 import { useDisplay } from '../context/DisplayContext'
-import { isOpenable, linkPayload, injectLinks } from './links'
+import { escapeHtml, isOpenable, linkPayload, injectLinks } from './links'
+import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
 function markdown(text) {
@@ -98,6 +99,20 @@ function get_action_image(action_name) {
   return images[action_name]
 }
 
+function injectEdits(html, edits, changedPaths) {
+  let i = 0
+  const close = []
+  return html.replace(/[\uE000\uE001]/g, (c) => {
+    if (c === '\uE001') return close.pop()
+    const { path, label } = edits[i++]
+    const changed = isPathChanged(changedPaths, path)
+    const sources = changed ? changeSources(changedPaths, path) : []
+    const title = `Modified by ${sources.length > 0 ? sources.join(', ') : 'template'}`
+    close.push(`</button>${changed ? '</span>' : ''}`)
+    return `${changed ? `<span class="Monster__changed" title="${escapeHtml(title)}">` : ''}<button type="button" class="Monster__edit" data-edit="${escapeHtml(path)}" aria-label="${escapeHtml(label)}" aria-haspopup="dialog" aria-expanded="false">`
+  })
+}
+
 // Markdown renders GM/creature text. Default is inline (a <span>, paragraph tags
 // stripped) — right for the short flavor strings inside a stat block. Pass
 // block for multi-paragraph prose (an encounter description): a <div> that keeps
@@ -105,24 +120,39 @@ function get_action_image(action_name) {
 //
 // links (the text's own links array): when the consumer passed onOpenLink, the
 // first mention of each condition, spell or skill becomes a button that opens it.
-const Markdown = ({ text, block = false, links }) => {
-  const { onOpenLink } = useDisplay()
+//
+// edits ({ path, label, start, end }, offsets into text): those characters become the
+// same edit button as Changed's, with its highlight.
+const Markdown = ({ text, block = false, links, edits = [] }) => {
+  const { onOpenLink, onEdit, editing, changedPaths } = useDisplay()
   if (!text) {
     return null
   }
   const openable = onOpenLink && links ? links.filter(isOpenable) : []
-  let html = joinSigns(block ? markdown(text) : markdown_inline(text)) // kmlf
+  // Private-use characters mark the spans, as rendering moves the offsets.
+  const marked = [...edits].sort((a, b) => b.start - a.start)
+    .reduce((t, { start, end }) => `${t.slice(0, start)}\uE000${t.slice(start, end)}\uE001${t.slice(end)}`, text)
+  let html = joinSigns(block ? markdown(marked) : markdown_inline(marked)) // kmlf
+  if (edits.length > 0) html = injectEdits(html, [...edits].sort((a, b) => a.start - b.start), changedPaths)
+  // Set on the element: in the HTML, opening the editor would replace the button and drop its focus.
+  const expand = edits.length > 0 ? (el) => el?.querySelectorAll('[data-edit]').forEach((b) =>
+    b.setAttribute('aria-expanded', String(editing === b.getAttribute('data-edit')))) : undefined
   let onClick
   if (openable.length > 0) {
     html = injectLinks(html, openable)
+  }
+  if (openable.length > 0 || edits.length > 0) {
     onClick = (e) => {
-      const b = e.target.closest && e.target.closest('[data-link]')
-      if (b) onOpenLink(linkPayload(openable[Number(b.getAttribute('data-link'))]))
+      const b = e.target.closest && e.target.closest('[data-link], [data-edit]')
+      if (!b) return
+      if (b.hasAttribute('data-edit')) onEdit(b.getAttribute('data-edit'))
+      else onOpenLink(linkPayload(openable[Number(b.getAttribute('data-link'))]))
     }
   }
   const Tag = block ? 'div' : 'span'
   return (
     <Tag
+      ref={expand}
       className={block ? 'Markdown Markdown--block' : 'Markdown'}
       onClick={onClick}
       dangerouslySetInnerHTML={{ __html: html }}
@@ -134,6 +164,7 @@ Markdown.propTypes = {
   text: PropTypes.string,
   block: PropTypes.bool,
   links: PropTypes.array,
+  edits: PropTypes.array,
 }
 
 export { markdown, markdown_inline }

@@ -3,7 +3,7 @@ import { DisplayProvider, useChangeSources, useDisplay, useIsAdded, useIsChanged
 
 // The consumer's edit button (editLabel, onEdit) around a value. Rolls and links
 // inside it are off: a button can't hold another control.
-const Editable = ({ path, children }) => {
+export const Editable = ({ path, children }) => {
   const display = useDisplay()
   const label = display.onEdit && path ? display.editLabel?.(path) : null
   if (!label) return children
@@ -21,14 +21,15 @@ const Editable = ({ path, children }) => {
  * entry itself was ADDED — a modified field inside an existing entry then
  * relies on its own inner Changed wrapper instead of lighting the whole block.
  * A value the consumer can edit also becomes a button, changed or not; blocks never do.
+ * Use edit={false} when the values inside have edit buttons of their own.
  * The tooltip names the template(s) responsible — stacked templates each list.
  */
-const Changed = ({ path, block, added, children }) => {
+const Changed = ({ path, block, added, edit = true, children }) => {
   const changedAny = useIsChanged(path)
   const addedOnly = useIsAdded(path)
   const changed = added ? addedOnly : changedAny
   const sources = useChangeSources(path)
-  const content = block ? children : <Editable path={path}>{children}</Editable>
+  const content = block || !edit ? children : <Editable path={path}>{children}</Editable>
   if (!changed) return content
   const Tag = block ? 'div' : 'span'
   const title = sources.length > 0

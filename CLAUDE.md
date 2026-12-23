@@ -68,6 +68,7 @@ import '@521studios/pfsrd2-display/style.css'
   onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional: open a condition, spell or skill */ }}
   editLabel={(path) => null}         // optional, with onEdit: see "Editing values"
   onEdit={(path) => { /* ... */ }}
+  editSpan={(path) => null}          // optional: where an ability's text states the value
   editing={path}                     // the path whose dialog is open
   imageBaseUrl="/api/pfsrd2/images"  // currently unused — portraits removed pending CUP licensing
 />
@@ -114,6 +115,12 @@ element, since a value that becomes changed gets a new one.
 - Rolls and links inside an edit button are off, since a button can't hold another control.
 - Whole blocks (`block`: abilities, sections) are never buttons.
 - Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
+
+An ability's save DC (`.../saving_throw/<n>`) and damage (`.../damage/<n>`) are usually
+stated only in its text, with no Save or Damage line. `editSpan(path)` returns where, as
+`{ field: 'text' | 'effect', start, end }` (offsets into that field, end exclusive), and
+those characters become the button. If it returns null for a value `editLabel` accepts,
+the line is printed and holds the button. A path never gets two buttons.
 
 ## Search & Filtering
 
