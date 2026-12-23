@@ -2,6 +2,7 @@ import React from 'react'
 import Action from './Action'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
+import Markdown from '../../shared/Markdown'
 import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
@@ -139,7 +140,6 @@ const Attack = (props) => {
 
   let damage = getDamage()
   let bonuses = getBonuses()
-  let text = attack.bonus ? null : ` ${attack.text}`
   const action = attack.action_type || attack.action
 
   return (
@@ -150,7 +150,7 @@ const Attack = (props) => {
       {attack.weapon} {bonuses}
       {traits}
       {damage}
-      {text ? <span dangerouslySetInnerHTML={{ __html: text }} /> : null}
+      {!attack.bonus && attack.text ? <Markdown text={` ${attack.text}`} /> : null}
     </div>
   )
 }
