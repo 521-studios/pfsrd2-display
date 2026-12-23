@@ -17,6 +17,13 @@ describe('Offense (render) — dispatch by offensive_action_type', () => {
     assert.match(html, /<strong class="Monster__ability-name">Jaws/)
     assert.match(html, /1d6/)
   })
+  // jfo3: a caster with a DC and attack but no spells yet (Monster Lab, from scratch).
+  it('spells with no list end at the attack, with no dangling ";"', () => {
+    const spells = (spell_list) => render(wrap([{ offensive_action_type: 'spells', spells: { name: 'Arcane Spells', saving_throw: { dc: 17 }, spell_attack: 9, spell_list } }])).replace(/<[^>]+>/g, '')
+    assert.match(spells([]), /DC 17, attack \+9(?!;)/)
+    assert.match(spells(undefined), /DC 17, attack \+9(?!;)/)
+    assert.match(spells([{ level: 1, spells: [{ name: 'fear' }] }]), /DC 17, attack \+9;/)
+  })
   it('routes spells → Spells', () => {
     const html = render(wrap([{ offensive_action_type: 'spells', spells: { name: 'Arcane Spells', spell_list: [] } }]))
     assert.match(html, /<strong class="Monster__ability-name">Arcane Spells/)
