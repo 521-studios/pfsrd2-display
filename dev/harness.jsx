@@ -116,9 +116,8 @@ function SearchPanel({ onSelect, mode, onModeChange }) {
   }, [])
 
   return (
-    <div style={styles.searchPanel}>
-      <div style={styles.searchHeader}>
-        <h2 style={{ margin: '0 0 8px' }}>pfsrd2-display</h2>
+    <div className="search-panel">
+      <div className="search-header">
         <ModeToggle mode={mode} onChange={onModeChange} />
         <CreatureSearch
           search={searchCreatures}
@@ -147,9 +146,8 @@ function RulesPanel({ onSelect, mode, onModeChange }) {
   }, [])
 
   return (
-    <div style={styles.searchPanel}>
-      <div style={styles.searchHeader}>
-        <h2 style={{ margin: '0 0 8px' }}>pfsrd2-display</h2>
+    <div className="search-panel">
+      <div className="search-header">
         <ModeToggle mode={mode} onChange={onModeChange} />
         <CreatureSearch search={searchRules} onSelect={onSelect} />
       </div>
@@ -181,7 +179,7 @@ function RulesDetail({ entry }) {
 
   const Card = data && RULE_CARDS[data['game-obj']]
   return (
-    <div style={styles.detailPanel}>
+    <div className="detail-panel">
       {error ? <div role="alert">{error}</div> : null}
       {Card ? <Card data={data} /> : data ? <div>No card for {data['game-obj']}.</div> : null}
     </div>
@@ -229,9 +227,8 @@ function ItemPanel({ onSelect, mode, onModeChange }) {
   }, [])
 
   return (
-    <div style={styles.searchPanel}>
-      <div style={styles.searchHeader}>
-        <h2 style={{ margin: '0 0 8px' }}>pfsrd2-display</h2>
+    <div className="search-panel">
+      <div className="search-header">
         <ModeToggle mode={mode} onChange={onModeChange} />
         <ItemSearch
           search={searchItems}
@@ -338,7 +335,7 @@ function ItemDetail({ item }) {
   const patches = mergeItemPatches(stack)
 
   return (
-    <div style={styles.detailPanel} data-testid="item-detail">
+    <div className="detail-panel" data-testid="item-detail">
       {!item && <div style={styles.placeholder}>Search for an item…</div>}
       {error && <div style={{ color: '#f55' }}>{error}</div>}
       {data && !customizing && (
@@ -711,14 +708,14 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
 
   if (!selected) {
     return (
-      <div style={styles.detailPanel}>
+      <div className="detail-panel">
         <div style={styles.placeholder}>Search and select a creature</div>
       </div>
     )
   }
 
   return (
-    <div style={styles.detailPanel}>
+    <div className="detail-panel">
       <VersionPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
       {loading && <div style={styles.status}>Loading...</div>}
       {error && <div style={{ ...styles.status, color: '#f55' }}>Error: {error}</div>}
@@ -1422,6 +1419,11 @@ function App() {
 
   return (
     <>
+      {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
+      <header className="brand-band">
+        <h1>Rules reference&nbsp;<span className="release-tag">(Beta)</span></h1>
+      </header>
+      <div className="harness-body">
       {mode === 'creatures' ? (
         <>
           <SearchPanel onSelect={setSelected} mode={mode} onModeChange={setMode} />
@@ -1443,24 +1445,13 @@ function App() {
           <RulesDetail entry={selectedRule} />
         </>
       )}
+      </div>
     </>
   )
 }
 
 // --- Styles ---
 const styles = {
-  searchPanel: {
-    width: 320,
-    flexShrink: 0,
-    borderRight: '1px solid #333',
-    display: 'flex',
-    flexDirection: 'column',
-    background: '#222',
-  },
-  searchHeader: {
-    padding: 12,
-    borderBottom: '1px solid #333',
-  },
   modeToggle: {
     display: 'flex',
     gap: 4,
@@ -1481,12 +1472,6 @@ const styles = {
     color: '#1a1a1a',
     borderColor: '#F79639',
     fontWeight: 'bold',
-  },
-  detailPanel: {
-    flex: 1,
-    overflowY: 'auto',
-    padding: 16,
-    background: '#222',
   },
   placeholder: {
     color: '#666',
