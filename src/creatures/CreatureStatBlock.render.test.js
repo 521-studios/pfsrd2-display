@@ -70,6 +70,13 @@ describe('CreatureStatBlock (render)', () => {
     }
   })
 
+  it('prints a comma and a space between Speeds, outside their edit buttons', () => {
+    const data = creature({ schema_version: 1.4 })
+    data.stat_block.offense.speed.movement.push({ movement_type: 'fly', name: 'fly 50 feet', value: 50 })
+    assert.match(render(data).replace(/<[^>]+>/g, ''), /Speed 35 feet, fly 50 feet/)
+    assert.match(render(data, { onEdit: () => {}, editLabel: (p) => p }), /35 feet<\/span><\/button>, <button/)
+  })
+
   it('renders the core stat lines from the stat block', () => {
     const html = render(creature({ schema_version: 1.4 }))
     assert.match(html, /Perception<\/strong> <span>\+7</)
