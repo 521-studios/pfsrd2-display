@@ -13,9 +13,12 @@ const Protections = (props) => {
       {'; '}<strong className="Monster__heading">{capitalize(protectionType)}</strong>{' '}
       {protections.map((p, i) => {
         return (
-          <Changed path={changePath ? `${changePath}/${i}` : null} key={i}>
-            <Protection protection={p}>{comma(i, protections)}</Protection>
-          </Changed>
+          <React.Fragment key={i}>
+            <Changed path={changePath ? `${changePath}/${i}` : null}>
+              <Protection protection={p} />
+            </Changed>
+            {comma(i, protections)}
+          </React.Fragment>
         )
       })}
     </span>

@@ -12,7 +12,7 @@ const getSchemaVersion = (data) => {
   return '1.2'
 }
 
-const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, imageBaseUrl }) => {
+const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editing, imageBaseUrl }) => {
   if (!data) { return null }
 
   const changedPaths = useMemo(() => buildChangedPaths(patches, data), [patches, data])
@@ -21,6 +21,9 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     onRoll: onRoll || null,
     onLoadMonster: onLoadMonster || null,
     onOpenLink: onOpenLink || null,
+    editLabel: editLabel || null,
+    onEdit: onEdit || null,
+    editing: editing || null,
     imageBaseUrl: imageBaseUrl || '',
     monsterName: data.name || '',
     changedPaths,
