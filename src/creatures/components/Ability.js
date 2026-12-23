@@ -89,9 +89,10 @@ const Ability = (props) => {
         <strong className="Monster__ability-label">{ability.ability_type === 'affliction' ? 'Saving Throw' : 'Save'}</strong>
         {' '}
         {saves.map((st, j) => (
-          <Changed path={basePath ? (isArray ? `${basePath}/saving_throw/${j}` : `${basePath}/saving_throw`) : null} key={j}>
+          <React.Fragment key={j}>
+          {j > 0 ? ', ' : ''}
+          <Changed path={basePath ? (isArray ? `${basePath}/saving_throw/${j}` : `${basePath}/saving_throw`) : null}>
             <span>
-              {j > 0 ? ', ' : ''}
               {st.basic ? 'basic ' : ''}
               DC{st.dc ? ` ${st.dc}` : ''}
               {st.save_type ? ` ${st.save_type}` : ''}
@@ -99,6 +100,7 @@ const Ability = (props) => {
               <Modifiers modifiers={st.modifiers} />
             </span>
           </Changed>
+          </React.Fragment>
         ))}
       </span>
     )
