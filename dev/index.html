@@ -34,7 +34,10 @@
     .brand-band h1 { margin: 0; font-size: 20px; line-height: 1.2; white-space: nowrap; letter-spacing: 0.04em; text-transform: uppercase; }
     .release-tag { font-size: max(12px, 0.6em); font-weight: 400; text-transform: none; letter-spacing: normal; color: #171717; }
     .harness-body { flex: 1; min-height: 0; display: flex; }
+    .panel-state { display: contents; }
+    .phone-only { display: none; }
     .search-panel {
+      overflow-y: auto; /* a short window scrolls the sidebar, never the page */
       width: 320px;
       flex-shrink: 0;
       display: flex;
@@ -51,14 +54,34 @@
       padding: 12px;
     }
     .search-header > .CreatureSearch, .search-header > .ItemSearch { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    .CreatureSearch__results, .ItemSearch__results { flex: 1; min-height: 0; overflow-y: auto; }
+    .CreatureSearch__results, .ItemSearch__results { flex: 1; min-height: 120px; overflow-y: auto; }
     .detail-panel { flex: 1; min-width: 0; overflow-y: auto; padding: 16px; background: #222; }
     @media (max-width: 640px) {
       #root { height: auto; }
       .brand-band { position: sticky; top: 0; z-index: 3; }
       .harness-body { flex-direction: column; }
       .search-panel { width: auto; border-right: none; border-bottom: 1px solid #333; position: sticky; top: var(--band-h); z-index: 2; }
-      .CreatureSearch__results, .ItemSearch__results { max-height: 30vh; }
+      .search-panel { overflow-y: visible; }
+      .CreatureSearch__results, .ItemSearch__results { min-height: 0; max-height: 30vh; }
+      .phone-only { display: block; }
+      .panel-state:not(.filters-open) .CreatureSearch__filters, .panel-state:not(.filters-open) .ItemSearch__filters { display: none; }
+      .panel-state.is-collapsed .CreatureSearch__results, .panel-state.is-collapsed .ItemSearch__results { display: none; }
+      .results-row {
+        width: 100%;
+        min-height: 44px;
+        margin-top: 8px;
+        padding: 0 10px;
+        text-align: left;
+        border: 1px solid #555;
+        border-radius: 4px;
+        background: #1a1a1a;
+        color: #e0e0e0;
+        font: inherit;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
       .detail-panel { overflow-y: visible; }
     }
   </style>

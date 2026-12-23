@@ -70,7 +70,7 @@ async function signedApplyPost(body) {
 }
 
 // --- Mode Toggle (creatures, items, rules) ---
-function ModeToggle({ mode, onChange }) {
+function ModeToggle({ mode, onChange, extra }) {
   return (
     <div style={styles.modeToggle}>
       {[['creatures', 'Creatures'], ['items', 'Items'], ['rules', 'Rules']].map(([m, label]) => (
@@ -83,6 +83,7 @@ function ModeToggle({ mode, onChange }) {
           {label}
         </button>
       ))}
+      {extra}
     </div>
   )
 }
@@ -91,7 +92,7 @@ function ModeToggle({ mode, onChange }) {
 // Reference wiring for the library's CreatureSearch: the harness owns the data
 // (the fetch to /search/suggest/unified, querying monsters + npcs), the library
 // owns the UX (debounce, stale-response guard, result rendering + selection).
-function SearchPanel({ onSelect, mode, onModeChange }) {
+function SearchPanel({ onSelect, mode, onModeChange, phone }) {
   const searchCreatures = useCallback(async (query, filters) => {
     const params = new URLSearchParams({ q: query, limit: '15' })
     params.append('type', 'monsters')
@@ -118,13 +119,14 @@ function SearchPanel({ onSelect, mode, onModeChange }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
+        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
         <CreatureSearch
           search={searchCreatures}
           suggestTraits={suggestCreatureTraits}
           levelFilter
           onSelect={onSelect}
         />
+        {phone?.results}
       </div>
     </div>
   )
@@ -137,7 +139,7 @@ function SearchPanel({ onSelect, mode, onModeChange }) {
 const RULE_TYPES = ['conditions', 'spells', 'skills']
 const RULE_CARDS = { Conditions: ConditionCard, Spells: SpellCard, Skills: SkillCard }
 
-function RulesPanel({ onSelect, mode, onModeChange }) {
+function RulesPanel({ onSelect, mode, onModeChange, phone }) {
   const searchRules = useCallback(async (query) => {
     const params = new URLSearchParams({ q: query, limit: '15' })
     for (const t of RULE_TYPES) params.append('type', t)
@@ -148,8 +150,9 @@ function RulesPanel({ onSelect, mode, onModeChange }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
+        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
         <CreatureSearch search={searchRules} onSelect={onSelect} />
+        {phone?.results}
       </div>
     </div>
   )
@@ -192,7 +195,7 @@ function RulesDetail({ entry }) {
 // fetched full and rendered with the library's ItemCard.
 const ITEM_TYPES = ['equipment', 'weapons', 'armor', 'shields']
 
-function ItemPanel({ onSelect, mode, onModeChange }) {
+function ItemPanel({ onSelect, mode, onModeChange, phone }) {
   const searchItems = useCallback(async (query, filters) => {
     const params = new URLSearchParams({ q: query, limit: '15' })
     for (const t of ITEM_TYPES) params.append('type', t)
@@ -229,7 +232,7 @@ function ItemPanel({ onSelect, mode, onModeChange }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
+        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
         <ItemSearch
           search={searchItems}
           suggestTraits={suggestItemTraits}
@@ -237,6 +240,7 @@ function ItemPanel({ onSelect, mode, onModeChange }) {
           levelFilter
           onSelect={onSelect}
         />
+        {phone?.results}
       </div>
     </div>
   )
@@ -1394,6 +1398,15 @@ function App() {
   const [selectedItem, setSelectedItem] = useState(null)
   const [selectedRule, setSelectedRule] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
+  // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
+  // to one row (tap it, or focus the search, to reopen), and the level and trait
+  // filters sit behind a Filters toggle. Desktop CSS ignores both.
+  const [collapsed, setCollapsed] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const pick = (setter) => (entry) => {
+    setter(entry)
+    setCollapsed(true)
+  }
 
   // Deep-link restore: ?creature=<gid>&v=<schema>&stack=<b64url>
   useEffect(() => {
@@ -1417,6 +1430,33 @@ function App() {
     setSelected({ game_id: gameId, name: gameId })
   }, [])
 
+  const pickedName = (mode === 'creatures' ? selected : mode === 'items' ? selectedItem : selectedRule)?.name
+  const phone = {
+    filters:
+      mode === 'rules' ? null : (
+        <button
+          type="button"
+          className="phone-only filters-toggle"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((o) => !o)}
+          style={{ ...styles.modeBtn, flex: '0 0 auto', ...(filtersOpen ? styles.modeBtnActive : {}) }}
+        >
+          Filters
+        </button>
+      ),
+    results:
+      collapsed && pickedName ? (
+        <button type="button" className="phone-only results-row" onClick={() => setCollapsed(false)}>
+          ▾ {pickedName} · show results
+        </button>
+      ) : null,
+  }
+  const panelState = `panel-state${collapsed && pickedName ? ' is-collapsed' : ''}${filtersOpen ? ' filters-open' : ''}`
+  // Focusing the search box reopens the list.
+  const reopenOnSearch = (e) => {
+    if (e.target.matches('.CreatureSearch__input, .ItemSearch__input')) setCollapsed(false)
+  }
+
   return (
     <>
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
@@ -1426,7 +1466,7 @@ function App() {
       <div className="harness-body">
       {mode === 'creatures' ? (
         <>
-          <SearchPanel onSelect={setSelected} mode={mode} onModeChange={setMode} />
+          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(setSelected)} mode={mode} onModeChange={setMode} phone={phone} /></div>
           <DetailPanel
             selected={selected}
             onLoadMonster={loadMonster}
@@ -1436,12 +1476,12 @@ function App() {
         </>
       ) : mode === 'items' ? (
         <>
-          <ItemPanel onSelect={setSelectedItem} mode={mode} onModeChange={setMode} />
+          <div className={panelState} onFocus={reopenOnSearch}><ItemPanel onSelect={pick(setSelectedItem)} mode={mode} onModeChange={setMode} phone={phone} /></div>
           <ItemDetail item={selectedItem} />
         </>
       ) : (
         <>
-          <RulesPanel onSelect={setSelectedRule} mode={mode} onModeChange={setMode} />
+          <div className={panelState} onFocus={reopenOnSearch}><RulesPanel onSelect={pick(setSelectedRule)} mode={mode} onModeChange={setMode} phone={phone} /></div>
           <RulesDetail entry={selectedRule} />
         </>
       )}
