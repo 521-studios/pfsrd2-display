@@ -13,7 +13,9 @@ import { LevelRange } from './filters.js'
 // creatures asks you to sign in instead of searching. Your list shows before you type.
 export default function LabCreatureSearch({ search, onSelect, signedIn = true, community = false, onSignIn, levelFilter, current, ...props }) {
   // Signed out, My creatures can't show anything, so start on Community when it's there.
-  const [scope, setScope] = useState(!signedIn && community ? 'community' : 'mine')
+  // Until a tab is clicked this follows signedIn, which may settle after the first render.
+  const [chosen, setScope] = useState(null)
+  const scope = chosen ?? (!signedIn && community ? 'community' : 'mine')
   // A tab click remounts the list (no rows from the other tab stay clickable) and
   // leaves focus on the tab, so only the first mount may autofocus.
   const tabbed = useRef(false)

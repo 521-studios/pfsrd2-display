@@ -38,7 +38,8 @@ function mount(props, lists = { mine: [ogre], community: [shared] }) {
   document.body.appendChild(container)
   root = createRoot(container)
   act(() => root.render(<LabCreatureSearch search={search} onSelect={(c) => picked.push(c)} debounceMs={DEBOUNCE} {...props} />))
-  return { calls, picked, q: (sel) => container.querySelector(sel), all: (sel) => [...container.querySelectorAll(sel)] }
+  const rerender = (p) => act(() => root.render(<LabCreatureSearch search={search} onSelect={(c) => picked.push(c)} debounceMs={DEBOUNCE} {...p} />))
+  return { calls, picked, rerender, q: (sel) => container.querySelector(sel), all: (sel) => [...container.querySelectorAll(sel)] }
 }
 
 describe('LabCreatureSearch', () => {
@@ -122,5 +123,12 @@ describe('LabCreatureSearch', () => {
     act(() => all('[data-testid="lab-result"]')[0].click())
     assert.strictEqual(picked.length, 1)
     assert.strictEqual(all('[data-testid="lab-result"]').length, 1)
+  })
+
+  it('follows a sign-in that settles after the first render, until a tab is clicked', async () => {
+    const { q, rerender } = mount({ signedIn: false, community: true })
+    assert.strictEqual(q('[aria-pressed="true"]').textContent, 'Community')
+    rerender({ signedIn: true, community: true })
+    assert.strictEqual(q('[aria-pressed="true"]').textContent, 'My creatures')
   })
 })
