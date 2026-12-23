@@ -173,6 +173,11 @@
   margin-bottom: 2px;
 }
 
+/* kmlf: a signed number never wraps between its sign and digits. */
+.Markdown__signed {
+  white-space: nowrap;
+}
+
 /* Template change highlighting — inline values */
 .Monster__changed {
   background-color: rgba(247, 150, 57, 0.2);
