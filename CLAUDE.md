@@ -163,6 +163,29 @@ import { CreatureSearch, ItemSearch } from '@521studios/pfsrd2-display'
   `__chip-option`, `.ItemSearch__facet-select`, `.*__level-input` (+ the same
   `__chip*` set).
 
+### Monster Lab creatures
+
+`LabCreatureSearch` finds Monster Lab creatures, separate from `CreatureSearch` (h1hn.20,
+521-architect `lab-creatures-elsewhere.md`). The app calls the Lab (`/api/ml/search`
+on its own origin, with its own token) and returns the `creatures` array. A pick
+hands back the Lab's creature as it was sent; fetch `/api/ml/creatures/{id}/ref` for
+its stat block (503: being rebuilt, try again; 409: no finished block).
+
+```jsx
+<LabCreatureSearch
+  search={(q, { scope, levelMin, levelMax }) => labSearch(q, scope, levelMin, levelMax)} // -> creature[]
+  onSelect={(c) => openRef(c.id)}
+  signedIn={!!token}   // false: My creatures says "Sign in to see your Monster Lab creatures"
+  community            // shows the Community tab (scope 'community', no token needed)
+  levelFilter
+  current={openId}     // Lab id of the creature open beside the list
+/>
+```
+
+The list shows before anything is typed. The rows and the list use `CreatureSearch__*`
+classes; the tabs are `.LabCreatureSearch__tab` (`aria-pressed`). Only the first page
+(the Lab's default 50) is shown: typing narrows it.
+
 ## Template Change Highlighting
 
 When `patches` is provided (merged `applied_patches` from the template API), modified values are visually highlighted:
