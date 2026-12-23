@@ -1,5 +1,18 @@
 import React from 'react'
-import { useChangeSources, useIsAdded, useIsChanged } from '../context/DisplayContext'
+import { DisplayProvider, useChangeSources, useDisplay, useIsAdded, useIsChanged } from '../context/DisplayContext'
+
+// The consumer's edit button (editLabel, onEdit) around a value. Rolls and links
+// inside it are off: a button can't hold another control.
+const Editable = ({ path, children }) => {
+  const display = useDisplay()
+  const label = display.onEdit && path ? display.editLabel?.(path) : null
+  if (!label) return children
+  return (
+    <button type="button" className="Monster__edit" aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={(e) => display.onEdit(path, e.currentTarget)}>
+      <DisplayProvider value={{ ...display, onRoll: null, onOpenLink: null }}>{children}</DisplayProvider>
+    </button>
+  )
+}
 
 /**
  * Wraps children with a highlight element if the given path was modified by a template.
@@ -7,6 +20,7 @@ import { useChangeSources, useIsAdded, useIsChanged } from '../context/DisplayCo
  * Use added={true} for whole-entry wrappers that must only highlight when the
  * entry itself was ADDED — a modified field inside an existing entry then
  * relies on its own inner Changed wrapper instead of lighting the whole block.
+ * A value the consumer can edit also becomes a button, changed or not; blocks never do.
  * The tooltip names the template(s) responsible — stacked templates each list.
  */
 const Changed = ({ path, block, added, children }) => {
@@ -14,14 +28,15 @@ const Changed = ({ path, block, added, children }) => {
   const addedOnly = useIsAdded(path)
   const changed = added ? addedOnly : changedAny
   const sources = useChangeSources(path)
-  if (!changed) return children
+  const content = block ? children : <Editable path={path}>{children}</Editable>
+  if (!changed) return content
   const Tag = block ? 'div' : 'span'
   const title = sources.length > 0
     ? `Modified by ${sources.join(', ')}`
     : 'Modified by template'
   return (
     <Tag className={`Monster__changed${block ? ' Monster__changed--block' : ''}`} title={title}>
-      {children}
+      {content}
     </Tag>
   )
 }

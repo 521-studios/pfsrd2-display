@@ -1105,9 +1105,31 @@
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
+/* A value the consumer can edit (editLabel, onEdit). */
+.Monster__edit {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.Monster__edit:hover {
+  text-decoration-style: solid;
+}
+.Monster__edit:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
 /* On touch, adjacent links in the skills and spell lines get a taller hit area
    without 44px rows: padding grows the button, line-height keeps rows apart. */
 @media (pointer: coarse) {
   .Monster__link { padding-block: 4px; }
+  /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
+  .Monster__edit { min-width: 24px; padding-block: 4px; }
+  .Monster:has(.Monster__edit) { line-height: 1.7; }
   .Monster__skills, .Monster__spells { line-height: 1.7; }
 }
