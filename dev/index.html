@@ -27,12 +27,43 @@
       height: var(--band-h);
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       padding: 0 16px;
       background: #f79639;
       color: #171717;
     }
     .brand-band h1 { margin: 0; font-size: 20px; line-height: 1.2; white-space: nowrap; letter-spacing: 0.04em; text-transform: uppercase; }
     .release-tag { font-size: max(12px, 0.6em); font-weight: 400; text-transform: none; letter-spacing: normal; color: #171717; }
+    /* h1hn.20.5: Sign in, or the account menu, on the band's right (TEAM.md common patterns). */
+    .band-sign-in, .account-trigger {
+      min-height: 40px; padding: 0 10px; border: 1px solid #171717; border-radius: 4px;
+      background: none; color: #171717; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .account-trigger { display: inline-flex; align-items: center; gap: 8px; border: none; padding: 0 4px; }
+    .band-sign-in:focus-visible, .account-trigger:focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
+    .account { position: relative; }
+    .account-email { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+    .account-avatar {
+      display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+      background: #3b5f86; color: #fff; font-weight: 700;
+    }
+    .account-caret { font-size: 0.7em; }
+    .account-list {
+      position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 18rem;
+      background: #1a1a1a; color: #e0e0e0; border: 1px solid #555; border-radius: 4px;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); padding: 4px 0;
+    }
+    .account-head { margin: 0; padding: 8px 16px 10px; border-bottom: 1px solid #333; overflow-wrap: anywhere; color: #aaa; }
+    .account-list ul { list-style: none; margin: 0; padding: 0; }
+    .account-list li.divided { border-top: 1px solid #333; margin-top: 4px; padding-top: 4px; }
+    .account-list a, .account-list li > button {
+      display: flex; align-items: center; width: 100%; min-height: 44px; padding: 6px 16px;
+      border: none; background: none; color: #e0e0e0; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+    }
+    .account-list a:hover, .account-list li > button:hover { background: #2a2a2a; }
+    @media (pointer: coarse) { .band-sign-in, .account-trigger { min-height: 44px; } }
+    .account-note { display: block; color: #999; font-size: 0.85rem; }
     .harness-body { flex: 1; min-height: 0; display: flex; }
     .panel-state { display: contents; }
     .phone-only { display: none; }
@@ -59,6 +90,10 @@
     @media (max-width: 640px) {
       #root { height: auto; }
       .brand-band { position: sticky; top: 0; z-index: 3; }
+      .account-email { display: none; }
+      .account { position: static; }
+      .account-list { left: 0; right: 0; min-width: 0; border-radius: 0; }
+      .account-list a, .account-list li > button { min-height: 48px; }
       .harness-body { flex-direction: column; }
       .search-panel { width: auto; border-right: none; border-bottom: 1px solid #333; position: sticky; top: var(--band-h); z-index: 2; }
       .search-panel { overflow-y: visible; }

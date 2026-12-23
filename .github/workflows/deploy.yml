@@ -49,6 +49,10 @@ jobs:
           cache: npm
 
       - name: Install and build
+        env:
+          # h1hn.20.5: the reference's optional sign-in (auth-service client rules-reference-web-staging).
+          VITE_OIDC_AUTHORITY: https://auth.staging.521studios.com
+          VITE_OIDC_CLIENT_ID: rules-reference-web-staging
         run: |
           npm ci
           npm run build:site
