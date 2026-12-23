@@ -2,7 +2,7 @@ import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
-import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
+import { mergeRepeats, noteWithCount } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
 
@@ -37,7 +37,7 @@ const Spells = (props) => {
           <React.Fragment key={`note-${j}`}>
             {items.length > 0 ? ', ' : ' '}
             <Changed path={basePath ? `${basePath}/notes/${j}` : null}>
-              <span>{sumSigned(note, count)}{times(count)}</span>
+              <span>{noteWithCount(note, count)}</span>
             </Changed>
           </React.Fragment>
         )

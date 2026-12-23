@@ -99,7 +99,7 @@ describe('Offense (render) — tee: appended actions highlight', () => {
 })
 
 describe('Offense (render) — kmlf: a separator never sits inside a highlight', () => {
-  it('stacked Elite damage reads "1d6 cold, +4 Elite (×2)": repeats merge, commas outside the highlights', () => {
+  it('stacked Elite damage reads "1d6 cold, +4 (Elite ×2)": repeats merge, commas outside the highlights', () => {
     const offense = {
       offensive_actions: [
         { offensive_action_type: 'attack', attack: { name: 'Claw', weapon: 'claw', bonus: { bonuses: [10] }, damage: [{ formula: '1d6', damage_type: 'cold' }, { formula: '+2', notes: 'Elite' }, { formula: '+2', notes: 'Elite' }] } },
@@ -113,6 +113,6 @@ describe('Offense (render) — kmlf: a separator never sits inside a highlight',
     )
     assert.equal((html.match(/class="Monster__changed"/g) || []).length, 1) // one merged highlight
     assert.doesNotMatch(html, /Monster__changed[^>]*><span>, /) // the comma isn't inside
-    assert.equal(html.replace(/<[^>]+>/g, '').match(/1d6 cold, \+4 Elite \(×2\)/)?.length, 1)
+    assert.equal(html.replace(/<[^>]+>/g, '').match(/1d6 cold, \+4 \(Elite ×2\)/)?.length, 1)
   })
 })

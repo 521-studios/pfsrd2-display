@@ -24,6 +24,16 @@ export function sumSigned(text, count) {
 
 export const times = (count) => (count > 1 ? ` (×${count})` : '')
 
+// Design (#91): after a summed number the count goes in with the template name, so
+// "+4 (Elite ×2)" can't read as +4 applied twice. Spell note: "+4 damage (Elite,
+// limited use)" ×2 -> "+8 damage (Elite ×2, limited use)". No leading signed number:
+// the count follows the text, "(×2)".
+export function noteWithCount(text, count) {
+  const summed = sumSigned(text, count)
+  if (count < 2 || summed === text) return `${text}${times(count)}`
+  return /\(([^,)]*)/.test(summed) ? summed.replace(/\(([^,)]*)/, `($1 ×${count}`) : `${summed}${times(count)}`
+}
+
 // A sign never sits alone at a line end ("takes a –" / "1 status penalty"):
 // a word joiner after a minus or dash that starts a number.
 export const joinSigns = (html) => html.replace(/(^|[\s(>])([−–-])(?=\d)/g, '$1$2\u2060')

@@ -74,7 +74,10 @@ const Attack = (props) => {
         <React.Fragment>
           <strong className="Monster__ability-label"> <RollableText type="complex" label={label} structuredFormula={sf}>Damage</RollableText></strong>&nbsp;
           {mergeRepeats(attack.damage).map(({ item, index: j, count }, k) => {
-            const d = { ...item, formula: sumSigned(item.formula, count) }
+            const formula = sumSigned(item.formula, count)
+            // Design (#91): a summed bonus carries its count with the template name, "+4 (Elite ×2)".
+            const summed = count > 1 && formula !== item.formula
+            const d = { ...item, formula, notes: summed ? `(${[item.notes, `×${count}`].filter(Boolean).join(' ')})` : item.notes }
             const dmgBasePath = `/stat_block/offense/offensive_actions/${i}/attack/damage/${j}`
             // kmlf: the comma sits outside the highlight, whose padding read as a space before it.
             return (
@@ -88,7 +91,7 @@ const Attack = (props) => {
                   {d.splash ? <React.Fragment>{' '}splash</React.Fragment> : null}
                   {d.damage_type ? <React.Fragment>{' '}{d.damage_type}</React.Fragment> : null}
                   {d.notes ? <React.Fragment>{' '}{d.notes}</React.Fragment> : null}
-                  {times(count)}
+                  {summed ? null : times(count)}
                 </span>
               </Changed>
               </React.Fragment>
