@@ -89,15 +89,24 @@ describe('LabCreatureSearch', () => {
     assert.strictEqual(signIns, 1)
   })
 
-  it('a tab switch drops the other tab\'s rows at once and leaves focus on the tab', async () => {
-    const { q, all } = mount({ community: true })
+  it('a tab switch drops the other tab\'s rows at once, keeps what\'s typed, and leaves focus on the tab', async () => {
+    const { calls, q, all } = mount({ community: true })
     await settle()
-    assert.strictEqual(document.activeElement, q('[data-testid="lab-search"]')) // first mount focuses
+    const input = q('[data-testid="lab-search"]')
+    assert.strictEqual(document.activeElement, input) // first mount focuses
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'Og')
+      input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    await settle()
+    assert.strictEqual(all('[data-testid="lab-result"]').length, 1)
     const tab = q('[data-testid="lab-scope-community"]')
     act(() => { tab.focus(); tab.click() })
     assert.strictEqual(all('[data-testid="lab-result"]').length, 0)
     assert.strictEqual(document.activeElement, tab)
+    assert.strictEqual(q('[data-testid="lab-search"]').value, 'Og')
     await settle()
+    assert.deepStrictEqual(calls.at(-1), { q: 'Og', scope: 'community', levelMin: '', levelMax: '' })
     assert.deepStrictEqual(all('[data-testid="lab-result"]').map((r) => r.dataset.name), ['Shared Ogre'])
   })
 

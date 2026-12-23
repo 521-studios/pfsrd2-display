@@ -67,6 +67,7 @@ export default function TypeAhead({
   autoFocus = true,
   current,
   emptyText,
+  resetKey,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -74,6 +75,14 @@ export default function TypeAhead({
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
   const [active, setActive] = useState(-1)
   const listId = useId()
+  // A new resetKey drops the rows at once (in this render, not after the effect),
+  // keeping what's typed. It doesn't search again by itself: change `filters` with it
+  // (LabCreatureSearch's scope is in both).
+  const [shownKey, setShownKey] = useState(resetKey)
+  if (resetKey !== shownKey) {
+    setShownKey(resetKey)
+    setResults([])
+  }
   useEffect(() => setActive(-1), [results])
   // Only the newest in-flight search may commit, so a slow early request can't
   // overwrite a fast later one (out-of-order races).
@@ -284,6 +293,7 @@ TypeAhead.propTypes = {
   inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
   clearOnSelect: PropTypes.bool, // empty query + results after a pick
   autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
+  resetKey: PropTypes.any, // on change, the rows go at once and the query stays; pair with a filters change
   emptyText: PropTypes.string, // said instead of "No results" when nothing is typed
   current: PropTypes.string, // fm8k: game_id of the entry open beside the list; its row is marked
 }
