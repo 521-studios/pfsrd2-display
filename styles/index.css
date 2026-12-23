@@ -509,13 +509,17 @@
 
 /* fm8k: the entry open beside the list (`current`): a full orange outline, so it
    reads apart from the hover/keyboard bar, plus an "open" tag. */
-.CreatureSearch__result--current,
-.ItemSearch__result--current {
+.CreatureSearch__result.CreatureSearch__result--current,
+.ItemSearch__result.ItemSearch__result--current {
   box-shadow: inset 0 0 0 2px #F79639;
 }
-.CreatureSearch__result--current .CreatureSearch__name::after,
-.ItemSearch__result--current .ItemSearch__name::after {
-  content: ' · open';
+/* Active too: the outline and the bar together. */
+.CreatureSearch__result.CreatureSearch__result--current[aria-selected="true"],
+.ItemSearch__result.ItemSearch__result--current[aria-selected="true"] {
+  box-shadow: inset 3px 0 0 #F79639, inset 0 0 0 2px #F79639;
+}
+.CreatureSearch__open,
+.ItemSearch__open {
   font-weight: normal;
   color: #F79639;
 }

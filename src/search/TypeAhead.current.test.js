@@ -39,6 +39,8 @@ describe('TypeAhead current + onFilterCount (fm8k)', () => {
     const rows = [...container.querySelectorAll('[data-testid="search-result"]')]
     assert.deepStrictEqual(rows.map((r) => r.getAttribute('aria-current')), [null, 'true'])
     assert.ok(rows[1].className.includes('CreatureSearch__result--current'))
+    assert.match(rows[1].textContent, /Beta · open/) // real text, not CSS ::after
+    assert.doesNotMatch(rows[0].textContent, /open/)
     assert.strictEqual(counts[0], 0)
     const min = container.querySelector('.CreatureSearch__filters input')
     await act(async () => {
@@ -46,6 +48,19 @@ describe('TypeAhead current + onFilterCount (fm8k)', () => {
       min.dispatchEvent(new window.Event('input', { bubbles: true }))
     })
     assert.strictEqual(counts.at(-1), 1)
+    const max = container.querySelectorAll('.CreatureSearch__filters input')[1]
+    await act(async () => {
+      setValue.call(max, '5')
+      max.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    assert.strictEqual(counts.at(-1), 1) // min + max is one Level control
+    await act(async () => {
+      setValue.call(min, '')
+      min.dispatchEvent(new window.Event('input', { bubbles: true }))
+      setValue.call(max, '')
+      max.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    assert.strictEqual(counts.at(-1), 0) // and back down
     act(() => root.unmount())
     container.remove()
   })
