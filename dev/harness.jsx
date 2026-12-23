@@ -78,6 +78,7 @@ function ModeToggle({ mode, onChange, extra }) {
           key={m}
           onClick={() => onChange(m)}
           data-testid={`mode-${m}`}
+          className="mode-btn"
           style={{ ...styles.modeBtn, ...(mode === m ? styles.modeBtnActive : {}) }}
         >
           {label}

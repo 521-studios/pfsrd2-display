@@ -84,6 +84,10 @@
       }
       .detail-panel { overflow-y: visible; }
     }
+    /* gb8z: mode tabs and the Filters toggle are 44px touch targets. */
+    @media (pointer: coarse) {
+      .mode-btn, .filters-toggle { min-height: 44px; }
+    }
   </style>
 </head>
 <body>
