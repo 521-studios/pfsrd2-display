@@ -28,6 +28,12 @@ export default defineConfig({
         target: process.env.HARNESS_API_TARGET || 'http://pfsrd2-api:8090',
         changeOrigin: true,
       },
+      // The Monster Lab API (h1hn.20.5). It has no local service here, so it goes to
+      // the staging edge unless HARNESS_ML_TARGET says otherwise.
+      '/api/ml': {
+        target: process.env.HARNESS_ML_TARGET || 'https://display.pfsrd2.staging.521studios.com',
+        changeOrigin: true,
+      },
     },
   },
   publicDir: path.resolve(__dirname, '../assets'),

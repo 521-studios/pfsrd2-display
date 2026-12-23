@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   CreatureStatBlock,
   CreatureSearch,
+  LabCreatureSearch,
   ItemSearch,
   ItemCard,
   ConditionCard,
@@ -72,10 +73,13 @@ async function signedApplyPost(body) {
 }
 
 // --- Mode Toggle (creatures, items, rules) ---
+// Monster Lab needs the reference's sign-in, so it's there only where sign-in is.
+const MODES = [['creatures', 'Creatures'], ['items', 'Items'], ['rules', 'Rules'], ...(auth.enabled ? [['lab', 'Monster Lab']] : [])]
+
 function ModeToggle({ mode, onChange, extra }) {
   return (
     <div style={styles.modeToggle}>
-      {[['creatures', 'Creatures'], ['items', 'Items'], ['rules', 'Rules']].map(([m, label]) => (
+      {MODES.map(([m, label]) => (
         <button
           key={m}
           onClick={() => onChange(m)}
@@ -190,6 +194,128 @@ function RulesDetail({ entry }) {
     <div className="detail-panel">
       {error ? <div role="alert">{error}</div> : null}
       {Card ? <Card data={data} /> : data ? <div>No card for {data['game-obj']}.</div> : null}
+    </div>
+  )
+}
+
+// --- Monster Lab ---
+// Reference wiring for LabCreatureSearch (h1hn.20.5; 521-architect
+// lab-creatures-elsewhere.md): the Lab API is on this origin at /api/ml. The token
+// rides in X-Access-Token, since CloudFront OAC overwrites Authorization.
+const ML = '/api/ml'
+const labFetch = (path, user) => fetch(`${ML}${path}`, { headers: user ? { 'X-Access-Token': user.access_token } : {} })
+
+function LabPanel({ user, onSelect, mode, onModeChange, phone }) {
+  const searchLab = useCallback(async (query, { scope, levelMin, levelMax }) => {
+    const params = new URLSearchParams({ q: query, scope, limit: '50' })
+    if (levelMin) params.set('level_min', levelMin)
+    if (levelMax) params.set('level_max', levelMax)
+    const res = await labFetch(`/search?${params}`, user)
+    if (!res.ok) throw new Error(`Monster Lab search failed (${res.status})`)
+    return (await res.json()).creatures
+  }, [user])
+
+  return (
+    <div className="search-panel">
+      <div className="search-header">
+        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
+        {/* Community stays off until the Lab shares creatures (h1hn.20.4). */}
+        <LabCreatureSearch
+          search={searchLab}
+          signedIn={!!user}
+          onSignIn={signInToLab}
+          levelFilter
+          onSelect={onSelect}
+          current={phone?.current}
+        />
+        {phone?.results}
+      </div>
+    </div>
+  )
+}
+
+// A Lab creature is its own, not the book's: say so, and name what it started from.
+function labSource(creature, base) {
+  const from = base ? `based on ${base.name}${base.source ? ` (${base.source}${base.source_page ? ` pg. ${base.source_page}` : ''})` : ''}` : ''
+  if (creature.author_name) return `Shared by ${creature.author_name}${from ? `, ${from}` : ''}, changed in Monster Lab`
+  return `Monster Lab creature${from ? `, ${from}` : ''}`
+}
+
+// The pick's /ref is a pfsrd2 creature: a changed one carries the finished block in
+// `json`, an unchanged one is just the published creature's game_id and version.
+function LabDetail({ creature, user, onLoadMonster }) {
+  // Read at fetch time, not a dependency: a silent renewal replaces the user every 15
+  // minutes, and that shouldn't blank and refetch the open block.
+  const userNow = useRef(user)
+  userNow.current = user
+  const [block, setBlock] = useState(null)
+  const [base, setBase] = useState(null) // the published creature it started from
+  const [error, setError] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    setBlock(null)
+    setBase(null)
+    setError(null)
+    if (!creature) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await labFetch(`/creatures/${encodeURIComponent(creature.id)}/ref`, userNow.current)
+        if (res.status === 503) throw Object.assign(new Error(`${creature.name} is being rebuilt. Try again in a moment.`), { retry: true })
+        if (res.status === 409) throw new Error(`${creature.name} has no finished stat block yet.`)
+        if (!res.ok) throw new Error(`Could not load ${creature.name} (${res.status}).`)
+        const ref = await res.json()
+        let data = ref.json
+        if (!data) {
+          const params = new URLSearchParams(ref.version ? { version: ref.version } : {})
+          const full = await fetch(`${API}/entries/${ref.game_id}/full?${params}`)
+          if (!full.ok) throw new Error(`Could not load ${creature.name} (${full.status}).`)
+          data = await full.json()
+        }
+        if (cancelled) return
+        setBlock(data)
+        // The base only feeds the "based on" line, so a failure here leaves the block up.
+        const baseId = ref.base?.game_id || ref.game_id
+        if (baseId) {
+          try {
+            const res = await fetch(`${API}/entries/${baseId}`)
+            const entry = res.ok ? (await res.json()).entry : null
+            if (!cancelled && entry) setBase(entry)
+          } catch {}
+        }
+      } catch (e) {
+        if (!cancelled) setError(e)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [creature, attempt])
+
+  if (!creature) {
+    return (
+      <div className="detail-panel">
+        {user ? <div style={styles.placeholder}>Choose one of your Monster Lab creatures</div> : null}
+      </div>
+    )
+  }
+  return (
+    <div className="detail-panel">
+      {error ? (
+        <div role="alert" style={styles.status}>
+          {error.message}{' '}
+          {error.retry ? <button type="button" className="mode-btn" style={styles.modeBtn} onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}
+        </div>
+      ) : !block ? (
+        <div style={styles.status}>Loading...</div>
+      ) : (
+        <div style={styles.statBlock} data-testid="stat-block">
+          <ErrorBoundary>
+            {/* Its other-edition link would open the published creature, not this one. */}
+            <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} imageBaseUrl={`${API}/images`} />
+          </ErrorBoundary>
+          <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1399,8 +1525,15 @@ function ShareLink({ href }) {
 }
 
 // --- App ---
+// Signing in from the Monster Lab page comes back to it (?mode=lab).
+const startMode = () => (auth.enabled && new URLSearchParams(window.location.search).get('mode') === 'lab' ? 'lab' : 'creatures')
+const signInToLab = () => {
+  window.history.replaceState(null, '', '?mode=lab')
+  return auth.signIn()
+}
+
 function App() {
-  const [mode, setMode] = useState('creatures')
+  const [mode, setMode] = useState(startMode)
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
   const [user, setUser] = useState(null)
   useEffect(() => {
@@ -1410,6 +1543,7 @@ function App() {
   const [selected, setSelected] = useState(null)
   const [selectedItem, setSelectedItem] = useState(null)
   const [selectedRule, setSelectedRule] = useState(null)
+  const [selectedLab, setSelectedLab] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
   // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
   // to one row (tap it, or focus the search, to reopen), and the level and trait
@@ -1447,10 +1581,13 @@ function App() {
 
   const loadMonster = useCallback((gameId) => {
     setSelected({ game_id: gameId, name: gameId })
+    setMode('creatures') // a link in a Lab creature opens the published one
   }, [])
 
-  const pickedName = (mode === 'creatures' ? selected : mode === 'items' ? selectedItem : selectedRule)?.name
-  const pickedId = (mode === 'creatures' ? selected : mode === 'items' ? selectedItem : selectedRule)?.game_id
+  const picked = { creatures: selected, items: selectedItem, rules: selectedRule, lab: selectedLab }[mode]
+  const pickedName = picked?.name
+  // LabCreatureSearch marks its open row by Lab id; the others by game_id.
+  const pickedId = mode === 'lab' ? picked?.id : picked?.game_id
   const phone = {
     current: pickedId,
     onFilterCount: setFilterCount,
@@ -1497,6 +1634,11 @@ function App() {
             initialStack={initialStack}
             onInitialStackConsumed={() => setInitialStack(null)}
           />
+        </>
+      ) : mode === 'lab' ? (
+        <>
+          <div className={panelState} onFocus={reopenOnSearch}><LabPanel user={user} onSelect={pick(setSelectedLab)} mode={mode} onModeChange={setMode} phone={phone} /></div>
+          <LabDetail creature={selectedLab} user={user} onLoadMonster={loadMonster} />
         </>
       ) : mode === 'items' ? (
         <>
