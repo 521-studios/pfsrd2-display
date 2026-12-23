@@ -49,4 +49,12 @@ describe('Attack (render)', () => {
     assert.match(html, /plus poison/)
     assert.match(html, /jaws/)
   })
+  // A Lab creature's owner can put anything here, and others view it (bzzy).
+  it('never renders the text of an attack without a bonus as HTML', () => {
+    const attack = (text) => renderToStaticMarkup(<Attack attack={{ name: 'Melee', weapon: 'jaws', text }} i={0} />)
+    const html = attack('**Effect** <img src=q onerror=alert(1)>')
+    assert.ok(!html.includes('<img'), html)
+    assert.match(html, /<strong>Effect<\/strong> &lt;img/)
+    assert.doesNotMatch(attack(undefined), /undefined/)
+  })
 })
