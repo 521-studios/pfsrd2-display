@@ -348,7 +348,7 @@ function ItemDetail({ item }) {
       {!item && <div style={styles.placeholder}>Search for an item…</div>}
       {error && <div style={{ color: '#f55' }}>{error}</div>}
       {data && !customizing && (
-        <button data-testid="customize" style={styles.modeBtn} onClick={startCustomize}>
+        <button data-testid="customize" className="mode-btn" style={styles.modeBtn} onClick={startCustomize}>
           Customize
         </button>
       )}
