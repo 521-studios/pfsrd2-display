@@ -186,7 +186,7 @@ its stat block (503: being rebuilt, try again; 409: no finished block).
 
 The list shows before anything is typed; an empty one says "No Monster Lab creatures
 yet" (or "No community creatures yet") until you type or set a level. A tab switch
-clears the search box. The rows and the list use `CreatureSearch__*`
+keeps what's typed and searches it in the other tab. The rows and the list use `CreatureSearch__*`
 classes; the tabs are `.LabCreatureSearch__tab` (`aria-pressed`). Only the first page
 (the Lab's default 50) is shown: typing narrows it.
 

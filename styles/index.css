@@ -607,6 +607,7 @@
 @media (pointer: coarse) {
   .LabCreatureSearch__tab, .LabCreatureSearch__sign-in { min-height: 44px; }
   .CreatureSearch__level-input, .ItemSearch__level-input { min-height: 44px; box-sizing: border-box; }
+  .CreatureSearch__input, .ItemSearch__input { min-height: 44px; }
 }
 
 /* Search filters — trait chips + cascading category/subcategory dropdowns.

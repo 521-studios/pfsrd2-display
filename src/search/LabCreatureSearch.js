@@ -16,8 +16,9 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
   // Until a tab is clicked this follows signedIn, which may settle after the first render.
   const [chosen, setScope] = useState(null)
   const scope = chosen ?? (!signedIn && community ? 'community' : 'mine')
-  // A tab click remounts the list (no rows from the other tab stay clickable) and
-  // leaves focus on the tab, so only the first mount may autofocus.
+  // A tab click drops the other tab's rows at once and searches what's typed there.
+  // Focus stays on the tab: only the first mount may autofocus (signed out, the
+  // list mounts when you leave My creatures).
   const tabbed = useRef(false)
   const [levelMin, setLevelMin] = useState('')
   const [levelMax, setLevelMax] = useState('')
@@ -68,7 +69,7 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
       ) : (
         <TypeAhead
           {...props}
-          key={scope}
+          resetKey={scope}
           autoFocus={tabbed.current ? false : props.autoFocus}
           search={rows}
           onSelect={(r) => onSelect(r.lab)}
