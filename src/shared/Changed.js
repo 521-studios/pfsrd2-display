@@ -1,7 +1,8 @@
 import React from 'react'
 import { DisplayProvider, useChangeSources, useDisplay, useIsAdded, useIsChanged } from '../context/DisplayContext'
 
-// The consumer's edit button (editLabel, onEdit) around a value. Rolls and links
+// The consumer's edit button (editLabel, onEdit) around a value. injectEdits in Markdown.js
+// writes the same button and highlight as HTML; keep the two alike. Rolls and links
 // inside it are off: a button can't hold another control.
 export const Editable = ({ path, children }) => {
   const display = useDisplay()

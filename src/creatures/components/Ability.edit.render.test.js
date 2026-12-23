@@ -47,6 +47,32 @@ describe('Ability edit buttons', () => {
     assert.deepStrictEqual(buttons(render(editing, two)).map((b) => b.textContent), ['basic DC 22 Ref', 'DC 5', '2d6'])
   })
 
+  it('go on the stat line when a span is unusable', () => {
+    const lined = ['basic DC 22 Ref', '2d6']
+    const dc = at('DC 22')
+    for (const bad of [{ ...dc, field: 'effect' }, { ...dc, field: 'name' }, { ...dc, start: -1 }, { ...dc, end: 999 }, { ...dc, end: dc.start }, { ...dc, start: undefined }]) {
+      const html = render({ ...editing, editSpan: (p) => (p.includes('damage') ? spans[p] : bad) })
+      assert.deepStrictEqual(buttons(html).map((b) => b.textContent), lined, JSON.stringify(bad))
+    }
+    // Overlapping: the first keeps its place.
+    const over = render({ ...editing, editSpan: (p) => (p.includes('damage') ? { ...dc, start: dc.start + 1 } : dc) })
+    assert.deepStrictEqual(buttons(over).map((b) => b.textContent), ['2d6 fire', 'DC 22'])
+    // Text that already holds a mark.
+    const odd = { ...breath, text: `\uE000${breath.text}` }
+    assert.deepStrictEqual(buttons(render(editing, odd)).map((b) => b.textContent), ['basic DC 22 Ref', '2d6 fire'])
+  })
+
+  it('leave a link beside the number alone, and make none inside it', () => {
+    const link = (name) => ({ name, 'game-obj': 'Skills', aonid: 2 })
+    const beside = { ...breath, text: 'Each creature attempts a DC 22 Fortitude save.', damage: undefined, links: [link('Fortitude')] }
+    const span = (ability) => ({ ...editing, editSpan: () => at('DC 22', 'text', ability) })
+    const html = render(span(beside), beside)
+    assert.match(html, /DC 22<\/button> <button type="button" class="Monster__link" data-link="0">Fortitude<\/button>/)
+    const inside = { ...beside, links: [link('DC')] }
+    const [dc, ...rest] = buttons(render(span(inside), inside))
+    assert.deepStrictEqual([dc.textContent, dc.querySelector('button'), rest.length], ['DC 22', null, 0])
+  })
+
   it('print no line for a number that cannot be edited', () => {
     assert.strictEqual(render({ ...editing, editLabel: () => null }), render({}))
   })
@@ -63,6 +89,8 @@ describe('Ability edit buttons', () => {
   it('keep the same button, and its focus, when the editor opens', async () => {
     const { window } = new JSDOM('<div id="root"></div>')
     Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true })
+    // Node 21+ has a global navigator; Node 20 (CI) doesn't, and react-dom reads it.
+    if (typeof navigator === 'undefined') globalThis.navigator = window.navigator
     const { createRoot } = await import('react-dom/client')
     const root = createRoot(window.document.getElementById('root'))
     const opened = []
@@ -81,5 +109,6 @@ describe('Ability edit buttons', () => {
     await React.act(() => root.unmount())
     delete globalThis.window
     delete globalThis.document
+    if (globalThis.navigator === window.navigator) delete globalThis.navigator
   })
 })

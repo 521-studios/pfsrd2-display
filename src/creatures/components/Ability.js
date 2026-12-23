@@ -4,7 +4,7 @@ import Modifiers from './Modifiers'
 import Changed, { Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 import UMAExpansion from '../../shared/UMAExpansion'
-import Markdown from '../../shared/Markdown'
+import Markdown, { MARKS } from '../../shared/Markdown'
 
 const Ability = (props) => {
   const { ability, i, basePath } = props
@@ -31,11 +31,21 @@ const Ability = (props) => {
 
   // Numbers the consumer can edit are buttons in the sentence that states them. The stat
   // line is printed, and has the button instead, if any of its numbers has no such place.
+  const taken = []
+  const usable = (span) => {
+    const { field, start, end } = span || {}
+    const content = field === 'text' || field === 'effect' ? ability[field] : null
+    if (typeof content !== 'string' || MARKS.test(content)) { return null }
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= end || end > content.length) { return null }
+    if (taken.some((t) => t.field === field && start < t.end && t.start < end)) { return null }
+    taken.push(span)
+    return { field, start, end }
+  }
   const editable = (field, entries) => (onEdit && editLabel && basePath && Array.isArray(entries) ? entries : [])
     .map((_, j) => `${basePath}/${field}/${j}`)
     .map((path) => ({ path, label: editLabel(path) }))
     .filter((e) => e.label)
-    .map((e) => ({ ...e, ...editSpan?.(e.path) }))
+    .map((e) => ({ ...e, ...usable(editSpan?.(e.path)) }))
   const editSaves = editable('saving_throw', ability.saving_throw)
   const editDamage = editable('damage', ability.damage)
   if (editSaves.some((e) => !e.field)) show.save = true

@@ -99,6 +99,11 @@ function get_action_image(action_name) {
   return images[action_name]
 }
 
+// Private-use characters that mark an edit's span in the source, as rendering moves offsets.
+export const MARKS = /[\uE000\uE001]/
+
+// Swaps the marks for the button and highlight that Editable and Changed (Changed.js)
+// render; keep the two alike.
 function injectEdits(html, edits, changedPaths) {
   let i = 0
   const close = []
@@ -122,14 +127,14 @@ function injectEdits(html, edits, changedPaths) {
 // first mention of each condition, spell or skill becomes a button that opens it.
 //
 // edits ({ path, label, start, end }, offsets into text): those characters become the
-// same edit button as Changed's, with its highlight.
+// same edit button as Changed's, with its highlight. They must be in range, not overlap,
+// and text must hold no MARKS.
 const Markdown = ({ text, block = false, links, edits = [] }) => {
   const { onOpenLink, onEdit, editing, changedPaths } = useDisplay()
   if (!text) {
     return null
   }
   const openable = onOpenLink && links ? links.filter(isOpenable) : []
-  // Private-use characters mark the spans, as rendering moves the offsets.
   const marked = [...edits].sort((a, b) => b.start - a.start)
     .reduce((t, { start, end }) => `${t.slice(0, start)}\uE000${t.slice(start, end)}\uE001${t.slice(end)}`, text)
   let html = joinSigns(block ? markdown(marked) : markdown_inline(marked)) // kmlf
