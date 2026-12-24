@@ -26,7 +26,7 @@ const Speed = (props) => {
           {i < speed.movement.length - 1 ? ', ' : ''}
         </React.Fragment>
       )}
-      <AddToList list="/stat_block/offense/speed/movement" />
+      {speed.movement.length ? <AddToList list="/stat_block/offense/speed/movement" /> : null}
       {typeof speed.modifiers === 'undefined'
         ? null
         : <span>;{' '}{

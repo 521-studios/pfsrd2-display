@@ -34,7 +34,7 @@ describe('adding to lists, and names as buttons', () => {
 
   it('makes traits, abilities and Strikes buttons by name', () => {
     const got = paths(draw(data(), all))
-    for (const p of ['creature_type/traits/0', 'creature_type/traits/1', 'interaction_abilities/0', 'offense/offensive_actions/0']) assert.ok(got.includes(p), p)
+    for (const p of ['creature_type/alignment', 'creature_type/traits/1', 'interaction_abilities/0', 'offense/offensive_actions/0']) assert.ok(got.includes(p), p)
     assert.doesNotMatch(draw(data(), all), /uma-toggle/)
   })
 
