@@ -14,7 +14,7 @@ const getSchemaVersion = (data) => {
   return '1.2'
 }
 
-const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editing, imageBaseUrl }) => {
+const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editNote, editing, imageBaseUrl }) => {
   if (!data) { return null }
 
   const changedPaths = useMemo(() => buildChangedPaths(patches, data), [patches, data])
@@ -26,6 +26,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     editLabel: editLabel || null,
     onEdit: onEdit || null,
     editSpan: editSpan || null,
+    editNote: editNote || null,
     editing: editing || null,
     imageBaseUrl: imageBaseUrl || '',
     monsterName: data.name || '',
@@ -61,6 +62,7 @@ CreatureStatBlock.propTypes = {
   editLabel: PropTypes.func, // (path) => string | null; a label makes the value editable
   onEdit: PropTypes.func, // (path) => void
   editSpan: PropTypes.func, // (path) => { field, start, end } | null
+  editNote: PropTypes.func, // (path) => 'check its numbers' | null
   editing: PropTypes.string, // the path whose editor is open
   imageBaseUrl: PropTypes.string,
 }

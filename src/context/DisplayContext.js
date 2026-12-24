@@ -8,6 +8,7 @@ const DisplayContext = createContext({
   editLabel: null,
   onEdit: null,
   editSpan: null,
+  editNote: null,
   editing: null,
   imageBaseUrl: '',
   monsterName: '',

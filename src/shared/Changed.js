@@ -16,6 +16,14 @@ export const Editable = ({ path, quiet, children }) => {
   )
 }
 
+// The consumer's few words after a part (editNote), such as "check its numbers". Pressing them edits it.
+export const EditNote = ({ path }) => {
+  const { editNote, onEdit, editing } = useDisplay()
+  const note = onEdit && path ? editNote?.(path) : null
+  if (!note) return null
+  return <>{' '}<button type="button" className="Monster__edit-note" aria-haspopup="dialog" aria-expanded={editing === path} onClick={() => onEdit(path)}>{note}</button></>
+}
+
 /**
  * Wraps children with a highlight element if the given path was modified by a template.
  * Use block={true} when wrapping div-level content (abilities, protections sections).

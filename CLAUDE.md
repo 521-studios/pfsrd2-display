@@ -69,6 +69,7 @@ import '@521studios/pfsrd2-display/style.css'
   editLabel={(path) => null}         // optional, with onEdit: see "Editing values"
   onEdit={(path) => { /* ... */ }}
   editSpan={(path) => null}          // optional: where an ability's text states the value
+  editNote={(path) => null}          // optional: a few words after a part, such as "check its numbers"
   editing={path}                     // the path whose dialog is open
   imageBaseUrl="/api/pfsrd2/images"  // currently unused — portraits removed pending CUP licensing
 />
@@ -132,6 +133,9 @@ new one takes it.
 - Spells are buttons one at a time (`…/offensive_actions/1/spells/spell_list/0/spells/2`), in place of
   the link that `onOpenLink` opens, so link to the rules in the dialog. Each entry ends in one plus, for all
   its ranks: `…/offensive_actions/1/spells/spell_list/-`.
+- `editNote(path)` (optional) puts a few muted words after an ability, a Strike, a spells entry, an
+  immunity, a resistance or a weakness, such as "check its numbers". They are a button too, which calls
+  `onEdit` with the same path. Without `onEdit` they never show.
 - Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
 
 An ability's save DC (`.../saving_throw/<n>`) and damage (`.../damage/<n>`) are usually

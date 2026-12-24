@@ -1,6 +1,6 @@
 import React from 'react'
 import Protection from './Protection'
-import Changed from '../../shared/Changed'
+import Changed, { EditNote } from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
 import { comma, capitalize } from '../../shared/utils'
 
@@ -22,6 +22,7 @@ const Protections = (props) => {
               <Changed path={changePath ? `${changePath}/${i}` : null} quiet={p.value === undefined}>
                 <Protection protection={p} />
               </Changed>
+              <EditNote path={changePath ? `${changePath}/${i}` : null} />
               {comma(i, protections, ',')}
             </span>
             {comma(i, protections, ' ')}

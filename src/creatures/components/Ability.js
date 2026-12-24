@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import Action from './Action'
 import Modifiers from './Modifiers'
-import Changed, { Editable } from '../../shared/Changed'
+import Changed, { EditNote, Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
@@ -239,7 +239,7 @@ const Ability = (props) => {
         renderSuccess(ability.failure, "Failure")
       }{
         renderSuccess(ability.critical_failure, "Critical Failure")
-      }
+      }<EditNote path={basePath} />
       {umaExpanded ? <UMAExpansion uma={ability.universal_monster_ability} /> : null}
     </div>
     </Changed>
