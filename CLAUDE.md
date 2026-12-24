@@ -252,7 +252,7 @@ All visual elements use BEM-style class names under `.Monster__*`. Override in y
 | Class | Purpose |
 |-------|---------|
 | `.Monster__roll` | Clickable rollable values (dice rolls) |
-| `.Monster__alternateLink` | Edition switch link |
+| `.Monster__alternateLink` | Edition switch link: a `<button>`, drawn only with `onLoadMonster` (`:focus-visible` ring) |
 | `.Monster__uma-toggle` | Universal monster ability name — a `<button>` with `aria-expanded` (dotted underline; in abilities it wraps `.Monster__ability-name`) |
 | `.Monster__uma-expansion` | Expanded UMA description box |
 | `.Monster__uma-expansion-title` | UMA name inside expansion |

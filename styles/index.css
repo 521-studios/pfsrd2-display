@@ -64,12 +64,21 @@
 }
 
 .Monster__alternateLink {
+  background: none;
+  border: 0;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
   color: var(--pf-accent);
   cursor: pointer;
 }
 
 .Monster__alternateLink:hover {
   text-decoration: underline;
+}
+.Monster__alternateLink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 .Monster__traits {
@@ -1281,6 +1290,7 @@
    without 44px rows: padding grows the button, line-height keeps rows apart. */
 @media (pointer: coarse) {
   .Monster__link { padding-block: 4px; }
+  .Monster__alternateLink { min-width: 44px; padding-block: 4px; }
   /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
   .Monster__edit { position: relative; }
   .Monster__edit::after { content: ''; position: absolute; inset: 0 -4px; }
