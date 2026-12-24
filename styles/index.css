@@ -101,11 +101,14 @@
 .Monster__roll {
   padding: 0;
   cursor: pointer;
-  color: #177ddc;
+  /* ak57: at least 4.5:1 on every ground the block is drawn on (#2a2a2a card 6.2:1,
+     #1a1a1a 7.5:1); #177ddc was 3.4:1 on the card. */
+  color: #64b0f7;
 }
 
 .Monster__roll:hover {
-  background-color: #f5e1cf;
+  /* A dark lift, not the old cream (#64b0f7 on cream is 1.8:1); 4.9:1 here. */
+  background-color: #3a3a3a;
 }
 
 /* Headings and names use gold; labels stay default */
