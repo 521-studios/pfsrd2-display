@@ -67,7 +67,7 @@
   background: none;
   border: 0;
   min-height: 0;
-  padding: 0;
+  padding: 0 3px; /* room for the ring inside */
   font: inherit;
   color: var(--pf-accent);
   cursor: pointer;
@@ -78,7 +78,7 @@
 }
 .Monster__alternateLink:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 1px;
+  outline-offset: -2px; /* inside: .Monster clips its corner */
 }
 
 .Monster__traits {
