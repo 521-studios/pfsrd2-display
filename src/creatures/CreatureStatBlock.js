@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
+import KeepFocus from './KeepFocus'
 import CreatureStatBlockV1_2 from './CreatureStatBlockV1_2'
 import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 
@@ -42,7 +43,9 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
 
   return (
     <DisplayProvider value={contextValue}>
-      <Renderer data={data} />
+      <KeepFocus>
+        <Renderer data={data} />
+      </KeepFocus>
     </DisplayProvider>
   )
 }

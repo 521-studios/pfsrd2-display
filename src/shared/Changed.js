@@ -9,7 +9,7 @@ export const Editable = ({ path, children }) => {
   const label = display.onEdit && path ? display.editLabel?.(path) : null
   if (!label) return children
   return (
-    <button type="button" className="Monster__edit" aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={() => display.onEdit(path)}>
+    <button type="button" className="Monster__edit" data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={() => display.onEdit(path)}>
       <DisplayProvider value={{ ...display, onRoll: null, onOpenLink: null }}>{children}</DisplayProvider>
     </button>
   )
