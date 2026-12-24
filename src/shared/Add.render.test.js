@@ -24,12 +24,17 @@ const all = { editLabel: (p) => p, onEdit: () => {} }
 describe('adding to lists, and names as buttons', () => {
   it('has a plus on each list, and a bar for the lists that are empty', () => {
     const html = draw(data({ immunities: [{ name: 'fire' }], weaknesses: [] }), all)
-    assert.deepEqual(paths(html).filter((p) => p.endsWith('/-')), [
+    assert.deepEqual(paths(html).filter((p) => p.includes('/-')), [
       'creature_type/traits/-', 'interaction_abilities/-',
       'defense/hitpoints/0/immunities/-', 'defense/hitpoints/0/resistances/-', 'defense/hitpoints/0/weaknesses/-', 'defense/automatic_abilities/-',
-      'offense/speed/movement/-', 'offense/offensive_actions/-',
+      'offense/speed/movement/-', 'offense/offensive_actions/-/attack', 'offense/offensive_actions/-',
     ])
     assert.match(html, /Monster__add-bar">(<button[^>]*>\+ (Resistances|Weaknesses|Ability)<\/button>){3}</)
+  })
+
+  it('offers a Strike before an ability, only where the app takes one', () => {
+    assert.match(draw(data(), all), /\+ Strike<\/button><button[^>]*>\+ Ability</)
+    assert.doesNotMatch(draw(data(), { ...all, editLabel: (p) => (p.endsWith('/attack') ? null : p) }), /\+ Strike</)
   })
 
   it('makes traits, abilities and Strikes buttons by name', () => {
