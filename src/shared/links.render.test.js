@@ -90,7 +90,8 @@ describe('a link keeps its trailing punctuation', () => {
   it('in Recall Knowledge, to the closing parenthesis', () => {
     const k = [{ name: 'Undead', dc: 18, skills: [{ name: 'Religion', link: link('Skills', 'Religion') }, { name: 'Occultism', link: link('Skills', 'Occultism') }] }]
     const html = renderToStaticMarkup(withOpen(React.createElement(Knowledges, { knowledges: k })))
-    assert.match(html, />Religion<\/button>,<\/span> <span class="Monster__nobreak"><button[^>]*>Occultism<\/button>\)<\/span> DC 18/)
+    assert.match(html, />Religion<\/button>,<\/span><\/span> <span class="Monster__nobreak"><button[^>]*>Occultism<\/button>\)<\/span> DC 18/)
+    assert.match(html, /Undead <span class="Monster__nobreak">\(<span class="Monster__nobreak"><button[^>]*>Religion</) // pm9e
     assert.match(strip(renderToStaticMarkup(React.createElement(Knowledges, { knowledges: k }))), /Undead \(Religion, Occultism\) DC 18/)
   })
 
