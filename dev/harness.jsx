@@ -846,7 +846,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   if (!selected) {
     return (
       <div className="detail-panel">
-        <div style={styles.placeholder}>Search and select a creature</div>
+        {/* x65x: the first screen says what the site is for. */}
+        <div style={styles.placeholder}>Look up any creature, item or rule from Pathfinder Second Edition. No account needed.</div>
       </div>
     )
   }
