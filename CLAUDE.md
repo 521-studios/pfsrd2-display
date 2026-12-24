@@ -107,7 +107,8 @@ a string for it, the value becomes a `<button class="Monster__edit">` with that
 string as its accessible name ("Stealth +7, change"), and a click calls `onEdit`.
 Return null for a path that can't be edited. Pass `editing={path}` while its dialog is
 open: that button has `aria-expanded="true"`, so the dialog can find it. Don't keep the
-element, since a value that becomes changed gets a new one.
+element, since a value that becomes changed gets a new one. If the old one had focus, the
+new one takes it.
 
 - The path is the wrapper's, not always the number's: a Strike's attack bonuses are one
   value (`…/attack/bonus/bonuses`), and a resistance is the whole item
