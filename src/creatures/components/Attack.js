@@ -5,11 +5,11 @@ import Changed, { Editable } from '../../shared/Changed'
 import Markdown from '../../shared/Markdown'
 import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
-import { decoratedNumber } from '../../shared/utils'
+import { decoratedNumber, inlineTraits } from '../../shared/utils'
 
 const getTraits = (attack) => {
   if (attack.traits && attack.traits.length > 0) {
-    return ` (${attack.traits.map(t => t.value ? `${t.name} ${t.value}` : t.name).join(', ')}),`
+    return ` (${inlineTraits(attack.traits)}),`
   }
   return ""
 }

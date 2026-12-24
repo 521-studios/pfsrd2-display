@@ -5,6 +5,7 @@ import Changed, { Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
+import { inlineTraits } from '../../shared/utils'
 import Markdown, { MARKS } from '../../shared/Markdown'
 
 const Ability = (props) => {
@@ -71,9 +72,7 @@ const Ability = (props) => {
     return (
       <span>
         {' '}
-        ({ability.traits.map((trait, i) => trait.value ?
-          `${trait.name} ${trait.value}` : trait.name).join(', ')
-        })
+        ({inlineTraits(ability.traits)})
       </span>
     )
   }

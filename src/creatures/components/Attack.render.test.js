@@ -34,6 +34,12 @@ describe('Attack (render)', () => {
     damage: [{ formula: '1d6', damage_type: 'piercing', notes: 'plus poison' }],
   })
 
+  it('prints its traits in lower case, as the books do, keeping a value\'s case (ak57)', () => {
+    const attack = { ...makeAttack(), traits: [{ name: 'Agile' }, { name: 'Deadly', value: 'd10' }, { name: 'Versatile', value: 'P' }] }
+    const html = renderToStaticMarkup(<Attack attack={attack} i={0} />)
+    assert.match(html, /\(agile, deadly d10, versatile P\)/)
+  })
+
   it('does not mutate the attack prop (no d.label written) while rendering', () => {
     const attack = makeAttack()
     const before = JSON.parse(JSON.stringify(attack))
