@@ -499,24 +499,21 @@ function ItemDetail({ item }) {
   )
 }
 
-// --- Version Picker ---
-function VersionPicker({ versions, current, onChange }) {
+// --- Data format picker ---
+// ak57: the schema version is a data format, not a rules edition (the stat block's
+// own Remastered/Legacy switch is that). It sits quietly under the block, and only
+// when the entry has more than one format.
+function FormatPicker({ versions, current, onChange }) {
   if (!versions || versions.length <= 1) return null
   return (
-    <div style={styles.versionPicker}>
-      {versions.map((v) => (
-        <button
-          key={v.schema_version}
-          onClick={() => onChange(v.schema_version)}
-          style={{
-            ...styles.versionBtn,
-            ...(v.schema_version === current ? styles.versionBtnActive : {}),
-          }}
-        >
-          v{v.schema_version}
-        </button>
-      ))}
-    </div>
+    <label style={styles.formatLine}>
+      Data format{' '}
+      <select className="format-select" style={styles.formatSelect} value={current || ''} onChange={(e) => onChange(e.target.value)}>
+        {versions.map((v) => (
+          <option key={v.schema_version} value={v.schema_version}>{v.schema_version}</option>
+        ))}
+      </select>
+    </label>
   )
 }
 
@@ -598,11 +595,12 @@ function decodeStack(param) {
   }
 }
 
-function writeDeepLink(selected, schemaVersion, templateStack) {
+// v is written only for a format other than the entry's default, so a default link stays clean.
+function writeDeepLink(selected, schemaVersion, defaultVersion, templateStack) {
   const params = new URLSearchParams()
   if (selected) {
     params.set('creature', selected.game_id)
-    if (schemaVersion) params.set('v', schemaVersion)
+    if (schemaVersion && schemaVersion !== defaultVersion) params.set('v', schemaVersion)
     if (templateStack.length > 0) params.set('stack', encodeStack(templateStack))
   }
   const qs = params.toString()
@@ -613,6 +611,10 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [originalCreature, setOriginalCreature] = useState(null)
   const [versions, setVersions] = useState([])
   const [schemaVersion, setSchemaVersion] = useState(null)
+  const [defaultVersion, setDefaultVersion] = useState(null)
+  // A deep link's ?v= (read once, at mount, before the URL is rewritten) picks the
+  // first entry's format; it was written but never read back before ak57.
+  const linkedVersion = useRef(new URLSearchParams(window.location.search).get('v'))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [rolls, setRolls] = useState([])
@@ -629,6 +631,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     if (!selected) return
     setVersions([])
     setSchemaVersion(null)
+    setDefaultVersion(null)
     selSeq.current++
     setTemplateStack([])
     ;(async () => {
@@ -637,7 +640,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         const data = await res.json()
         if (data.versions) {
           setVersions(data.versions)
-          const prev = schemaVersion
+          setDefaultVersion(data.entry.current_schema_version)
+          const prev = linkedVersion.current || schemaVersion
+          linkedVersion.current = null
           const match = prev && data.versions.find((v) => v.schema_version === prev)
           setSchemaVersion(match ? prev : data.entry.current_schema_version)
         }
@@ -829,8 +834,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // params — never clobber an unconsumed ?creature= URL.
   useEffect(() => {
     if (!selected && new URLSearchParams(window.location.search).get('creature')) return
-    writeDeepLink(selected, schemaVersion, templateStack)
-  }, [selected, schemaVersion, templateStack])
+    writeDeepLink(selected, schemaVersion, defaultVersion, templateStack)
+  }, [selected, schemaVersion, defaultVersion, templateStack])
 
   // Compute the displayed creature and merged patches
   const displayedCreature = templateStack.length > 0
@@ -853,13 +858,13 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
 
   return (
     <div className="detail-panel">
-      <VersionPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
       {loading && <div style={styles.status}>Loading...</div>}
       {error && <div style={{ ...styles.status, color: '#f55' }}>Error: {error}</div>}
       {displayedCreature && (
         <>
           <div style={styles.topBar}>
-            <ShareLink href={typeof window !== 'undefined' ? window.location.href : ''} />
+            {/* Keyed on what the link encodes, so a shown fallback link never goes stale. */}
+            <ShareLink key={`${selected.game_id}:${schemaVersion}:${templateStack.length}`} />
             <ReportProblem
               creature={displayedCreature}
               creatureGameId={selected && selected.game_id}
@@ -900,6 +905,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
               />
             </ErrorBoundary>
           </div>
+          <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
         </>
       )}
       {rolls.length > 0 && (
@@ -1450,7 +1456,7 @@ function ReportProblem({ creature, creatureGameId, schemaVersion, templateStack 
 
   return (
     <div style={styles.reportBox}>
-      <button style={{ ...styles.reportButton, marginTop: 0 }} onClick={() => { setOpen(!open); setState(null) }}>
+      <button className="report-toggle" style={{ ...styles.reportButton, marginTop: 0 }} onClick={() => { setOpen(!open); setState(null) }}>
         {open ? 'Cancel report' : 'Report a problem'}
       </button>
       {open && (
@@ -1493,33 +1499,42 @@ function ReportProblem({ creature, creatureGameId, schemaVersion, templateStack 
   )
 }
 
-// --- Share link (GitHub-style: readonly URL input + adjacent copy button) ---
-function ShareLink({ href }) {
-  const [copied, setCopied] = useState(false)
+// --- Share link ---
+// ak57: one "Copy link" button. It copies the URL as it is at click time (the
+// deep-link effect rewrites it after render). The result is announced; if the
+// clipboard refuses (http, no permission), the link is shown selected to copy by hand.
+const COPY_KEYS = /Mac|iPhone|iPad/.test(typeof navigator !== 'undefined' ? navigator.platform : '') ? '⌘C' : 'Ctrl+C'
+function ShareLink() {
+  const [state, setState] = useState(null) // null | 'copied' | 'manual'
+  const [href, setHref] = useState('')
+  const copy = async () => {
+    const url = window.location.href
+    setHref(url)
+    try {
+      await navigator.clipboard.writeText(url)
+      setState('copied')
+      setTimeout(() => setState((s) => (s === 'copied' ? null : s)), 1500)
+    } catch (e) {
+      console.error('clipboard write failed:', e)
+      setState('manual')
+    }
+  }
   return (
     <span style={styles.shareGroup}>
-      <input
-        style={styles.shareInput}
-        readOnly
-        value={href}
-        onFocus={(e) => e.target.select()}
-        aria-label="Shareable link"
-      />
-      <button
-        style={styles.shareCopy}
-        title="Copy link"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(href)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1500)
-          } catch (e) {
-            console.error('clipboard write failed:', e)
-          }
-        }}
-      >
-        {copied ? '✓' : '⧉'}
-      </button>
+      <button type="button" className="share-copy" style={styles.shareCopy} onClick={copy}>Copy link</button>
+      <span aria-live="polite" style={styles.shareStatus}>
+        {state === 'copied' ? 'Copied' : state === 'manual' ? `Press ${COPY_KEYS}` : ''}
+      </span>
+      {state === 'manual' && (
+        <input
+          style={styles.shareInput}
+          readOnly
+          autoFocus
+          value={href}
+          onFocus={(e) => e.target.select()}
+          aria-label="Link to copy"
+        />
+      )}
     </span>
   )
 }
@@ -1695,24 +1710,14 @@ const styles = {
     padding: 16,
     marginBottom: 16,
   },
-  versionPicker: {
-    marginBottom: 12,
-    display: 'flex',
-    gap: 6,
-  },
-  versionBtn: {
-    padding: '4px 12px',
+  formatLine: { display: 'block', margin: '-8px 0 16px', textAlign: 'right', color: '#999', fontSize: 12 },
+  formatSelect: {
+    padding: '2px 6px',
     border: '1px solid #555',
     borderRadius: 4,
-    background: 'transparent',
-    color: '#aaa',
-    cursor: 'pointer',
+    background: '#1a1a1a',
+    color: '#bbb',
     fontSize: 12,
-  },
-  versionBtnActive: {
-    background: '#177ddc',
-    color: '#fff',
-    borderColor: '#177ddc',
   },
   templateSelect: {
     padding: '4px 8px',
@@ -1731,26 +1736,28 @@ const styles = {
     gap: 12,
     margin: '8px 12px 0',
   },
-  shareGroup: { display: 'inline-flex', alignItems: 'stretch' },
+  shareGroup: { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, minWidth: 0 },
   shareInput: {
-    width: 320,
+    width: '20rem',
+    maxWidth: '100%',
+    minWidth: 0,
     padding: '4px 8px',
     background: '#1a1a1f',
     color: '#bbb',
     border: '1px solid #555',
-    borderRight: 'none',
-    borderRadius: '4px 0 0 4px',
+    borderRadius: 4,
     fontSize: 12,
     fontFamily: 'monospace',
   },
   shareCopy: {
-    padding: '0 10px',
+    padding: '3px 12px',
     background: '#333',
     color: '#ddd',
     border: '1px solid #555',
-    borderRadius: '0 4px 4px 0',
+    borderRadius: 4,
     cursor: 'pointer',
   },
+  shareStatus: { color: '#aaa', fontSize: 12 },
   reportButton: {
     padding: '3px 12px',
     background: '#5a2a2a',
