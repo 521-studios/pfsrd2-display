@@ -104,7 +104,7 @@ describe('CreatureStatBlock (render)', () => {
       alternate_link: { 'game-obj': 'Monsters', aonid: 42, alternate_type: 'remastered' },
     })
     assert.doesNotMatch(render(data), /Monster__alternateLink/)
-    assert.match(render(data, { onLoadMonster: () => {} }), /Monster__alternateLink"> → Remastered/)
+    assert.match(render(data, { onLoadMonster: () => {} }), / <button type="button" class="Monster__alternateLink">→ Remastered<\/button>/)
   })
 
   it('makes rolls clickable only when onRoll is wired', () => {

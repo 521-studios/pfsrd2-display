@@ -37,9 +37,9 @@ const CreatureStatBlockV1_3 = ({ data }) => {
             <span className='Monster__edition'>
               {' ('}{capitalize(data.edition)}{')'}
               {data.alternate_link && data.alternate_link.aonid != null && onLoadMonster ? (
-                <span className='Monster__alternateLink'
+                <>{' '}<button type='button' className='Monster__alternateLink'
                   onClick={() => onLoadMonster(`${data.alternate_link['game-obj']}:${data.alternate_link.aonid}`)}
-                > → {capitalize(data.alternate_link.alternate_type)}</span>
+                >→ {capitalize(data.alternate_link.alternate_type)}</button></>
               ) : null}
             </span>
           ) : null}
