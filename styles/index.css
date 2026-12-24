@@ -1251,7 +1251,8 @@
   font: inherit;
   font-size: 0.875em;
   font-style: italic;
-  color: var(--pf-muted);
+  color: inherit; /* dimmed, so it's muted on a light or a dark page */
+  opacity: 0.75;
   cursor: pointer;
 }
 .Monster__edit-note:hover { text-decoration: underline; }
