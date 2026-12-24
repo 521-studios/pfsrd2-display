@@ -26,13 +26,12 @@ const SpellList = (props) => {
         return (
           <Changed path={basePath ? `${basePath}/spells/${i}` : null} key={i}>
             <span>
-              <Spell spell={s} />
-              {i < spell_list.spells.length - 1 ? ", " : ""}
+              <Spell spell={s} after={i < spell_list.spells.length - 1 ? ',' : ';'} />
+              {' '}
             </span>
           </Changed>
         )
       })}
-      ;{' '}
     </span>
   )
 }

@@ -10,7 +10,7 @@ const getCount = (spell) => {
 }
 
 const Spell = (props) => {
-  const { spell } = props
+  const { spell, after } = props
 
   if (!spell) { return null }
 
@@ -18,8 +18,8 @@ const Spell = (props) => {
 
   return (
     <span>
-      <EntryLink link={(spell.links || []).find((l) => l['game-obj'] === 'Spells')}>{spell.name}</EntryLink>
-      {count ? <React.Fragment>{' '}{count}</React.Fragment> : null}
+      <EntryLink link={(spell.links || []).find((l) => l['game-obj'] === 'Spells')} after={count ? null : after}>{spell.name}</EntryLink>
+      {count ? <React.Fragment>{' '}{count}{after}</React.Fragment> : null}
     </span>
   )
 }

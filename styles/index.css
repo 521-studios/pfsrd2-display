@@ -1181,6 +1181,9 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+/* 0m3x: a link and the punctuation after it stay on one line. */
+.Monster__nobreak { white-space: nowrap; }
+.Monster__nobreak > .Monster__link { white-space: normal; } /* a long name still wraps inside itself */
 .Monster__link:hover {
   text-decoration-style: solid;
 }

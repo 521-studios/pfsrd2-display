@@ -60,6 +60,6 @@ describe('edit buttons', () => {
   it('leave the comma between resistances outside', () => {
     const [fire] = edits({ editLabel: (p) => (p.endsWith('/resistances/0') ? 'fire' : null) })
     assert.strictEqual(fire.textContent, 'fire 5')
-    assert.strictEqual(fire.nextSibling.textContent, ', ')
+    assert.strictEqual(fire.nextSibling.textContent, ',') // 0m3x: the space after it sits outside the item's span
   })
 })
