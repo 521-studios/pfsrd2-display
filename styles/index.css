@@ -96,6 +96,8 @@
 
 .Monster__abilityScore {
   padding: 0 4px 0 2px;
+  /* 81gr: "Cha" and "+3" stay together; the line breaks between pairs instead. */
+  display: inline-block;
 }
 
 .Monster__roll {
