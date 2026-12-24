@@ -111,7 +111,12 @@ describe('CreatureStatBlock (render)', () => {
     const data = creature({ schema_version: 1.4 })
     assert.doesNotMatch(render(data), /Monster__roll/)
     // 06zi: a real button, so the keyboard reaches it.
-    assert.match(render(data, { onRoll: () => {} }), /<button type="button" class="Monster__roll">\+7</)
+    const html = render(data, { onRoll: () => {} })
+    assert.match(html, /<button type="button" class="Monster__roll" aria-label="Perception \+7">\+7</)
+    // r1tl: each roll says what it is, and keeps its visible text in the name
+    for (const name of ['Acrobatics +7', 'Strength +2', 'Fortitude +6', 'Reflex +9', 'Will +5', 'jaws attack +9', 'jaws second attack +4', 'jaws Damage', 'jaws piercing damage 1d6+2']) {
+      assert.ok(html.includes(`aria-label="${name}"`), name)
+    }
   })
 
   it('renders an applied template block per appliedTemplates entry', () => {
