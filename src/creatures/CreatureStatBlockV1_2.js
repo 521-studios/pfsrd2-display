@@ -54,7 +54,7 @@ const CreatureStatBlockV1_2 = ({ data }) => {
           })}
         </div>
       ) : null}
-      <AddBar abilities="/stat_block/interaction_abilities" />
+      <AddBar abilities="/stat_block/interaction_abilities" lists={[['/stat_block/gear', 'Item', stat_block.gear]]} />
       <hr />
       <Defense defense={stat_block.defense} />
       <hr />

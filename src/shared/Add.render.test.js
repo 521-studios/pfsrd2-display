@@ -25,7 +25,7 @@ describe('adding to lists, and names as buttons', () => {
   it('has a plus on each list, and a bar for the lists that are empty', () => {
     const html = draw(data({ immunities: [{ name: 'fire' }], weaknesses: [] }), all)
     assert.deepEqual(paths(html).filter((p) => p.includes('/-')), [
-      'creature_type/traits/-', 'interaction_abilities/-',
+      'creature_type/traits/-', 'gear/-', 'interaction_abilities/-',
       'defense/hitpoints/0/immunities/-', 'defense/hitpoints/0/resistances/-', 'defense/hitpoints/0/weaknesses/-', 'defense/automatic_abilities/-',
       'offense/speed/movement/-', 'offense/offensive_actions/-/attack', 'offense/offensive_actions/-',
     ])
@@ -35,6 +35,16 @@ describe('adding to lists, and names as buttons', () => {
   it('offers a Strike before an ability, only where the app takes one', () => {
     assert.match(draw(data(), all), /\+ Strike<\/button><button[^>]*>\+ Ability</)
     assert.doesNotMatch(draw(data(), { ...all, editLabel: (p) => (p.endsWith('/attack') ? null : p) }), /\+ Strike</)
+  })
+
+  it('puts a plus after the items, or in the bar if there are none, and makes each a button without its comma', () => {
+    const d = data()
+    assert.match(draw(d, all), /Monster__add-bar"><button[^>]*>\+ Item<\/button><button[^>]*>\+ Ability</)
+    assert.doesNotMatch(draw(d, all), /Monster__gear/)
+    d.stat_block.gear = [{ name: 'chain mail' }, { name: 'rope' }]
+    const html = draw(d, { ...all, editLabel: (p) => (p === '/stat_block/gear/1' ? null : p) })
+    assert.match(html, /chain mail<\/span><\/button>, <span class="Monster__item">rope<\/span> ?<button[^>]*data-edit="\/stat_block\/gear\/-"/)
+    assert.doesNotMatch(html, /\+ Item</)
   })
 
   it('makes traits, abilities and Strikes buttons by name', () => {
