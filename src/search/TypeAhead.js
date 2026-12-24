@@ -161,7 +161,10 @@ export default function TypeAhead({
 
   return (
     <div className={block}>
-      {filterBar}
+      {/* l3lt: the box comes first in the DOM, so Tab reaches it before the filters
+          (it was filters-first, which consumers reordered only visually: WCAG 2.4.3).
+          Then filters, then results (whose "↔ legacy" buttons are tab stops): a
+          consumer that shows them in another order should keep DOM order instead. */}
       <input
         type="text"
         id={inputId}
@@ -179,6 +182,7 @@ export default function TypeAhead({
         data-testid={inputTestId}
         autoFocus={autoFocus}
       />
+      {filterBar}
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
         {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
@@ -288,7 +292,7 @@ TypeAhead.propTypes = {
   minChars: PropTypes.number,
   debounceMs: PropTypes.number,
   filters: PropTypes.object, // opaque; forwarded to search + re-runs on change
-  filterBar: PropTypes.node, // filter UI rendered above the input
+  filterBar: PropTypes.node, // filter UI rendered after the input (l3lt), above the results
   ariaLabel: PropTypes.string, // accessible name for the input
   inputId: PropTypes.string, // id for the input, so a consumer <label htmlFor> can name it
   clearOnSelect: PropTypes.bool, // empty query + results after a pick
