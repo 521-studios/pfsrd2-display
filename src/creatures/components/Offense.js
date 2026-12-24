@@ -55,7 +55,7 @@ const Offense = (props) => {
         return render ? render(oa, i) : null
       })}
       <AddBar abilities="/stat_block/offense/offensive_actions"
-        lists={[['/stat_block/offense/speed/movement', 'Speed', offense.speed?.movement], ['/stat_block/offense/offensive_actions', 'Strike', null, 'attack']]} />
+        lists={[['/stat_block/offense/speed/movement', 'Speed', offense.speed?.movement], ['/stat_block/offense/offensive_actions', 'Strike', null, 'attack'], ['/stat_block/offense/offensive_actions', 'Spells', null, 'spells']]} />
     </div>
   )
 }

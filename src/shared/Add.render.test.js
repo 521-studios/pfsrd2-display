@@ -27,13 +27,13 @@ describe('adding to lists, and names as buttons', () => {
     assert.deepEqual(paths(html).filter((p) => p.includes('/-')), [
       'creature_type/traits/-', 'senses/special_senses/-', 'statistics/languages/languages/-', 'gear/-', 'interaction_abilities/-',
       'defense/hitpoints/0/immunities/-', 'defense/hitpoints/0/resistances/-', 'defense/hitpoints/0/weaknesses/-', 'defense/automatic_abilities/-',
-      'offense/speed/movement/-', 'offense/offensive_actions/-/attack', 'offense/offensive_actions/-',
+      'offense/speed/movement/-', 'offense/offensive_actions/-/attack', 'offense/offensive_actions/-/spells', 'offense/offensive_actions/-',
     ])
     assert.match(html, /Monster__add-bar">(<button[^>]*>\+ (Resistances|Weaknesses|Ability)<\/button>){3}</)
   })
 
   it('offers a Strike before an ability, only where the app takes one', () => {
-    assert.match(draw(data(), all), /\+ Strike<\/button><button[^>]*>\+ Ability</)
+    assert.match(draw(data(), all), /\+ Strike<\/button><button[^>]*>\+ Spells<\/button><button[^>]*>\+ Ability</)
     assert.doesNotMatch(draw(data(), { ...all, editLabel: (p) => (p.endsWith('/attack') ? null : p) }), /\+ Strike</)
   })
 
@@ -65,6 +65,27 @@ describe('adding to lists, and names as buttons', () => {
     assert.match(text(draw(d)), /Languages telepathy/)
     d.stat_block.statistics.languages = { languages: [] }
     assert.doesNotMatch(draw(d), /Monster__languages/)
+  })
+
+  it('makes each spell a button without its comma or link, with one plus for the entry', () => {
+    const d = data()
+    const spell = (name, more) => ({ name, links: [{ 'game-obj': 'Spells', aonid: 1, name }], ...more })
+    const spells = { name: 'Arcane Innate Spells', saving_throw: { dc: 17 }, spell_list: [
+      { level: 2, level_text: '2nd', spells: [spell('blur'), spell('web', { count_text: 'at will' })] },
+      { level: 1, level_text: '(1st)', cantrips: true, spells: [spell('light')] },
+    ] }
+    d.stat_block.offense.offensive_actions.push({ offensive_action_type: 'spells', spells })
+    const at = 'offense/offensive_actions/1/spells/spell_list'
+    const open = { onOpenLink: () => {} }
+    const html = draw(d, { ...all, ...open })
+    assert.deepEqual(paths(html).filter((p) => p.startsWith(at)), [`${at}/0/spells/0`, `${at}/0/spells/1`, `${at}/1/spells/0`, `${at}/-`])
+    assert.match(html, /<span class="Monster__nobreak"><button[^>]*><span>web \(at will\)<\/span><\/button>;<\/span>/)
+    assert.doesNotMatch(html, /Monster__link/)
+    const text = (h) => h.replace(/<[^>]+>/g, '')
+    assert.match(text(html), /DC 17; 2nd blur, web \(at will\); Cantrips \(1st\) light; \+/)
+    assert.equal(draw(d, { ...open, editLabel: () => null, onEdit: () => {} }), draw(d, open))
+    spells.spell_list = []
+    assert.ok(paths(draw(d, all)).includes(`${at}/-`))
   })
 
   it('makes traits, abilities and Strikes buttons by name', () => {

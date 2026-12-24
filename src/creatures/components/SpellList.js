@@ -1,6 +1,7 @@
 import React from 'react'
 import Spell from './Spell'
 import Changed from '../../shared/Changed'
+import { useDisplay } from '../../context/DisplayContext'
 
 const getListTitle = (spell_list) => {
   if (spell_list.constant) {
@@ -14,6 +15,7 @@ const getListTitle = (spell_list) => {
 
 const SpellList = (props) => {
   const { spell_list, basePath } = props
+  const { editLabel, onEdit } = useDisplay()
 
   if (!spell_list) { return null }
 
@@ -23,10 +25,20 @@ const SpellList = (props) => {
     <span>
       {list_title}{' '}
       {spell_list.spells.map((s, i) => {
+        const path = basePath ? `${basePath}/spells/${i}` : null
+        const after = i < spell_list.spells.length - 1 ? ',' : ';'
+        // As a button, the spell leaves its comma out, but stays on one line with it (see EntryLink).
+        if (path && onEdit && editLabel?.(path)) {
+          return (
+            <React.Fragment key={i}>
+              <span className="Monster__nobreak"><Changed path={path} quiet><Spell spell={s} /></Changed>{after}</span>{' '}
+            </React.Fragment>
+          )
+        }
         return (
-          <Changed path={basePath ? `${basePath}/spells/${i}` : null} key={i}>
+          <Changed path={path} key={i}>
             <span>
-              <Spell spell={s} after={i < spell_list.spells.length - 1 ? ',' : ';'} />
+              <Spell spell={s} after={after} />
               {' '}
             </span>
           </Changed>

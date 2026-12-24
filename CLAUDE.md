@@ -119,7 +119,8 @@ new one takes it.
   or the action's for a Strike, spells or an affliction (`…/offensive_actions/0`). It
   replaces the toggle that opens a universal ability's rules, so show those in the dialog.
   The alignment badge, which merges one or two traits, has `…/creature_type/alignment`.
-- `/stat_block/offense/offensive_actions/-/attack` puts "+ Strike" in the offense bar.
+- `/stat_block/offense/offensive_actions/-/attack` puts "+ Strike" in the offense bar,
+  and `…/-/spells` puts "+ Spells" there.
 - A path that ends in `/-` is a list's end: `editLabel` returning "Add a trait" for
   `/stat_block/creature_type/traits/-` puts a plus there. Traits, senses, languages, items, Speeds,
   immunities, resistances and weaknesses have one; a list that is empty is offered in a bar at the end
@@ -128,6 +129,9 @@ new one takes it.
   (`/stat_block/statistics/languages/languages/0`) and telepathy and the like
   (`…/languages/communication_abilities/0`) are buttons one at a time: return null for those
   your app can't change. An editable sense's name, like an ability's, replaces its rules toggle.
+- Spells are buttons one at a time (`…/offensive_actions/1/spells/spell_list/0/spells/2`), in place of
+  the link that `onOpenLink` opens, so link to the rules in the dialog. Each entry ends in one plus, for all
+  its ranks: `…/offensive_actions/1/spells/spell_list/-`.
 - Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
 
 An ability's save DC (`.../saving_throw/<n>`) and damage (`.../damage/<n>`) are usually

@@ -2,6 +2,7 @@ import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
 import Changed, { Editable } from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import { mergeRepeats, noteWithCount } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
@@ -77,6 +78,7 @@ const Spells = (props) => {
       {(spells.spell_list || []).map((sl, j) => {
         return (<SpellList spell_list={sl} basePath={basePath ? `${basePath}/spell_list/${j}` : null} key={j} />)
       })}
+      {basePath ? <AddToList list={`${basePath}/spell_list`} before={null} /> : null}
     </div>
   )
 }
