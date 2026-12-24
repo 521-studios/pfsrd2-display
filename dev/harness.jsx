@@ -863,7 +863,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       {displayedCreature && (
         <>
           <div style={styles.topBar}>
-            <ShareLink />
+            {/* Keyed on what the link encodes, so a shown fallback link never goes stale. */}
+            <ShareLink key={`${selected.game_id}:${schemaVersion}:${templateStack.length}`} />
             <ReportProblem
               creature={displayedCreature}
               creatureGameId={selected && selected.game_id}
