@@ -854,7 +854,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   if (!selected) {
     return (
       <div className="detail-panel">
-        <div style={styles.placeholder}>Search and select a creature</div>
+        {/* x65x: the first screen says what the site is for. */}
+        <div style={styles.placeholder}>Look up any creature, item or rule from Pathfinder Second Edition. No account needed.</div>
       </div>
     )
   }
@@ -1698,7 +1699,7 @@ const styles = {
     fontWeight: 'bold',
   },
   placeholder: {
-    color: '#666',
+    color: '#999', // x65x: the site's muted text, 5.4:1 on the panel (#666 was 2.67:1)
     textAlign: 'center',
     marginTop: 100,
     fontSize: 16,
