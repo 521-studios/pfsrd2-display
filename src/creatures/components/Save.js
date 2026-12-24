@@ -15,7 +15,7 @@ const Save = (props) => {
     <span className='Monster__save'>
       <strong className="Monster__heading">{save.name}</strong>{' '}
       <Changed path={changePath}>
-        <RollableText type="d20" label={`${monsterName} ${save.name}`} formula={`1d20${decoratedNumber(save.value)}`}>
+        <RollableText type="d20" label={`${monsterName} ${save.name}`} name={save.name} formula={`1d20${decoratedNumber(save.value)}`}>
           {decoratedNumber(save.value)}
         </RollableText>
       </Changed>

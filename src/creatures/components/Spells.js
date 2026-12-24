@@ -57,7 +57,7 @@ const Spells = (props) => {
         {items.length > 0 && spell_attack ? <span>{', '}</span> : null}
         {spell_attack ? <span>attack{' '}
           <Changed path={basePath ? `${basePath}/spell_attack` : null}>
-            <RollableText type="d20" label={`${monsterName} ${label}`} formula={`1d20${decoratedNumber(spell_attack)}`}>
+            <RollableText type="d20" label={`${monsterName} ${label}`} name={`${spells.name} attack`} formula={`1d20${decoratedNumber(spell_attack)}`}>
               {decoratedNumber(spell_attack)}
             </RollableText>
           </Changed>

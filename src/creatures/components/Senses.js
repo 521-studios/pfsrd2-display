@@ -30,7 +30,7 @@ const Senses = (props) => {
       <div>
         <strong className="Monster__heading">Perception</strong>{' '}
         <Changed path="/stat_block/senses/perception/value">
-          <RollableText type="d20" label={`${monsterName} Initiative`} formula={`1d20${decoratedNumber(perception.value)}`}>
+          <RollableText type="d20" label={`${monsterName} Initiative`} name="Perception" formula={`1d20${decoratedNumber(perception.value)}`}>
             {decoratedNumber(perception.value)}
           </RollableText>
         </Changed>

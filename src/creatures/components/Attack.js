@@ -73,7 +73,7 @@ const Attack = (props) => {
       const label = `${monsterName} ${attack.weapon} Damage`
       return (
         <React.Fragment>
-          <strong className="Monster__ability-label"> <RollableText type="complex" label={label} structuredFormula={sf}>Damage</RollableText></strong>&nbsp;
+          <strong className="Monster__ability-label"> <RollableText type="complex" label={label} name={attack.weapon} structuredFormula={sf}>Damage</RollableText></strong>&nbsp;
           {mergeRepeats(attack.damage).map(({ item, index: j, count }, k) => {
             const formula = sumSigned(item.formula, count)
             // Design (#91): a summed bonus carries its count with the template name, "+4 (Elite ×2)".
@@ -87,7 +87,7 @@ const Attack = (props) => {
               <Changed path={dmgBasePath}>
                 {/* pb8j: a bare adjustment ("+2 Elite") is short; it wraps as one piece, so its highlight never splits. */}
                 <span className={/^[+−–-]\d+$/.test(d.formula || '') && !d.damage_type ? 'Monster__adjustment' : undefined}>
-                  {d.formula ? <RollableText type="formula" label={damageLabel(attack, d)} formula={d.formula}>{d.formula}</RollableText> : null}
+                  {d.formula ? <RollableText type="formula" label={damageLabel(attack, d)} name={`${attack.weapon} damage`} formula={d.formula}>{d.formula}</RollableText> : null}
                   {d.effect ? <React.Fragment>{' '}{d.effect}</React.Fragment> : null}
                   {d.persistent ? <React.Fragment>{' '}persistent</React.Fragment> : null}
                   {d.splash ? <React.Fragment>{' '}splash</React.Fragment> : null}
@@ -111,13 +111,13 @@ const Attack = (props) => {
     if (attack.bonus) {
       return (
         <Changed path={bonusBasePath}>
-          <RollableText type="d20" label={`${attack.name} ${attack.weapon} (1st attack)`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[0])}`}>
+          <RollableText type="d20" label={`${attack.name} ${attack.weapon} (1st attack)`} name={`${attack.weapon} attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[0])}`}>
             {decoratedNumber(attack.bonus.bonuses[0])}
           </RollableText>
           {' '}
-          [<RollableText type="d20" label={`${attack.name} ${attack.weapon} (2nd attack)`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[1])}`}>
+          [<RollableText type="d20" label={`${attack.name} ${attack.weapon} (2nd attack)`} name={`${attack.weapon} second attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[1])}`}>
             {decoratedNumber(attack.bonus.bonuses[1])}
-          </RollableText>/<RollableText type="d20" label={`${attack.name} ${attack.weapon} (3rd attack)`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[2])}`}>
+          </RollableText>/<RollableText type="d20" label={`${attack.name} ${attack.weapon} (3rd attack)`} name={`${attack.weapon} third attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[2])}`}>
             {decoratedNumber(attack.bonus.bonuses[2])}
           </RollableText>]
         </Changed>
