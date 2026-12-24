@@ -119,6 +119,7 @@ new one takes it.
   or the action's for a Strike, spells or an affliction (`…/offensive_actions/0`). It
   replaces the toggle that opens a universal ability's rules, so show those in the dialog.
   The alignment badge, which merges one or two traits, has `…/creature_type/alignment`.
+- `/stat_block/offense/offensive_actions/-/attack` puts "+ Strike" in the offense bar.
 - A path that ends in `/-` is a list's end: `editLabel` returning "Add a trait" for
   `/stat_block/creature_type/traits/-` puts a plus there. Traits, Speeds, immunities,
   resistances and weaknesses have one; a list that is empty is offered in a bar at the end
