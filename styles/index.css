@@ -1279,7 +1279,7 @@
   .Monster:has(.Monster__edit),
   .Monster:has(.Monster__edit) :is(.Monster__abilities, .Monster__offense, .Monster__defense, .Monster__inlineAbility,
     .Monster__ac, .Monster__hitpoints, .Monster__saves, .Monster__knowledge, .Monster__senses, .Monster__languages,
-    .Monster__skills, .Monster__skill, .Monster__abilityScores, .Monster__speed) { line-height: 1.7; }
+    .Monster__skills, .Monster__skill, .Monster__abilityScores, .Monster__gear, .Monster__speed) { line-height: 1.7; }
   .Monster:has(.Monster__edit) .Monster__link { padding-block: 0; }
   .Monster__skills, .Monster__spells { line-height: 1.7; }
 }

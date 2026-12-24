@@ -121,9 +121,10 @@ new one takes it.
   The alignment badge, which merges one or two traits, has `…/creature_type/alignment`.
 - `/stat_block/offense/offensive_actions/-/attack` puts "+ Strike" in the offense bar.
 - A path that ends in `/-` is a list's end: `editLabel` returning "Add a trait" for
-  `/stat_block/creature_type/traits/-` puts a plus there. Traits, Speeds, immunities,
-  resistances and weaknesses have one; a list that is empty is offered in a bar at the end
+  `/stat_block/creature_type/traits/-` puts a plus there. Traits, items, Speeds,
+  immunities, resistances and weaknesses have one; a list that is empty is offered in a bar at the end
   of its section, with "+ Ability".
+- Items (`/stat_block/gear/0`) are buttons one at a time: return null for those your app can't change.
 - Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
 
 An ability's save DC (`.../saving_throw/<n>`) and damage (`.../damage/<n>`) are usually
