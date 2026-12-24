@@ -44,7 +44,7 @@ describe('edit buttons', () => {
     for (const p of ['/stat_block/creature_type/traits/0', '/stat_block/creature_type/creature_types', '/stat_block/defense/ac/value', '/stat_block/statistics/str', '/stat_block/defense/hitpoints/0/hp',
       '/stat_block/defense/hitpoints/0/resistances/1', '/stat_block/offense/offensive_actions/0/attack/bonus/bonuses']) assert.ok(paths.includes(p), p)
     assert.ok(!paths.includes('/stat_block/offense/offensive_actions/1'))
-    assert.strictEqual(els.length, paths.length)
+    assert.strictEqual(els.length, new Set(paths).size)
     for (const el of els) assert.strictEqual(el.querySelector('button, .Monster__roll, div'), null, el.outerHTML)
   })
 

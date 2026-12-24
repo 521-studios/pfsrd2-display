@@ -1,5 +1,6 @@
 import React from 'react'
 import Changed from '../shared/Changed'
+import { AddBar } from '../shared/Add'
 import SourceLines from '../shared/SourceLines'
 import { creatureLevel } from '../shared/pf2e'
 import Traits from './components/Traits'
@@ -64,6 +65,7 @@ const CreatureStatBlockV1_3 = ({ data }) => {
           })}
         </div>
       ) : null}
+      <AddBar abilities="/stat_block/interaction_abilities" />
       <hr />
       <Defense defense={stat_block.defense} />
       <hr />

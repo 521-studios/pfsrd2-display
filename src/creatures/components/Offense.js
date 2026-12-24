@@ -1,6 +1,7 @@
 import React from 'react'
 import Ability from './Ability'
 import Changed from '../../shared/Changed'
+import { AddBar } from '../../shared/Add'
 import Affliction from './Affliction'
 import Attack from './Attack'
 import MythicAbility from './MythicAbility'
@@ -53,6 +54,8 @@ const Offense = (props) => {
         const render = OFFENSIVE_ACTIONS[oa.offensive_action_type]
         return render ? render(oa, i) : null
       })}
+      <AddBar abilities="/stat_block/offense/offensive_actions"
+        lists={[['/stat_block/offense/speed/movement', 'Speed', offense.speed?.movement]]} />
     </div>
   )
 }

@@ -3,13 +3,14 @@ import { DisplayProvider, useChangeSources, useDisplay, useIsAdded, useIsChanged
 
 // The consumer's edit button (editLabel, onEdit) around a value. injectEdits in Markdown.js
 // writes the same button and highlight as HTML; keep the two alike. Rolls and links
-// inside it are off: a button can't hold another control.
-export const Editable = ({ path, children }) => {
+// inside it are off: a button can't hold another control. quiet: no underline at rest, for a
+// name rather than a number.
+export const Editable = ({ path, quiet, children }) => {
   const display = useDisplay()
   const label = display.onEdit && path ? display.editLabel?.(path) : null
   if (!label) return children
   return (
-    <button type="button" className="Monster__edit" data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={() => display.onEdit(path)}>
+    <button type="button" className={`Monster__edit${quiet ? ' Monster__edit--quiet' : ''}`} data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={() => display.onEdit(path)}>
       <DisplayProvider value={{ ...display, onRoll: null, onOpenLink: null }}>{children}</DisplayProvider>
     </button>
   )
@@ -25,12 +26,12 @@ export const Editable = ({ path, children }) => {
  * Use edit={false} when the values inside have edit buttons of their own.
  * The tooltip names the template(s) responsible — stacked templates each list.
  */
-const Changed = ({ path, block, added, edit = true, children }) => {
+const Changed = ({ path, block, added, edit = true, quiet, children }) => {
   const changedAny = useIsChanged(path)
   const addedOnly = useIsAdded(path)
   const changed = added ? addedOnly : changedAny
   const sources = useChangeSources(path)
-  const content = block || !edit ? children : <Editable path={path}>{children}</Editable>
+  const content = block || !edit ? children : <Editable path={path} quiet={quiet}>{children}</Editable>
   if (!changed) return content
   const Tag = block ? 'div' : 'span'
   const title = sources.length > 0

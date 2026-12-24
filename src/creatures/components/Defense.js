@@ -3,11 +3,13 @@ import Ability from './Ability'
 import AC from './AC'
 import Saves from './Saves'
 import Hitpoints from './Hitpoints'
+import { AddBar } from '../../shared/Add'
 
 const Defense = (props) => {
   const { defense } = props
 
   if (!defense) { return null }
+  const hp = defense.hitpoints[0]
 
   return (
     <div className='Monster__defense'>
@@ -40,6 +42,11 @@ const Defense = (props) => {
           })}
         </div>
       ) : null}
+      <AddBar abilities="/stat_block/defense/automatic_abilities" lists={hp ? [
+        ['/stat_block/defense/hitpoints/0/immunities', 'Immunities', hp.immunities],
+        ['/stat_block/defense/hitpoints/0/resistances', 'Resistances', hp.resistances],
+        ['/stat_block/defense/hitpoints/0/weaknesses', 'Weaknesses', hp.weaknesses],
+      ] : []} />
     </div>
   )
 }

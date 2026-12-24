@@ -1,5 +1,6 @@
 import React from 'react'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 
 const Traits = (props) => {
   const { traits, creatureTypes } = props
@@ -27,7 +28,7 @@ const Traits = (props) => {
         return trait.idx == null ? (
           <React.Fragment key={i}>{badge}</React.Fragment>
         ) : (
-          <Changed key={i} path={`/stat_block/creature_type/traits/${trait.idx}`}>
+          <Changed key={i} path={`/stat_block/creature_type/traits/${trait.idx}`} quiet>
             {badge}
           </Changed>
         )
@@ -39,6 +40,7 @@ const Traits = (props) => {
           </span>
         </Changed>
       ))}
+      <AddToList list="/stat_block/creature_type/traits" />
     </div>
   )
 }
@@ -69,7 +71,7 @@ const traitlist = traits => {
     // stat block here); classless badges render as general traits
     const classes = trait.classes || []
     if (classes.includes('alignment')) {
-      alignmentTraits.push(trait)
+      alignmentTraits.push({ ...trait, idx })
     } else if (classes.includes('size')) {
       sizeTraits.push({ 'name': trait.name, 'class': 'size', 'trait': trait, 'idx': idx })
     } else if (isRarity(trait)) {
@@ -86,7 +88,8 @@ const traitlist = traits => {
   let renderTraits = []
   rarityTraits.forEach(t => { renderTraits.push(t) })
   if (alignmentAbbrev) {
-    renderTraits.push({ 'name': alignmentAbbrev, 'class': 'alignment' })
+    // One trait has a place to edit; two merged into "LE" don't.
+    renderTraits.push({ 'name': alignmentAbbrev, 'class': 'alignment', 'idx': alignmentTraits.length === 1 ? alignmentTraits[0].idx : null })
   }
   sizeTraits.forEach(t => { renderTraits.push(t) })
   newTraits.forEach(t => { renderTraits.push(t) })

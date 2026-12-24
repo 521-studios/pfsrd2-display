@@ -1185,6 +1185,24 @@
 .Monster__edit:hover {
   text-decoration-style: solid;
 }
+.Monster__edit--quiet {
+  text-decoration: none;
+}
+.Monster__edit--quiet:hover {
+  text-decoration: underline;
+}
+.Monster__add {
+  opacity: 0.7;
+}
+.Monster__add:is(:hover, :focus-visible, [aria-expanded='true']) {
+  opacity: 1;
+}
+.Monster__add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+}
 .Monster__edit:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;

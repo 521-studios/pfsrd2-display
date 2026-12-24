@@ -1,7 +1,7 @@
 import React from 'react'
 import Action from './Action'
 import RollableText from '../../shared/RollableText'
-import Changed from '../../shared/Changed'
+import Changed, { Editable } from '../../shared/Changed'
 import Markdown from '../../shared/Markdown'
 import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
@@ -145,7 +145,7 @@ const Attack = (props) => {
 
   return (
     <div key={i}>
-      <strong className="Monster__ability-name">{attack.name}{' '}</strong>
+      <Editable path={`/stat_block/offense/offensive_actions/${i}`} quiet><strong className="Monster__ability-name">{attack.name}</strong></Editable>{' '}
       {action ? <Action name={action.name} /> : null}
       {requirements()}
       {attack.weapon} {bonuses}

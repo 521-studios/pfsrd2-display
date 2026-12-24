@@ -1,7 +1,7 @@
 import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
-import Changed from '../../shared/Changed'
+import Changed, { Editable } from '../../shared/Changed'
 import { mergeRepeats, noteWithCount } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
@@ -72,7 +72,7 @@ const Spells = (props) => {
 
   return (
     <div className="Monster__spells" key={i}>
-      <strong className="Monster__ability-name">{spells.name}{' '}</strong>
+      <Editable path={`/stat_block/offense/offensive_actions/${i}`} quiet><strong className="Monster__ability-name">{spells.name}</strong></Editable>{' '}
       {modifiers}{' '}
       {(spells.spell_list || []).map((sl, j) => {
         return (<SpellList spell_list={sl} basePath={basePath ? `${basePath}/spell_list/${j}` : null} key={j} />)

@@ -114,7 +114,14 @@ new one takes it.
   value (`…/attack/bonus/bonuses`), and a resistance is the whole item
   (`…/resistances/0`).
 - Rolls and links inside an edit button are off, since a button can't hold another control.
-- Whole blocks (`block`: abilities, sections) are never buttons.
+- Whole blocks (`block`: abilities, sections) are never buttons, but an ability's name is:
+  its path is the ability's (`…/interaction_abilities/0`, `…/offensive_actions/2/ability`),
+  or the action's for a Strike, spells or an affliction (`…/offensive_actions/0`). It
+  replaces the toggle that opens a universal ability's rules, so show those in the dialog.
+- A path that ends in `/-` is a list's end: `editLabel` returning "Add a trait" for
+  `/stat_block/creature_type/traits/-` puts a plus there. Traits, Speeds, immunities,
+  resistances and weaknesses have one; a list that is empty is offered in a bar at the end
+  of its section, with "+ Ability".
 - Merged repeats ("+4 (Elite ×2)") have the path of the run's last entry only.
 
 An ability's save DC (`.../saving_throw/<n>`) and damage (`.../damage/<n>`) are usually

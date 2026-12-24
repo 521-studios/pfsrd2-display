@@ -1,6 +1,7 @@
 import React from 'react'
 import Action from './Action'
 import Markdown from '../../shared/Markdown'
+import { Editable } from '../../shared/Changed'
 
 const MythicAbility = (props) => {
   const { mythicAbility, i } = props
@@ -9,7 +10,7 @@ const MythicAbility = (props) => {
 
   return (
     <div key={i}>
-      <strong className="Monster__ability-name">{mythicAbility.name}</strong>
+      <Editable path={`/stat_block/offense/offensive_actions/${i}`} quiet><strong className="Monster__ability-name">{mythicAbility.name}</strong></Editable>
       {' '}({mythicAbility.mythic_points} Mythic {mythicAbility.mythic_points === 1 ? 'Point' : 'Points'})
       {mythicAbility.mythic_activations && mythicAbility.mythic_activations.map((activation, j) => {
         const action = activation.action_type
