@@ -1,4 +1,5 @@
 import React from 'react'
+import PropTypes from 'prop-types'
 
 const Action = props => {
   const { name } = props
@@ -39,6 +40,10 @@ const Action = props => {
       className="Monster__actionIcon"
       title={name}>{text} </span>
   )
+}
+
+Action.propTypes = {
+  name: PropTypes.string, // 'One Action', 'Two to Three Actions', …
 }
 
 export default Action
