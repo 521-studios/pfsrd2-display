@@ -34,12 +34,15 @@
       color: #171717;
     }
     .brand-band h1 { margin: 0; font-size: 20px; line-height: 1.2; white-space: nowrap; letter-spacing: 0.04em; text-transform: uppercase; }
+    /* lc7c: the title doesn't wrap, so under 384px it shrinks to leave Sign in room. */
+    @media (max-width: 24rem) { .brand-band { padding: 0 12px; } .brand-band h1 { font-size: 15px; } }
     .release-tag { font-size: max(12px, 0.6em); font-weight: 400; text-transform: none; letter-spacing: normal; color: #171717; }
     /* h1hn.20.5: Sign in, or the account menu, on the band's right (TEAM.md common patterns). */
     .band-sign-in, .account-trigger {
       min-height: 40px; padding: 0 10px; border: 1px solid #171717; border-radius: 4px;
       background: none; color: #171717; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
     }
+    .band-sign-in { white-space: nowrap; flex: none; } /* lc7c: never two lines */
     .account-trigger { display: inline-flex; align-items: center; gap: 8px; border: none; padding: 0 4px; }
     .band-sign-in:focus-visible, .account-trigger:focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
     .account { position: relative; }

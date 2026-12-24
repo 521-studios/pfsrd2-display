@@ -1679,6 +1679,7 @@ function App() {
 const styles = {
   modeToggle: {
     display: 'flex',
+    flexWrap: 'wrap', // lc7c: under ~384px Filters drops to its own row rather than overflow
     gap: 4,
     marginBottom: 8,
   },
