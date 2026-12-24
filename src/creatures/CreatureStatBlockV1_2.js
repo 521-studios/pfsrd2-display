@@ -7,7 +7,7 @@ import Traits from './components/Traits'
 import Grafts from './components/Grafts'
 import Knowledges from './components/Knowledges'
 import Senses from './components/Senses'
-import Languages from './components/Languages'
+import Languages, { languageParts } from './components/Languages'
 import Skills from './components/Skills'
 import AbilityScores from './components/AbilityScores'
 import Gear from './components/Gear'
@@ -54,7 +54,7 @@ const CreatureStatBlockV1_2 = ({ data }) => {
           })}
         </div>
       ) : null}
-      <AddBar abilities="/stat_block/interaction_abilities" lists={[['/stat_block/gear', 'Item', stat_block.gear]]} />
+      <AddBar abilities="/stat_block/interaction_abilities" lists={[['/stat_block/statistics/languages/languages', 'Language', languageParts(stats.languages)], ['/stat_block/gear', 'Item', stat_block.gear]]} />
       <hr />
       <Defense defense={stat_block.defense} />
       <hr />
