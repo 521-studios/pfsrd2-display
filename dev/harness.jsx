@@ -1456,7 +1456,7 @@ function ReportProblem({ creature, creatureGameId, schemaVersion, templateStack 
 
   return (
     <div style={styles.reportBox}>
-      <button style={{ ...styles.reportButton, marginTop: 0 }} onClick={() => { setOpen(!open); setState(null) }}>
+      <button className="report-toggle" style={{ ...styles.reportButton, marginTop: 0 }} onClick={() => { setOpen(!open); setState(null) }}>
         {open ? 'Cancel report' : 'Report a problem'}
       </button>
       {open && (
