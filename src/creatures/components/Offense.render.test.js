@@ -24,6 +24,11 @@ describe('Offense (render) — dispatch by offensive_action_type', () => {
     assert.match(spells(undefined), /DC 17, attack \+9(?!;)/)
     assert.match(spells([{ level: 1, spells: [{ name: 'fear' }] }]), /DC 17, attack \+9;/)
   })
+  it('Focus Points follow the DC after a comma', () => {
+    const spells = (more) => render(wrap([{ offensive_action_type: 'spells', spells: { name: 'Ki Spells', spell_list: [], ...more } }])).replace(/<[^>]+>/g, '')
+    assert.match(spells({ saving_throw: { dc: 28 }, focus_points: 1, spell_attack: 20 }), /Ki Spells  DC 28, 1 Focus Point, attack \+20/)
+    assert.match(spells({ focus_points: 2 }), /Ki Spells  2 Focus Points /)
+  })
   it('routes spells → Spells', () => {
     const html = render(wrap([{ offensive_action_type: 'spells', spells: { name: 'Arcane Spells', spell_list: [] } }]))
     assert.match(html, /<strong class="Monster__ability-name">Arcane Spells/)

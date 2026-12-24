@@ -31,7 +31,7 @@ const SpellList = (props) => {
         if (path && onEdit && editLabel?.(path)) {
           return (
             <React.Fragment key={i}>
-              <span className="Monster__nobreak"><Changed path={path} quiet><Spell spell={s} /></Changed>{after}</span>{' '}
+              <span className="Monster__nobreak"><Changed path={path}><Spell spell={s} /></Changed>{after}</span>{' '}
             </React.Fragment>
           )
         }
