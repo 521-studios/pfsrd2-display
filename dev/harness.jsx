@@ -1681,7 +1681,7 @@ const styles = {
     fontWeight: 'bold',
   },
   placeholder: {
-    color: '#666',
+    color: '#999', // x65x: the site's muted text, 5.4:1 on the panel (#666 was 2.67:1)
     textAlign: 'center',
     marginTop: 100,
     fontSize: 16,
