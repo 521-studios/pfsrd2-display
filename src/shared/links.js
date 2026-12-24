@@ -16,14 +16,18 @@ export function linkPayload(link) {
 
 // Wraps children in a button that opens the link, only when the consumer passed
 // onOpenLink and the link is a condition, spell or skill; otherwise plain children.
-export function EntryLink({ link, children }) {
+// `after` is punctuation that follows the link (0m3x): a button is an atomic inline
+// and Chrome will break a line right after one, even before a ',' (a word joiner
+// doesn't stop it), so the two share a nowrap span.
+export function EntryLink({ link, after, children }) {
   const { onOpenLink } = useDisplay()
-  if (!onOpenLink || !isOpenable(link)) return children
-  return (
+  if (!onOpenLink || !isOpenable(link)) return <>{children}{after}</>
+  const button = (
     <button type="button" className="Monster__link" onClick={() => onOpenLink(linkPayload(link))}>
       {children}
     </button>
   )
+  return after ? <span className="Monster__nobreak">{button}{after}</span> : button
 }
 
 export const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -35,7 +39,7 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export function injectLinks(html, links) {
   links.forEach((link, i) => {
     if (!link.name) return
-    const re = new RegExp(`(^|[^\\w])(${escapeRe(escapeHtml(link.name))})(?![\\w])`, 'i')
+    const re = new RegExp(`(^|[^\\w])(${escapeRe(escapeHtml(link.name))})(?![\\w])([,.;:)\\]]*)`, 'i')
     let inButton = 0
     let done = false
     html = html.split(/(<[^>]+>)/).map((part) => {
@@ -45,13 +49,14 @@ export function injectLinks(html, links) {
         return part
       }
       if (done || inButton > 0) return part
-      return part.replace(re, (m, pre, name) => {
+      return part.replace(re, (m, pre, name, after) => {
         done = true
-        return `${pre}<button type="button" class="Monster__link" data-link="${i}">${name}</button>`
+        const button = `<button type="button" class="Monster__link" data-link="${i}">${name}</button>`
+        return `${pre}${after ? `<span class="Monster__nobreak">${button}${after}</span>` : button}`
       })
     }).join('')
   })
   return html
 }
 
-EntryLink.propTypes = { link: PropTypes.object, children: PropTypes.node }
+EntryLink.propTypes = { link: PropTypes.object, after: PropTypes.string, children: PropTypes.node }

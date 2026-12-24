@@ -14,8 +14,8 @@ const Knowledges = (props) => {
           {i > 0 ? '; ' : null}
           {k.name}
           {k.skills ? <> ({k.skills.map((s, j) => (
-            <React.Fragment key={j}>{j > 0 ? ', ' : null}<EntryLink link={s.link}>{s.name}</EntryLink></React.Fragment>
-          ))})</> : null}
+            <React.Fragment key={j}>{j > 0 ? ' ' : null}<EntryLink link={s.link} after={j < k.skills.length - 1 ? ',' : ')'}>{s.name}</EntryLink></React.Fragment>
+          ))}</> : null}
           {` DC ${k.dc}`}
         </React.Fragment>
       ))}
