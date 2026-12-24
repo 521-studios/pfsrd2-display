@@ -1,4 +1,5 @@
 import React from 'react'
+import PropTypes from 'prop-types'
 import Changed from '../shared/Changed'
 import { AddBar } from '../shared/Add'
 import { creatureLevel } from '../shared/pf2e'
@@ -74,6 +75,10 @@ const CreatureStatBlockV1_2 = ({ data }) => {
       ) : null}
     </div>
   )
+}
+
+CreatureStatBlockV1_2.propTypes = {
+  data: PropTypes.object.isRequired,
 }
 
 export default CreatureStatBlockV1_2

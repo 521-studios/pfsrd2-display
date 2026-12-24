@@ -1,4 +1,5 @@
 import React from 'react'
+import PropTypes from 'prop-types'
 import Changed from '../shared/Changed'
 import { AddBar } from '../shared/Add'
 import SourceLines from '../shared/SourceLines'
@@ -88,6 +89,10 @@ const CreatureStatBlockV1_3 = ({ data }) => {
       ) : null}
     </div>
   )
+}
+
+CreatureStatBlockV1_3.propTypes = {
+  data: PropTypes.object.isRequired,
 }
 
 export default CreatureStatBlockV1_3

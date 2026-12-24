@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import PropTypes from 'prop-types'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
 import KeepFocus from './KeepFocus'
@@ -48,6 +49,20 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
       </KeepFocus>
     </DisplayProvider>
   )
+}
+
+CreatureStatBlock.propTypes = {
+  data: PropTypes.object, // a creature entry; null renders nothing
+  patches: PropTypes.array, // merged template patch groups → change-highlighting
+  appliedTemplates: PropTypes.array,
+  onRoll: PropTypes.func, // ({ type, label, ... }) => void; presence makes numbers roll buttons
+  onLoadMonster: PropTypes.func, // (gameId) => void
+  onOpenLink: PropTypes.func, // (link) => void
+  editLabel: PropTypes.func, // (path) => string | null; a label makes the value editable
+  onEdit: PropTypes.func, // (path) => void
+  editSpan: PropTypes.func, // (path) => { field, start, end } | null
+  editing: PropTypes.string, // the path whose editor is open
+  imageBaseUrl: PropTypes.string,
 }
 
 export default CreatureStatBlock
