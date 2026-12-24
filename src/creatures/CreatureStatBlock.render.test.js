@@ -110,7 +110,8 @@ describe('CreatureStatBlock (render)', () => {
   it('makes rolls clickable only when onRoll is wired', () => {
     const data = creature({ schema_version: 1.4 })
     assert.doesNotMatch(render(data), /Monster__roll/)
-    assert.match(render(data, { onRoll: () => {} }), /Monster__roll">\+7</)
+    // 06zi: a real button, so the keyboard reaches it.
+    assert.match(render(data, { onRoll: () => {} }), /<button type="button" class="Monster__roll">\+7</)
   })
 
   it('renders an applied template block per appliedTemplates entry', () => {
