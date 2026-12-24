@@ -19,6 +19,15 @@ describe('CreatureSearch (render)', () => {
     assert.match(html, /placeholder="Search creatures/)
   })
 
+  it('puts the search box before the filters, and the filters before the results (l3lt)', () => {
+    const html = renderToStaticMarkup(<CreatureSearch search={noop} onSelect={noop} levelFilter suggestTraits={noop} />)
+    const input = html.indexOf('class="CreatureSearch__input"')
+    const filters = html.indexOf('CreatureSearch__filters')
+    const results = html.indexOf('class="CreatureSearch__results"')
+    assert.ok(input >= 0 && filters >= 0 && results >= 0, html)
+    assert.ok(input < filters && filters < results, `input ${input}, filters ${filters}, results ${results}`)
+  })
+
   it('honors a custom placeholder', () => {
     const html = renderToStaticMarkup(
       <CreatureSearch search={noop} onSelect={noop} placeholder="Find a monster" />,
