@@ -13,9 +13,11 @@ const Knowledges = (props) => {
         <React.Fragment key={i}>
           {i > 0 ? '; ' : null}
           {k.name}
-          {k.skills ? <> ({k.skills.map((s, j) => (
-            <React.Fragment key={j}>{j > 0 ? ' ' : null}<EntryLink link={s.link} after={j < k.skills.length - 1 ? ',' : ')'}>{s.name}</EntryLink></React.Fragment>
-          ))}</> : null}
+          {k.skills ? <> {k.skills.map((s, j) => {
+            const link = <EntryLink link={s.link} after={j < k.skills.length - 1 ? ',' : ')'}>{s.name}</EntryLink>
+            // pm9e: the "(" stays with the first link, as 0m3x keeps the "," after one.
+            return <React.Fragment key={j}>{j > 0 ? ' ' : null}{j === 0 ? <span className="Monster__nobreak">({link}</span> : link}</React.Fragment>
+          })}</> : null}
           {` DC ${k.dc}`}
         </React.Fragment>
       ))}
