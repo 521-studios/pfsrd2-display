@@ -3,10 +3,11 @@ import Action from './Action'
 import Markdown from '../../shared/Markdown'
 import Modifiers from './Modifiers'
 import { Editable } from '../../shared/Changed'
+import { inlineTraits } from '../../shared/utils'
 
 const getTraits = (affliction) => {
   if (affliction.traits && affliction.traits.length > 0) {
-    return ` (${affliction.traits.map(t => t.name).join(', ')})`
+    return ` (${inlineTraits(affliction.traits)})`
   }
   return ""
 }
