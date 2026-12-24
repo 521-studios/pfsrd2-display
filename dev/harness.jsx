@@ -476,9 +476,12 @@ function ItemDetail({ item }) {
       {!item && <div style={styles.placeholder}>Search for an item…</div>}
       {error && <div style={{ color: '#f55' }}>{error}</div>}
       {data && !customizing && (
-        <button data-testid="customize" className="mode-btn" style={styles.modeBtn} onClick={startCustomize}>
-          Customize
-        </button>
+        // ak57: its own row, right-aligned like the creature's Copy link row, clear of the title.
+        <div style={styles.itemBar}>
+          <button data-testid="customize" className="mode-btn" style={{ ...styles.modeBtn, flex: "none" }} onClick={startCustomize}>
+            Customize
+          </button>
+        </div>
       )}
       {customizing && eligibility && (
         <ItemSlotPicker
@@ -1728,6 +1731,7 @@ const styles = {
     fontSize: 12,
     cursor: 'pointer',
   },
+  itemBar: { display: 'flex', justifyContent: 'flex-end', marginBottom: 12 },
   reportBox: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end' },
   topBar: {
     display: 'flex',
