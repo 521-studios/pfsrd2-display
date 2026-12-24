@@ -5,12 +5,14 @@ const RollableText = ({ type, label, formula, structuredFormula, children }) => 
   const { onRoll } = useDisplay()
   if (!onRoll) return <span>{children}</span>
   return (
-    <span
+    // 06zi: a real button, so the keyboard can reach and roll it; CSS reads it as text.
+    <button
+      type="button"
       className="Monster__roll"
       onClick={() => onRoll({ type, label, formula, structuredFormula })}
     >
       {children}
-    </span>
+    </button>
   )
 }
 

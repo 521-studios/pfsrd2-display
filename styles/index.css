@@ -99,7 +99,15 @@
 }
 
 .Monster__roll {
+  /* 06zi: a <button> reset to read as text. Class-level, so it beats a consumer's
+     element-wide button rules (Let's Roll's grey fill and 44px min-height, EB's padding). */
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
   cursor: pointer;
   /* ak57: at least 4.5:1 on every ground the block is drawn on (#2a2a2a card 6.2:1,
      #1a1a1a 7.5:1); #177ddc was 3.4:1 on the card. */
@@ -107,8 +115,15 @@
 }
 
 .Monster__roll:hover {
-  /* A dark lift, not the old cream (#64b0f7 on cream is 1.8:1); 4.9:1 here. */
+  /* A dark lift, not the old cream (#64b0f7 on cream is 1.8:1); 4.9:1 here. The lift
+     alone is faint on the card (1.26:1), so hover also underlines (521-design). */
   background-color: #3a3a3a;
+  color: #64b0f7;
+  text-decoration: underline;
+}
+.Monster__roll:focus-visible {
+  outline: 2px solid #F79639;
+  outline-offset: 1px;
 }
 
 /* Headings and names use gold; labels stay default */
