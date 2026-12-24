@@ -1,10 +1,11 @@
 import React from 'react'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 
 const Speed = (props) => {
   const { speed } = props
 
-  if (!speed || !speed.movement) { return null }
+  if (!speed || !speed.movement || (!speed.movement.length && !speed.modifiers)) { return null }
 
   return (
     <div className='Monster__speed'>
@@ -25,6 +26,7 @@ const Speed = (props) => {
           {i < speed.movement.length - 1 ? ', ' : ''}
         </React.Fragment>
       )}
+      {speed.movement.length ? <AddToList list="/stat_block/offense/speed/movement" /> : null}
       {typeof speed.modifiers === 'undefined'
         ? null
         : <span>;{' '}{

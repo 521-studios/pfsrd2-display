@@ -2,6 +2,7 @@ import React from 'react'
 import Action from './Action'
 import Markdown from '../../shared/Markdown'
 import Modifiers from './Modifiers'
+import { Editable } from '../../shared/Changed'
 
 const getTraits = (affliction) => {
   if (affliction.traits && affliction.traits.length > 0) {
@@ -63,7 +64,7 @@ const Affliction = (props) => {
 
   return (
     <div key={i}>
-      <strong className="Monster__ability-name">{affliction.name}{' '}</strong>
+      <Editable path={`/stat_block/offense/offensive_actions/${i}`} quiet><strong className="Monster__ability-name">{affliction.name}</strong></Editable>{' '}
       {action ? <Action name={action.name} /> : null}
       {traits}
       {' '}{details.map((inner, k) => (

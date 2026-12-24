@@ -195,12 +195,14 @@ const Ability = (props) => {
     ))
 
   const hasUMA = !!ability.universal_monster_ability
-  const nameEl = hasUMA ? (
+  // An editor's button replaces the toggle: its dialog can show the rules.
+  const editName = !!(onEdit && basePath && editLabel?.(basePath))
+  const nameEl = hasUMA && !editName ? (
     <button type="button" className="Monster__uma-toggle" aria-expanded={umaExpanded} onClick={() => setUmaExpanded(!umaExpanded)}>
       <strong className="Monster__ability-name">{ability.name}</strong>
     </button>
   ) : (
-    <strong className="Monster__ability-name">{ability.name}</strong>
+    <Editable path={basePath} quiet><strong className="Monster__ability-name">{ability.name}</strong></Editable>
   )
 
   // A template-ADDED ability highlights as a block: basePath is the

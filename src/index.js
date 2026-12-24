@@ -9,6 +9,7 @@ export { default as AfflictionStatBlock } from './afflictions/AfflictionStatBloc
 export { default as ConditionCard } from './entries/ConditionCard'
 export { default as SpellCard } from './entries/SpellCard'
 export { default as SkillCard } from './entries/SkillCard'
+export { default as Action } from './creatures/components/Action'
 export { default as Markdown } from './shared/Markdown'
 export { default as CreatureSearch } from './search/CreatureSearch'
 export { default as ItemSearch } from './search/ItemSearch'

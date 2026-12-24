@@ -18,7 +18,7 @@ const at = (s, field = 'text', ability = breath) => ({ field, start: ability[fie
 const spans = { '/a/saving_throw/0': at('DC 22'), '/a/damage/0': at('2d6') }
 const render = (display, ability = breath) => renderToStaticMarkup(
   <DisplayProvider value={{ onOpenLink: () => {}, ...display }}><Ability ability={ability} i={0} basePath="/a" /></DisplayProvider>)
-const editing = { onEdit: () => {}, editLabel: (p) => `${p} "x", change`, editSpan: (p) => spans[p] || null }
+const editing = { onEdit: () => {}, editLabel: (p) => (p === '/a' ? null : `${p} "x", change`), editSpan: (p) => spans[p] || null }
 const buttons = (html) => [...new JSDOM(html).window.document.querySelectorAll('.Monster__edit')]
 
 describe('Ability edit buttons', () => {

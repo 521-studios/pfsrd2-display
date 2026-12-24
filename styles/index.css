@@ -1185,6 +1185,29 @@
 .Monster__edit:hover {
   text-decoration-style: solid;
 }
+.Monster__edit--quiet {
+  text-decoration: none;
+}
+.Monster__edit--quiet:hover {
+  text-decoration: underline;
+}
+.Monster__add {
+  opacity: 0.7;
+}
+.Monster__add:is(:hover, :focus-visible, [aria-expanded='true']) {
+  opacity: 1;
+}
+.Monster__traits .Monster__add {
+  margin-left: 6px;
+}
+.Monster .Monster__add-bar { /* over a section's hanging indent */
+  padding-left: 0;
+  text-indent: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+}
 .Monster__edit:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
@@ -1196,6 +1219,9 @@
   /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
   .Monster__edit { position: relative; }
   .Monster__edit::after { content: ''; position: absolute; inset: 0 -4px; }
+  /* 44px wide, but no taller than its row: more would cover the numbers above and below. */
+  .Monster__add { min-width: 44px; padding-left: 8px; }
+  .Monster .Monster__add-bar .Monster__add { min-height: 44px; padding-left: 0; }
   /* Every row gets the height, so rows with and without a button stay even. */
   .Monster:has(.Monster__edit),
   .Monster:has(.Monster__edit) :is(.Monster__abilities, .Monster__offense, .Monster__defense, .Monster__inlineAbility,

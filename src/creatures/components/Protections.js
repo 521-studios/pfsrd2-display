@@ -1,6 +1,7 @@
 import React from 'react'
 import Protection from './Protection'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import { comma, capitalize } from '../../shared/utils'
 
 const Protections = (props) => {
@@ -14,13 +15,14 @@ const Protections = (props) => {
       {protections.map((p, i) => {
         return (
           <React.Fragment key={i}>
-            <Changed path={changePath ? `${changePath}/${i}` : null}>
+            <Changed path={changePath ? `${changePath}/${i}` : null} quiet={p.value === undefined}>
               <Protection protection={p} />
             </Changed>
             {comma(i, protections)}
           </React.Fragment>
         )
       })}
+      {changePath ? <AddToList list={changePath} /> : null}
     </span>
   )
 }
