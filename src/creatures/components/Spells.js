@@ -1,7 +1,7 @@
 import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
-import Changed, { Editable } from '../../shared/Changed'
+import Changed, { EditNote, Editable } from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
 import { mergeRepeats, noteWithCount } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
@@ -81,6 +81,7 @@ const Spells = (props) => {
         return (<SpellList spell_list={sl} basePath={basePath ? `${basePath}/spell_list/${j}` : null} key={j} />)
       })}
       {basePath ? <AddToList list={`${basePath}/spell_list`} before={null} /> : null}
+      <EditNote path={`/stat_block/offense/offensive_actions/${i}`} />
     </div>
   )
 }

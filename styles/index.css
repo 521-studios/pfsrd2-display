@@ -1244,6 +1244,17 @@
 .Monster__edit--quiet:hover {
   text-decoration: underline;
 }
+.Monster__edit-note {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875em;
+  font-style: italic;
+  color: var(--pf-muted);
+  cursor: pointer;
+}
+.Monster__edit-note:hover { text-decoration: underline; }
 .Monster__add {
   opacity: 0.7;
 }
@@ -1261,7 +1272,7 @@
   gap: 4px 16px;
   margin-top: 4px;
 }
-.Monster__edit:focus-visible {
+:is(.Monster__edit, .Monster__edit-note):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
@@ -1272,6 +1283,7 @@
   /* Neighbours like Str +3 and Dex +4 need 24px targets that don't overlap (WCAG 2.5.8). */
   .Monster__edit { position: relative; }
   .Monster__edit::after { content: ''; position: absolute; inset: 0 -4px; }
+  .Monster__edit-note { line-height: inherit; min-width: 44px; } /* the row's height, as for .Monster__add */
   /* 44px wide, but no taller than its row: more would cover the numbers above and below. */
   .Monster__add { min-width: 44px; padding-left: 8px; }
   .Monster .Monster__add-bar .Monster__add { min-height: 44px; padding-left: 0; }

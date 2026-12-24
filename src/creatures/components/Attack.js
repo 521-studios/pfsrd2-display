@@ -1,7 +1,7 @@
 import React from 'react'
 import Action from './Action'
 import RollableText from '../../shared/RollableText'
-import Changed, { Editable } from '../../shared/Changed'
+import Changed, { EditNote, Editable } from '../../shared/Changed'
 import Markdown from '../../shared/Markdown'
 import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
@@ -152,6 +152,7 @@ const Attack = (props) => {
       {traits}
       {damage}
       {!attack.bonus && attack.text ? <Markdown text={` ${attack.text}`} /> : null}
+      <EditNote path={`/stat_block/offense/offensive_actions/${i}`} />
     </div>
   )
 }
