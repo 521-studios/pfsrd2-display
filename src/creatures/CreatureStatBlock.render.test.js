@@ -114,7 +114,7 @@ describe('CreatureStatBlock (render)', () => {
     const html = render(data, { onRoll: () => {} })
     assert.match(html, /<button type="button" class="Monster__roll" aria-label="Perception \+7">\+7</)
     // r1tl: each roll says what it is, and keeps its visible text in the name
-    for (const name of ['Acrobatics +7', 'Strength +2', 'Fort +6', 'jaws attack +9', 'jaws second attack +4', 'jaws Damage', 'jaws damage 1d6+2']) {
+    for (const name of ['Acrobatics +7', 'Strength +2', 'Fortitude +6', 'Reflex +9', 'Will +5', 'jaws attack +9', 'jaws second attack +4', 'jaws Damage', 'jaws piercing damage 1d6+2']) {
       assert.ok(html.includes(`aria-label="${name}"`), name)
     }
   })

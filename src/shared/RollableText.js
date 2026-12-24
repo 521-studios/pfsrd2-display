@@ -13,7 +13,8 @@ const RollableText = ({ type, label, name, formula, structuredFormula, children 
     <button
       type="button"
       className="Monster__roll"
-      aria-label={name ? `${name} ${children}` : undefined}
+      // Only text children: an element would read as "[object Object]".
+      aria-label={name && ['string', 'number'].includes(typeof children) ? `${name} ${children}` : undefined}
       onClick={() => onRoll({ type, label, formula, structuredFormula })}
     >
       {children}
