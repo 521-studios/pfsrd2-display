@@ -1,5 +1,6 @@
 import React from 'react'
 import Modifiers from './Modifiers'
+import Range from './Range'
 
 const InlineAbility = (props) => {
   const { ability, children, onToggleUMA, umaExpanded = false } = props
@@ -25,6 +26,7 @@ const InlineAbility = (props) => {
     <span className='Monster__inlineAbility'>
       {nameEl}
       {renderValue(ability)}
+      <Range range={ability.range} />
       <Modifiers modifiers={ability.modifiers} />
       {children}
     </span>

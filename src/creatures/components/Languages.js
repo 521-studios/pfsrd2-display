@@ -3,29 +3,39 @@ import Language from './Language'
 import Modifiers from './Modifiers'
 import InlineAbility from './InlineAbility'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import { comma } from '../../shared/utils'
+
+// Everything the line prints: languages, telepathy and the like, and notes.
+export const languageParts = (languages) =>
+  [languages?.languages, languages?.communication_abilities, languages?.modifiers].flatMap((x) => x || [])
 
 const Languages = (props) => {
   const { languages } = props
 
-  if (!languages) { return null }
+  if (!languageParts(languages).length) { return null }
 
-  let langs = languages.languages
-  let abilities = languages.communication_abilities
+  const langs = languages.languages || []
+  const abilities = languages.communication_abilities || []
 
   return (
     <div className='Monster__languages'>
       <strong className="Monster__heading">Languages </strong>
-      {langs ? langs.map((l, i) =>
-        <Changed path={`/stat_block/statistics/languages/languages/${i}`} key={i}>
-          <Language language={l} i={i}>{comma(i, langs)}</Language>
-        </Changed>
-      ) : null}{comma(-1, abilities, "; ")}
-      {abilities ? abilities.map((c, i) => {
-        return (
-          <InlineAbility ability={c} key={i}>{comma(i, abilities)}</InlineAbility>
-        )
-      }) : null}<Modifiers modifiers={languages.modifiers} semicolon={true} />
+      {langs.map((l, i) =>
+        <React.Fragment key={i}>
+          <Changed path={`/stat_block/statistics/languages/languages/${i}`}><Language language={l} /></Changed>
+          {comma(i, langs)}
+        </React.Fragment>
+      )}
+      {langs.length ? comma(-1, abilities, "; ") : null}
+      {abilities.map((c, i) =>
+        <React.Fragment key={i}>
+          <Changed path={`/stat_block/statistics/languages/communication_abilities/${i}`}><InlineAbility ability={c} /></Changed>
+          {comma(i, abilities)}
+        </React.Fragment>
+      )}
+      <Modifiers modifiers={languages.modifiers} semicolon={true} />
+      <AddToList list="/stat_block/statistics/languages/languages" />
     </div>
   )
 }

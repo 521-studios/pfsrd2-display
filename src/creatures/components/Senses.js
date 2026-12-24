@@ -3,13 +3,14 @@ import SpecialSense from './SpecialSense'
 import Modifiers from './Modifiers'
 import RollableText from '../../shared/RollableText'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import UMAExpansion from '../../shared/UMAExpansion'
 import { useDisplay } from '../../context/DisplayContext'
 import { comma, decoratedNumber } from '../../shared/utils'
 
 const Senses = (props) => {
   const { senses } = props
-  const { monsterName } = useDisplay()
+  const { monsterName, editLabel, onEdit } = useDisplay()
   const [expandedUMAs, setExpandedUMAs] = useState({})
 
   const toggleUMA = useCallback((name) => {
@@ -36,14 +37,17 @@ const Senses = (props) => {
         </Changed>
         <Modifiers modifiers={perception.modifiers} />{comma(-1, special_senses, "; ")}
         {special_senses ? special_senses.map((ss, i) => {
+          const path = `/stat_block/senses/special_senses/${i}`
           return (
-            <Changed path={`/stat_block/senses/special_senses/${i}`} key={i}>
-              <SpecialSense specialSense={ss} i={i} onToggleUMA={toggleUMA} umaExpanded={!!expandedUMAs[ss.name]}>
-                {comma(i, special_senses)}
-              </SpecialSense>
-            </Changed>
+            <React.Fragment key={i}>
+              <Changed path={path}>
+                <SpecialSense specialSense={ss} onToggleUMA={onEdit && editLabel?.(path) ? null : toggleUMA} umaExpanded={!!expandedUMAs[ss.name]} />
+              </Changed>
+              {comma(i, special_senses)}
+            </React.Fragment>
           )
         }) : null}
+        <AddToList list="/stat_block/senses/special_senses" />
       </div>
       {expandedSenses.map(ss => (
         <UMAExpansion uma={ss.universal_monster_ability} key={ss.name} />
