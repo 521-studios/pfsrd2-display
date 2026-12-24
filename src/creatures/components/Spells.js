@@ -2,6 +2,7 @@ import React from 'react'
 import SpellList from './SpellList'
 import RollableText from '../../shared/RollableText'
 import Changed, { Editable } from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import { mergeRepeats, noteWithCount } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber } from '../../shared/utils'
@@ -24,11 +25,13 @@ const Spells = (props) => {
     }
     if (spells.focus_points) {
       const fpPath = basePath ? `${basePath}/focus_points` : null
-      if (spells.focus_points === 1) {
-        items.push(<Changed path={fpPath} key="fp"><span> {spells.focus_points} Focus Point</span></Changed>)
-      } else {
-        items.push(<Changed path={fpPath} key="fp"><span> {spells.focus_points} Focus Points</span></Changed>)
-      }
+      // j3mu: the separator sits outside the highlight, as the notes' does.
+      items.push(
+        <React.Fragment key="fp">
+          {items.length > 0 ? ', ' : ' '}
+          <Changed path={fpPath}><span>{spells.focus_points} Focus Point{spells.focus_points === 1 ? '' : 's'}</span></Changed>
+        </React.Fragment>
+      )
     }
     if (spells.notes) {
       mergeRepeats(spells.notes).forEach(({ item: note, index: j, count }) => {
@@ -77,6 +80,7 @@ const Spells = (props) => {
       {(spells.spell_list || []).map((sl, j) => {
         return (<SpellList spell_list={sl} basePath={basePath ? `${basePath}/spell_list/${j}` : null} key={j} />)
       })}
+      {basePath ? <AddToList list={`${basePath}/spell_list`} before={null} /> : null}
     </div>
   )
 }
