@@ -57,8 +57,9 @@ describe('CreatureStatBlock (render)', () => {
     assert.strictEqual(render(null), '')
   })
 
-  it('routes legacy data with no schema_version to V1_2 (no edition label)', () => {
+  it('routes data with no schema_version, or 1.2, to V1_2 (no edition label)', () => {
     const html = render(creature())
+    assert.strictEqual(render(creature({ schema_version: 1.2 })), html)
     assert.match(html, /Monster__name">Test Wolf</)
     assert.match(html, /Monster__level">Creature 1/)
     assert.doesNotMatch(html, /Monster__edition/)
@@ -90,7 +91,7 @@ describe('CreatureStatBlock (render)', () => {
     assert.match(html, /1d6\+2<\/span> piercing/)
   })
 
-  for (const schema_version of [1.3, 1.4, '1.4']) {
+  for (const schema_version of [1.3, 1.4, '1.4', 1.5, '1.5', 1.6]) {
     it(`routes schema_version ${JSON.stringify(schema_version)} to V1_3 (edition label)`, () => {
       const html = render(creature({ schema_version }))
       assert.match(html, /Monster__level">Creature 1/)
@@ -227,6 +228,15 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
 
     it('offers no AoN loader without an aonid', () => {
       assert.doesNotMatch(render(corpusOnly(), { onLoadMonster: () => {} }), /Monster__alternateLink/)
+    })
+
+    it('schema 1.5: a creature with both ids shows both lines and keeps its edition link', () => {
+      const both = { ...corpusOnly(), schema_version: 1.5, aonid: 5 }
+      both.alternate_link = { ...both.alternate_link, aonid: 42 }
+      const html = render(both, { onLoadMonster: () => {} })
+      assert.match(html, /Source: Bestiary, pg. 212/)
+      assert.match(html, /Corpus: PZO2102, pg. 12, printing 2/)
+      assert.match(html, /Monster__alternateLink/)
     })
 
     it('shows Source but no Corpus line for an AoN creature', () => {

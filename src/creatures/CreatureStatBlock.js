@@ -6,13 +6,10 @@ import KeepFocus from './KeepFocus'
 import CreatureStatBlockV1_2 from './CreatureStatBlockV1_2'
 import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 
-const getSchemaVersion = (data) => {
-  if (data.schema_version) {
-    return String(data.schema_version)
-  }
-  // Default to 1.2 for legacy data
-  return '1.2'
-}
+// Only 1.2 and older data (which may have no version) needs the old renderer. Newer
+// versions, 1.5 (both aonid and corpus) included, get the current one.
+const rendererFor = ({ schema_version }) =>
+  parseFloat(schema_version) >= 1.3 ? CreatureStatBlockV1_3 : CreatureStatBlockV1_2
 
 const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editNote, editing, imageBaseUrl }) => {
   if (!data) { return null }
@@ -34,14 +31,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     appliedTemplates: appliedTemplates || null,
   }
 
-  const version = getSchemaVersion(data)
-  let Renderer
-
-  if (version.startsWith('1.3') || version.startsWith('1.4')) {
-    Renderer = CreatureStatBlockV1_3
-  } else {
-    Renderer = CreatureStatBlockV1_2
-  }
+  const Renderer = rendererFor(data)
 
   return (
     <DisplayProvider value={contextValue}>
