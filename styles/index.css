@@ -1221,6 +1221,7 @@
   text-decoration: underline dotted;
   text-underline-offset: 2px;
   cursor: pointer;
+  text-align: left; /* a wrapped name; buttons center */
 }
 /* 0m3x, bo4y: a link or roll and the punctuation beside it stay on one line. */
 .Monster__nobreak { white-space: nowrap; }
