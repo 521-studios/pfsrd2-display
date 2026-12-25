@@ -224,6 +224,15 @@ describe('ItemCard variants (render)', () => {
     assert.match(html, /Item 6\+/) // min of [6, 10], not the (absent) base level
   })
 
+  it('heading replaces a chosen version’s name in the header, never in the list', () => {
+    const names = (html) => [...html.matchAll(/Monster__(?:variant-)?name'?"?[^>]*>([^<]+)</g)].map((m) => m[1])
+    const locked = renderToStaticMarkup(<ItemCard data={runeItem} variant={1} heading='Biter' onVariantChange={() => {}} />)
+    assert.deepEqual(names(locked), ['Biter'])
+    const open = renderToStaticMarkup(<ItemCard data={runeItem} variant={-1} heading='Biter' onVariantChange={() => {}} />)
+    assert.deepEqual(names(open), [runeItem.name, ...runeItem.stat_block.variants.map((v) => v.name)])
+    assert.deepEqual(names(renderToStaticMarkup(<ItemCard data={runeItem} variant={1} />)), [runeItem.stat_block.variants[1].name])
+  })
+
   it('has no version list for a plain item (no variants)', () => {
     const html = renderToStaticMarkup(<ItemCard data={item} />)
     assert.doesNotMatch(html, /Monster__variants/)
