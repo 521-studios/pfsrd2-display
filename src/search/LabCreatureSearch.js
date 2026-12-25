@@ -29,7 +29,6 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
     Promise.resolve(search(q, f)).then((cs) =>
       cs.map((c) => ({ // no list: this throws, and TypeAhead says the search didn't load
         ...c,
-        entry_id: undefined, // the row is the Lab's creature, whatever ids it carries
         game_id: `lab:${c.id}`,
         type: [c.size || 'Creature', c.author_name ? `by ${c.author_name}` : null].filter(Boolean).join(' · '),
         alternate: undefined, // TypeAhead's other-edition button: not a Lab thing

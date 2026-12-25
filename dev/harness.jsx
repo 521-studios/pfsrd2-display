@@ -1053,7 +1053,7 @@ function SpellSwapBuilder({ baseCreature, selection, edition, swapped, onAdd }) 
     // The engine owns swap semantics: it validates trait + rank and builds
     // the replacement entry. The client sends only names and ids.
     onAdd(
-      { from: fromSpell, replacement_entry_id: chosen.entry_id, replacement_game_id: chosen.game_id },
+      { from: fromSpell, replacement_game_id: entryKey(chosen) },
       `${fromSpell} → ${chosen.name.toLowerCase()} (${rankEntry ? rankEntry.label : rank})`,
       fromSpell
     )
