@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Ability from './Ability.js'
+import { DisplayProvider } from '../../context/DisplayContext'
 
 // 2ne + lcyx: a stat line (area/range/save/damage) puts a "." before the first section;
 // sections run in book order (lead sections, text, effect, stages, Special), each joined
@@ -133,6 +134,41 @@ describe('Ability (render) — book order, no repeated numbers', () => {
   it('renders persistent damage with no space before the full stop', () => {
     const a = { name: 'A', damage: [{ formula: '2d6', damage_type: 'fire', persistent: true }] }
     assert.match(html(a), /Damage<\/strong> 2d6 persistent fire<\/span>\.</)
+  })
+})
+
+// zl94: a save with no number printed "DC Will" and dropped the rule for setting the DC.
+describe('Ability (render) — a save with no DC number', () => {
+  const html = (saving_throw, more) => renderToStaticMarkup(
+    <DisplayProvider value={{ onOpenLink: () => {} }}>
+      <Ability ability={{ name: 'Curse', ability_type: 'affliction', saving_throw: [saving_throw], text: 'Rest.', ...more }} i={0} />
+    </DisplayProvider>,
+  )
+  const text = (h) => h.replace(/<[^>]+>/g, '')
+
+  it('prints its text', () => {
+    const h = html({ save_type: 'Will', text: "Will, using the high spell DC for the ghoul's level" })
+    assert.match(text(h), /Saving Throw Will, using the high spell DC for the ghoul(&#x27;|')s level\. Rest\./)
+  })
+
+  it("keeps the text's links", () => {
+    const links = [{ type: 'link', name: 'sickened', alt: 'sickened', 'game-obj': 'Conditions', aonid: 91 }]
+    assert.match(html({ save_type: 'Fort', text: 'Fortitude, or sickened' }, { links }), /<button[^>]*>sickened<\/button>/)
+  })
+
+  it('does not repeat a modifier the text already holds, or double the full stop', () => {
+    const modifiers = [{ name: "use a high DC for the nosferatu's level" }]
+    const plague = text(html({ save_type: 'Fort', modifiers, text: "Fortitude (use a high DC for the nosferatu's level)" }))
+    assert.equal(plague.match(/use a high DC/g).length, 1)
+    assert.match(text(html({ save_type: 'Fort', text: 'DC 16 Fortitude.' })), /Saving Throw DC 16 Fortitude\. Rest\./)
+  })
+
+  it('falls back to the save type when there is no text either', () => {
+    assert.match(text(html({ save_type: 'Fort' })), /Saving Throw DC Fortitude\. Rest\./)
+  })
+
+  it('still prints the number when there is one', () => {
+    assert.match(text(html({ save_type: 'Will', dc: 30, text: 'DC 28 Will' })), /Saving Throw DC 30 Will\. Rest\./)
   })
 })
 
