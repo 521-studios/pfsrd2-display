@@ -12,7 +12,9 @@ const Skills = (props) => {
       <strong className="Monster__heading">Skills </strong>
       {skills.map((s, i) => {
         return (
-          <Skill skill={s} i={i} changePath={`/stat_block/statistics/skills/${i}/value`} key={i}>{comma(i, skills)}</Skill>
+          <React.Fragment key={i}>
+            <Skill skill={s} i={i} changePath={`/stat_block/statistics/skills/${i}/value`}>{comma(i, skills, ',')}</Skill>{comma(i, skills, ' ')}
+          </React.Fragment>
         )
       })}
     </div>

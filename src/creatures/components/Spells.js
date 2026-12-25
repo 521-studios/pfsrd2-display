@@ -54,19 +54,19 @@ const Spells = (props) => {
     if (items.length === 0 && !spell_attack) {
       return null
     }
+    // jfo3: the ';' separates the DC and attack from the spells; with none yet, it's left off.
+    const semicolon = spells.spell_list?.length ? ';' : null
     return (
       <span>
         {items}
         {items.length > 0 && spell_attack ? <span>{', '}</span> : null}
         {spell_attack ? <span>attack{' '}
-          <Changed path={basePath ? `${basePath}/spell_attack` : null}>
+          <span className="Monster__nobreak"><Changed path={basePath ? `${basePath}/spell_attack` : null}>
             <RollableText type="d20" label={`${monsterName} ${label}`} name={`${spells.name} attack`} formula={`1d20${decoratedNumber(spell_attack)}`}>
               {decoratedNumber(spell_attack)}
             </RollableText>
-          </Changed>
-        </span> : null}
-        {/* jfo3: the ';' separates the DC and attack from the spells; with none yet, it's left off. */}
-        {spells.spell_list?.length ? ';' : null}
+          </Changed>{semicolon}</span>
+        </span> : semicolon}
       </span>
     )
   }

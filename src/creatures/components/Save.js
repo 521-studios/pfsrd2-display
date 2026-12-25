@@ -8,7 +8,7 @@ import { decoratedNumber } from '../../shared/utils'
 const SAVE_NAMES = { Fort: 'Fortitude', Ref: 'Reflex' } // r1tl: a screen reader hears the full word
 
 const Save = (props) => {
-  const { save, changePath } = props
+  const { save, changePath, after } = props
   const { monsterName } = useDisplay()
 
   if (!save) { return null }
@@ -16,12 +16,12 @@ const Save = (props) => {
   return (
     <span className='Monster__save'>
       <strong className="Monster__heading">{save.name}</strong>{' '}
-      <Changed path={changePath}>
+      <span className="Monster__nobreak"><Changed path={changePath}>
         <RollableText type="d20" label={`${monsterName} ${save.name}`} name={SAVE_NAMES[save.name] || save.name} formula={`1d20${decoratedNumber(save.value)}`}>
           {decoratedNumber(save.value)}
         </RollableText>
-      </Changed>
-      <Modifiers modifiers={save.modifiers} />
+      </Changed>{save.modifiers ? null : after}</span>
+      <Modifiers modifiers={save.modifiers} />{save.modifiers ? after : null}
     </span>
   )
 }

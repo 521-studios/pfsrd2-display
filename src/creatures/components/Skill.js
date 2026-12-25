@@ -15,11 +15,11 @@ const Skill = (props) => {
   return (
     <span className='Monster__skill' key={i}>
       <EntryLink link={skill.link}>{skill.name}</EntryLink><Modifiers modifiers={skill.modifiers} />&nbsp;
-      <Changed path={changePath}>
+      <span className="Monster__nobreak"><Changed path={changePath}>
         <RollableText type="d20" label={`${monsterName} ${skill.name}`} name={skill.name} formula={`1d20${decoratedNumber(skill.value)}`}>
           {decoratedNumber(skill.value)}
         </RollableText>
-      </Changed>{children}
+      </Changed>{children}</span>
     </span>
   )
 }
