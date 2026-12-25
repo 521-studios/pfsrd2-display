@@ -27,7 +27,7 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
   // TypeAhead keys rows on game_id and prints `type` before the level.
   const rows = (q, f) =>
     Promise.resolve(search(q, f)).then((cs) =>
-      (cs || []).map((c) => ({
+      cs.map((c) => ({ // no list: this throws, and TypeAhead says the search didn't load
         ...c,
         game_id: `lab:${c.id}`,
         type: [c.size || 'Creature', c.author_name ? `by ${c.author_name}` : null].filter(Boolean).join(' · '),

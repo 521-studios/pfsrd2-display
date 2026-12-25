@@ -181,6 +181,8 @@ import { CreatureSearch, ItemSearch } from '@521studios/pfsrd2-display'
 - `levelFilter` (bool) shows inclusive min/max level number inputs (no callback —
   the values flow through `filters` as `levelMin`/`levelMax`); works on both
   CreatureSearch and ItemSearch.
+- `search` must resolve to an array (`[]` for no matches). If it rejects, or resolves
+  to anything else (`null` included), the list says the search didn't load.
 - Filter BEM classes to override: `.CreatureSearch__chip` / `__chip-input` /
   `__chip-option`, `.ItemSearch__facet-select`, `.*__level-input` (+ the same
   `__chip*` set).
