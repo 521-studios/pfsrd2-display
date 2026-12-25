@@ -1,6 +1,6 @@
 import React from 'react'
 
-// Source line from sources[0], as for templates. Schema 1.4 corpus records
+// Source line from sources[0], as for templates. Corpus records (schema 1.4 on)
 // also carry corpus {book, page, printing}: book is the PZO code naming the
 // exact PDF and printing, so it renders as provenance, never as the source.
 const SourceLines = ({ sources, corpus }) => {
