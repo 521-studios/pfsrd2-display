@@ -120,8 +120,8 @@ function injectEdits(html, edits, changedPaths) {
     const changed = isPathChanged(changedPaths, path)
     const sources = changed ? changeSources(changedPaths, path) : []
     const title = `Modified by ${sources.length > 0 ? sources.join(', ') : 'template'}`
-    close.push(`</button>${changed ? '</span>' : ''}`)
-    return `${changed ? `<span class="Monster__changed" title="${escapeHtml(title)}">` : ''}<button type="button" class="Monster__edit" data-edit="${escapeHtml(path)}" aria-label="${escapeHtml(label)}" aria-haspopup="dialog" aria-expanded="false">`
+    close.push(`${label ? '</button>' : ''}${changed ? '</span>' : ''}`)
+    return `${changed ? `<span class="Monster__changed" title="${escapeHtml(title)}">` : ''}${label ? `<button type="button" class="Monster__edit" data-edit="${escapeHtml(path)}" aria-label="${escapeHtml(label)}" aria-haspopup="dialog" aria-expanded="false">` : ''}`
   })
 }
 
@@ -134,7 +134,8 @@ function injectEdits(html, edits, changedPaths) {
 // first mention of each condition, spell or skill becomes a button that opens it.
 //
 // edits ({ path, label, start, end }, offsets into text): those characters become the
-// same edit button as Changed's, with its highlight. They must be in range, not overlap,
+// same edit button as Changed's, with its highlight. Without a label they get only the
+// highlight, if path changed. They must be in range, not overlap,
 // and text must hold no MARKS.
 const Markdown = ({ text, block = false, links, edits = [] }) => {
   const { onOpenLink, onEdit, editing, changedPaths } = useDisplay()

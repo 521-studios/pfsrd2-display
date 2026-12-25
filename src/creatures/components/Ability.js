@@ -6,12 +6,45 @@ import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
 import { inlineTraits } from '../../shared/utils'
+import { isPathAdded, isPathChanged } from '../../shared/patches'
 import Markdown, { MARKS } from '../../shared/Markdown'
+
+// "2d6" isn't said by "2d6+4".
+const wordRe = (s, flags = '') =>
+  new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|[+−–-]\\d)`, flags)
+
+// A changed save DC or damage is highlighted wherever the ability's text says it, since
+// the stat line that would show the highlight is usually not printed (y57m). An ability
+// that is new as a whole has its block highlight instead.
+// ponytail: dice only, as a flat "5" would also match "5 feet"; one published creature has flat damage.
+const changedNumbers = (ability, basePath, saves, changedPaths) => {
+  if (!basePath || isPathAdded(changedPaths, basePath)) { return [] }
+  const damage = Array.isArray(ability.damage) ? ability.damage : []
+  return [
+    ...saves.map((st, j) => ({
+      path: `${basePath}/saving_throw${Array.isArray(ability.saving_throw) ? `/${j}` : ''}`, says: st.dc && `DC ${st.dc}`,
+    })),
+    ...damage.map((d, j) => ({ path: `${basePath}/damage/${j}`, says: /\dd\d/.test(d.formula) && d.formula })),
+  ].filter((n) => n.says && isPathChanged(changedPaths, n.path))
+}
+
+// buttons, plus where content says each changed number outside them.
+const withHighlights = (content, buttons, numbers) => {
+  if (typeof content !== 'string' || MARKS.test(content)) { return buttons }
+  const spans = [...buttons]
+  for (const { path, says } of numbers) {
+    for (const m of content.matchAll(wordRe(says, 'g'))) {
+      const [start, end] = [m.index, m.index + m[0].length]
+      if (!spans.some((t) => start < t.end && t.start < end)) { spans.push({ path, start, end }) }
+    }
+  }
+  return spans
+}
 
 const Ability = (props) => {
   const { ability, i, basePath } = props
   const [umaExpanded, setUmaExpanded] = useState(false)
-  const { editLabel, onEdit, editSpan } = useDisplay()
+  const { editLabel, onEdit, editSpan, changedPaths } = useDisplay()
 
   if (!ability) { return null }
 
@@ -19,8 +52,7 @@ const Ability = (props) => {
   // structured stat line renders only when the prose doesn't already say it, so a
   // template-changed DC (absent from the unchanged text) still shows (lcyx).
   const prose = [ability.text, ability.effect].filter(Boolean).join(' ')
-  const says = (s) =>
-    !!s && new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(prose)
+  const says = (s) => !!s && wordRe(s).test(prose)
   const saves = ability.saving_throw
     ? (Array.isArray(ability.saving_throw) ? ability.saving_throw : [ability.saving_throw])
     : []
@@ -53,6 +85,9 @@ const Ability = (props) => {
   if (editSaves.some((e) => !e.field)) show.save = true
   if (editDamage.some((e) => !e.field)) show.damage = true
   const inProse = [...(show.save ? [] : editSaves), ...(show.damage ? [] : editDamage)]
+
+  const changed = changedNumbers(ability, basePath, saves, changedPaths)
+  const highlights = (content, buttons = []) => withHighlights(content, buttons, changed)
 
   // A trailing "." goes before the ability text iff a stat line rendered (2ne).
   const period = show.area || show.range || show.save || show.damage ? '.' : ''
@@ -163,7 +198,7 @@ const Ability = (props) => {
     return (
       <div className='Monster__ability_success'>
         <strong className="Monster__ability-label">{name}</strong>
-        {' '}<Markdown text={success} links={ability.links} />
+        {' '}<Markdown text={success} links={ability.links} edits={highlights(success)} />
       </div>
     )
   }
@@ -194,7 +229,7 @@ const Ability = (props) => {
       <span key={k}>
         {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
         {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
-        <Markdown text={seg.content} links={ability.links} edits={inProse.filter((e) => seg.field && e.field === seg.field)} />
+        <Markdown text={seg.content} links={ability.links} edits={highlights(seg.content, inProse.filter((e) => seg.field && e.field === seg.field))} />
       </span>
     ))
 
