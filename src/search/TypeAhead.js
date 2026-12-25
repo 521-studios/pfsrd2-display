@@ -72,6 +72,7 @@ export default function TypeAhead({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false) // the last search threw or didn't answer a list (claa)
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
   const [active, setActive] = useState(-1)
   const listId = useId()
@@ -113,6 +114,7 @@ export default function TypeAhead({
     // must also invalidate any in-flight fetch, else its stale response would
     // commit results for a query the input no longer shows.
     const mine = ++seq.current
+    setFailed(false)
     if (query.length < minChars && !hasActiveFilter) {
       setResults([])
       setLoading(false)
@@ -122,9 +124,14 @@ export default function TypeAhead({
     const timer = setTimeout(async () => {
       try {
         const data = await searchRef.current(query, filtersRef.current)
-        if (mine === seq.current) setResults(data || [])
+        // An error body or a web page isn't an empty list.
+        if (!Array.isArray(data)) throw new TypeError('search() must resolve to an array')
+        if (mine === seq.current) setResults(data)
       } catch {
-        if (mine === seq.current) setResults([])
+        if (mine === seq.current) {
+          setResults([])
+          setFailed(true)
+        }
       } finally {
         if (mine === seq.current) setLoading(false)
       }
@@ -186,7 +193,7 @@ export default function TypeAhead({
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
         {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
-          <div className={`${block}__status`} role="status">{(query === '' && emptyText) || 'No results'}</div>
+          <div className={`${block}__status`} role="status">{failed ? 'The search didn’t load. Type to try again.' : (query === '' && emptyText) || 'No results'}</div>
         )}
         {/* Announces the list opening to screen readers; not shown. */}
         <div role="status" style={SR_ONLY}>
@@ -283,6 +290,7 @@ const resultShape = PropTypes.shape({
 
 TypeAhead.propTypes = {
   // search(query, filters) -> Promise<result[]>. Consumer-owned (auth, URL, types).
+  // Reject (or resolve to anything but an array) and the list says the search didn't load.
   search: PropTypes.func.isRequired,
   onSelect: PropTypes.func.isRequired,
   placeholder: PropTypes.string,

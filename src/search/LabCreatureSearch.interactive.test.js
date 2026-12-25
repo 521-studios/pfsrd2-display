@@ -126,6 +126,15 @@ describe('LabCreatureSearch', () => {
     assert.strictEqual(q('.CreatureSearch__status').textContent, 'No results')
   })
 
+  it('a search that fails, or answers no list, never says you have no creatures', async () => {
+    const { q } = mount({ community: true }, { get mine() { return Promise.reject(new Error('503')) }, community: undefined })
+    await settle()
+    assert.strictEqual(q('.CreatureSearch__status').textContent, 'The search didn’t load. Type to try again.')
+    act(() => q('[data-testid="lab-scope-community"]').click())
+    await settle()
+    assert.strictEqual(q('.CreatureSearch__status').textContent, 'The search didn’t load. Type to try again.')
+  })
+
   it('clearOnSelect with nothing typed keeps the list', async () => {
     const { picked, all } = mount({ clearOnSelect: true })
     await settle()

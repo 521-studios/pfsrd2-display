@@ -167,14 +167,28 @@ describe('CreatureSearch (interactive)', () => {
     assert.strictEqual(calls.length, 1, 'a short query never searches')
   })
 
-  it('shows "No results" when the search fails or returns nothing', async () => {
+  it('says the search didn\'t load when it fails, until the next one answers', async () => {
     const { search, calls } = deferredSearch()
     mount(search)
     type('zzz')
     await afterDebounce()
     await act(async () => calls[0].reject(new Error('boom')))
     assert.deepStrictEqual(names(), [])
+    assert.strictEqual(status(), 'The search didn’t load. Type to try again.')
+    type('zzzz')
+    assert.strictEqual(status(), 'Searching…')
+    await afterDebounce()
+    await act(async () => calls[1].resolve([]))
     assert.strictEqual(status(), 'No results')
+  })
+
+  it('an answer that is not a list is a failed search', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('zzz')
+    await afterDebounce()
+    await act(async () => calls[0].resolve({ error: 'internal error' }))
+    assert.strictEqual(status(), 'The search didn’t load. Type to try again.')
   })
 
   it('shows "No results" for an empty result set', async () => {
