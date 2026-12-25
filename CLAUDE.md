@@ -227,7 +227,7 @@ When `patches` is provided (merged `applied_patches` from the template API), mod
 - **JSX in .js files** — components use `.js` extension (ported from lets-roll). Vite dev config has a custom `jsxInJs` plugin to handle this. Rollup uses `@rollup/plugin-babel`.
 - **No dice dependency** — `RollableText` + `onRoll` callback replaces lets-roll's `dice.js` + `rollService`. The library never rolls dice — it fires callbacks.
 - **Context over props** — `DisplayContext` provides `monsterName`, `onRoll`, `imageBaseUrl`, `changedPaths`. Components use `useDisplay()` / `useIsChanged()`. No prop threading for shared data.
-- **Schema version as float** — API returns `schema_version` as a number (1.4), not a string. `CreatureStatBlock` coerces to string internally.
+- **Schema version as float** — API returns `schema_version` as a number (1.4), not a string.
 - **Patch paths use JSON Pointer** (RFC 6901) — `/stat_block/defense/ac/value`. Append operations use `/-` suffix.
 - **Edition auto-resolution** — the template API automatically resolves edition mismatches (requesting remastered Elite for a legacy creature uses legacy Elite). Resolution follows same-type alternates first, then curated cross-type equivalents (a remastered creature given the Book of the Dead vampire *template* gets the Monster Core vampire *family* rules). The picker list uses `applicable_to=<edition>` so paired entries never double-list while unpaired other-edition content stays available.
 
