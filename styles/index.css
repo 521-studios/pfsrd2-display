@@ -1224,7 +1224,8 @@
 }
 /* 0m3x, bo4y: a link or roll and the punctuation beside it stay on one line. */
 .Monster__nobreak { white-space: nowrap; }
-.Monster__nobreak :is(.Monster__link, .Monster__edit, .Monster__modifiers) { white-space: normal; } /* a long name or note still wraps inside itself */
+.Monster__nobreak :is(.Monster__skill-name, .Monster__link, .Monster__edit, .Monster__modifiers) { white-space: normal; } /* a long name or note still wraps inside itself */
+.Monster__skill .Monster__link { max-width: calc(100% - 4em); } /* leaves room for the number beside a sentence-long name */
 .Monster__link:hover {
   text-decoration-style: solid;
 }

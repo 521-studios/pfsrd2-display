@@ -33,6 +33,7 @@ describe('punctuation after a roll (bo4y)', () => {
     const h = html(Skills, { skills: [{ name: 'Medicine', value: 9 }, { name: 'Religion', value: 11 }] })
     assert.deepEqual(kept(h), ['Medicine +9,', 'Religion +11'])
     assert.equal(text(h), 'Skills Medicine +9, Religion +11')
+    assert.match(h, /<span class="Monster__skill-name">Medicine<\/span>/) // the name itself may wrap: some are a sentence
   })
 
   it('saves, their own modifiers before the comma', () => {
