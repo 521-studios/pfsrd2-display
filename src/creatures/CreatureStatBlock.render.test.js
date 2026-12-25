@@ -226,6 +226,12 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
       assert.doesNotMatch(html, /Source: PZO2102/)
     })
 
+    it('leaves out an unknown printing (5smr)', () => {
+      const data = corpusOnly()
+      data.corpus.printing = 'unknown'
+      assert.match(render(data), /Corpus: PZO2102, pg. 12</)
+    })
+
     it('offers no AoN loader without an aonid', () => {
       assert.doesNotMatch(render(corpusOnly(), { onLoadMonster: () => {} }), /Monster__alternateLink/)
     })

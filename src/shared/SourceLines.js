@@ -16,7 +16,7 @@ const SourceLines = ({ sources, corpus }) => {
         <div>
           Corpus: {corpus.book}
           {corpus.page ? `, pg. ${corpus.page}` : ''}
-          {corpus.printing ? `, printing ${corpus.printing}` : ''}
+          {corpus.printing && corpus.printing !== 'unknown' ? `, printing ${corpus.printing}` : ''}
         </div>
       ) : null}
     </div>
