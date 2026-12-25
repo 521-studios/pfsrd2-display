@@ -6,12 +6,13 @@ import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
 import { inlineTraits } from '../../shared/utils'
+import { isPathAdded, isPathChanged } from '../../shared/patches'
 import Markdown, { MARKS } from '../../shared/Markdown'
 
 const Ability = (props) => {
   const { ability, i, basePath } = props
   const [umaExpanded, setUmaExpanded] = useState(false)
-  const { editLabel, onEdit, editSpan } = useDisplay()
+  const { editLabel, onEdit, editSpan, changedPaths } = useDisplay()
 
   if (!ability) { return null }
 
@@ -19,8 +20,8 @@ const Ability = (props) => {
   // structured stat line renders only when the prose doesn't already say it, so a
   // template-changed DC (absent from the unchanged text) still shows (lcyx).
   const prose = [ability.text, ability.effect].filter(Boolean).join(' ')
-  const says = (s) =>
-    !!s && new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(prose)
+  const wordRe = (s, flags) => new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`, flags)
+  const says = (s) => !!s && wordRe(s).test(prose)
   const saves = ability.saving_throw
     ? (Array.isArray(ability.saving_throw) ? ability.saving_throw : [ability.saving_throw])
     : []
@@ -53,6 +54,33 @@ const Ability = (props) => {
   if (editSaves.some((e) => !e.field)) show.save = true
   if (editDamage.some((e) => !e.field)) show.damage = true
   const inProse = [...(show.save ? [] : editSaves), ...(show.damage ? [] : editDamage)]
+
+  // A changed save DC or damage is highlighted wherever the ability's text says it, since
+  // the stat line that would show the highlight is usually not printed (y57m). An ability
+  // that is new as a whole has its block highlight instead.
+  // ponytail: dice only, as a flat "5" would also match "5 feet"; one published creature has flat damage.
+  const changedNumbers = basePath && !isPathAdded(changedPaths, basePath)
+    ? [
+      ...saves.map((st, j) => ({
+        path: `${basePath}/saving_throw${Array.isArray(ability.saving_throw) ? `/${j}` : ''}`, says: st.dc && `DC ${st.dc}`,
+      })),
+      ...(Array.isArray(ability.damage) ? ability.damage : []).map((d, j) => ({
+        path: `${basePath}/damage/${j}`, says: /\dd\d/.test(d.formula) && d.formula,
+      })),
+    ].filter((n) => n.says && isPathChanged(changedPaths, n.path))
+    : []
+  // Where content says them, around the edit buttons already there (they highlight themselves).
+  const highlights = (content, buttons = []) => {
+    if (typeof content !== 'string' || MARKS.test(content)) { return buttons }
+    const spans = [...buttons]
+    for (const { path, says } of changedNumbers) {
+      for (const m of content.matchAll(wordRe(says, 'g'))) {
+        const [start, end] = [m.index, m.index + m[0].length]
+        if (!spans.some((t) => start < t.end && t.start < end)) { spans.push({ path, start, end }) }
+      }
+    }
+    return spans
+  }
 
   // A trailing "." goes before the ability text iff a stat line rendered (2ne).
   const period = show.area || show.range || show.save || show.damage ? '.' : ''
@@ -163,7 +191,7 @@ const Ability = (props) => {
     return (
       <div className='Monster__ability_success'>
         <strong className="Monster__ability-label">{name}</strong>
-        {' '}<Markdown text={success} links={ability.links} />
+        {' '}<Markdown text={success} links={ability.links} edits={highlights(success)} />
       </div>
     )
   }
@@ -194,7 +222,7 @@ const Ability = (props) => {
       <span key={k}>
         {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
         {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
-        <Markdown text={seg.content} links={ability.links} edits={inProse.filter((e) => seg.field && e.field === seg.field)} />
+        <Markdown text={seg.content} links={ability.links} edits={highlights(seg.content, inProse.filter((e) => seg.field && e.field === seg.field))} />
       </span>
     ))
 
@@ -213,7 +241,7 @@ const Ability = (props) => {
   // ability's own indexed path (buildChangedPaths marks appended indices).
   // Sub-field highlights (saving_throw, damage) cover in-place
   // modification of existing abilities — added-only, so a DC tweak inside
-  // an existing ability doesn't light the whole block.
+  // an existing ability doesn't light the whole block. `highlights` does the same in the text.
   // NOTE: only saving_throw and damage have inner wrappers because those
   // are the only ability subfields any template modifies in place today.
   // A future template targeting text/range/area/traits needs a matching

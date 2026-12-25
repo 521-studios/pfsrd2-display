@@ -4,6 +4,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Ability from './Ability.js'
 import { DisplayProvider } from '../../context/DisplayContext'
+import { buildChangedPaths } from '../../shared/patches.js'
 
 // 2ne + lcyx: a stat line (area/range/save/damage) puts a "." before the first section;
 // sections run in book order (lead sections, text, effect, stages, Special), each joined
@@ -190,5 +191,43 @@ describe('Ability UMA toggle', () => {
       React.createElement(Ability, { ability: { name: 'Darkvision', universal_monster_ability: { name: 'Darkvision', text: 'x' } } }),
     )
     assert.match(html, /<button type="button" class="Monster__uma-toggle" aria-expanded="false"><strong class="Monster__ability-name">Darkvision<\/strong><\/button>/)
+  })
+})
+
+describe('Ability (render) — a changed number is highlighted in the text (y57m)', () => {
+  const screech = {
+    name: 'Bloodcurdling Screech',
+    text: 'Each creature must attempt a DC 22 Will save, taking 2d6+2 mental damage. A DC 220 check is not it.',
+    failure: 'Frightened 2, and another DC 22 save.',
+    saving_throw: [{ dc: 22, save_type: 'Will', text: 'DC 22 Will save' }],
+    damage: [{ formula: '2d6+2', damage_type: 'mental' }],
+  }
+  const render = (ability, path, op = 'replace') => {
+    const changedPaths = buildChangedPaths([{ template_name: 'Elite', operations: [{ op, path }] }], { a: ability })
+    return renderToStaticMarkup(<DisplayProvider value={{ changedPaths }}><Ability ability={ability} i={0} basePath="/a" /></DisplayProvider>)
+  }
+  const marked = (html) => [...html.matchAll(/<span class="Monster__changed" title="Modified by Elite">(.*?)<\/span>/g)].map((m) => m[1])
+
+  it('marks every mention of a changed DC, and nothing else', () => {
+    const html = render(screech, '/a/saving_throw/0/dc')
+    assert.deepStrictEqual(marked(html), ['DC 22', 'DC 22'])
+    assert.doesNotMatch(html, /<button|Save<\/strong>|[\uE000\uE001]/)
+  })
+
+  it('marks changed damage dice, and a 1.3 saving throw object', () => {
+    assert.deepStrictEqual(marked(render(screech, '/a/damage/0/formula')), ['2d6+2'])
+    assert.deepStrictEqual(marked(render({ ...screech, saving_throw: screech.saving_throw[0] }, '/a/saving_throw/dc')), ['DC 22', 'DC 22'])
+  })
+
+  it('marks nothing for another change, or when the whole ability is new', () => {
+    assert.deepStrictEqual(marked(render(screech, '/a/name')), [])
+    const added = render(screech, '/a', 'add')
+    assert.match(added, /Monster__changed--block/)
+    assert.deepStrictEqual(marked(added), [])
+  })
+
+  it('leaves a flat damage number alone, as it could be any number', () => {
+    const flat = { name: 'Constrict', text: '5 bludgeoning within 5 feet', damage: [{ formula: '5', damage_type: 'bludgeoning' }] }
+    assert.deepStrictEqual(marked(render(flat, '/a/damage/0/formula')), [])
   })
 })
