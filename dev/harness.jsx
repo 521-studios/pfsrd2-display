@@ -20,6 +20,7 @@ import {
   applyItemEffect,
   mergeItemPatches,
   customizedItem,
+  entryKey,
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
@@ -178,7 +179,7 @@ function RulesDetail({ entry }) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${entry.game_id}/full`)
+        const res = await fetch(`${API}/entries/${entryKey(entry)}/full`)
         if (!res.ok) throw new Error(`Could not load ${entry.name} (${res.status}).`)
         const full = await res.json()
         if (!cancelled) setData(full.entry ? full.entry : full)
@@ -242,7 +243,7 @@ function labSource(creature, base) {
 }
 
 // The pick's /ref is a pfsrd2 creature: a changed one carries the finished block in
-// `json`, an unchanged one is just the published creature's game_id and version.
+// `json`, an unchanged one is just the published creature's ids and version.
 function LabDetail({ creature, user, onLoadMonster }) {
   // Read at fetch time, not a dependency: a silent renewal replaces the user every 15
   // minutes, and that shouldn't blank and refetch the open block.
@@ -269,14 +270,14 @@ function LabDetail({ creature, user, onLoadMonster }) {
         let data = ref.json
         if (!data) {
           const params = new URLSearchParams(ref.version ? { version: ref.version } : {})
-          const full = await fetch(`${API}/entries/${ref.game_id}/full?${params}`)
+          const full = await fetch(`${API}/entries/${entryKey(ref)}/full?${params}`)
           if (!full.ok) throw new Error(`Could not load ${creature.name} (${full.status}).`)
           data = await full.json()
         }
         if (cancelled) return
         setBlock(data)
         // The base only feeds the "based on" line, so a failure here leaves the block up.
-        const baseId = ref.base?.game_id || ref.game_id
+        const baseId = entryKey(ref.base) || entryKey(ref)
         if (baseId) {
           try {
             const res = await fetch(`${API}/entries/${baseId}`)
@@ -408,7 +409,7 @@ function ItemDetail({ item }) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${item.game_id}/full`)
+        const res = await fetch(`${API}/entries/${entryKey(item)}/full`)
         const full = await res.json()
         if (!cancelled) setData(full.entry ? full.entry : full)
       } catch (e) {
@@ -426,7 +427,7 @@ function ItemDetail({ item }) {
     try {
       // fetchJson resolves to null on a non-OK response (it doesn't throw), so guard
       // it explicitly — otherwise the panel would dead-end on eligibility=null.
-      const elig = await fetchEligible({ get: fetchJson, itemGameId: item.game_id })
+      const elig = await fetchEligible({ get: fetchJson, itemGameId: entryKey(item) })
       if (!elig) throw new Error('Could not load what can be applied to this item.')
       setEligibility(elig)
     } catch (e) {
@@ -444,7 +445,7 @@ function ItemDetail({ item }) {
       try {
         const res = await applyItemEffect({
           post: signedPost,
-          itemGameId: item.game_id,
+          itemGameId: entryKey(item),
           item: current,
           effectGameId,
           grade,
@@ -490,8 +491,8 @@ function ItemDetail({ item }) {
           onNameChange={setName}
           stack={stack}
           loading={applying}
-          onApply={(candidate, { grade, form, price }) => applyEffect(candidate.game_id, grade, form, price)}
-          onApplySpell={(spell) => applyEffect(spell.game_id)}
+          onApply={(candidate, { grade, form, price }) => applyEffect(entryKey(candidate), grade, form, price)}
+          onApplySpell={(spell) => applyEffect(entryKey(spell))}
           onRemoveLast={() => setStack((s) => s.slice(0, -1))}
           onClearAll={() => setStack([])}
           searchSpells={searchSpells}
@@ -573,12 +574,13 @@ function TemplateBar({ edition, templateStack, onApply, onRemoveLast, onClearAll
 // --- Detail Panel ---
 
 // --- Deep links ---
-// Stable URL contract: ?creature=<game_id>&v=<schema_version>&stack=<b64url>
-// where stack encodes [{g: template_game_id, s: [SelectionChoice...]}, ...].
+// Stable URL contract: ?creature=<id>&v=<schema_version>&stack=<b64url>
+// where stack encodes [{g: <template id>, s: [SelectionChoice...]}, ...]. Ids are entry
+// ids; older links carry game_ids, which the API still takes.
 // The same state feeds "report a problem" reproduction context.
 function encodeStack(templateStack) {
   const entries = templateStack.map((e) => {
-    const out = { g: e.template.game_id }
+    const out = { g: entryKey(e.template) }
     if (e.selections && e.selections.length > 0) out.s = e.selections
     return out
   })
@@ -602,7 +604,7 @@ function decodeStack(param) {
 function writeDeepLink(selected, schemaVersion, defaultVersion, templateStack) {
   const params = new URLSearchParams()
   if (selected) {
-    params.set('creature', selected.game_id)
+    params.set('creature', entryKey(selected))
     if (schemaVersion && schemaVersion !== defaultVersion) params.set('v', schemaVersion)
     if (templateStack.length > 0) params.set('stack', encodeStack(templateStack))
   }
@@ -639,7 +641,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setTemplateStack([])
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${selected.game_id}`)
+        const res = await fetch(`${API}/entries/${entryKey(selected)}`)
         const data = await res.json()
         if (data.versions) {
           setVersions(data.versions)
@@ -665,7 +667,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     ;(async () => {
       try {
         const params = new URLSearchParams({ version: schemaVersion })
-        const res = await fetch(`${API}/entries/${selected.game_id}/full?${params}`)
+        const res = await fetch(`${API}/entries/${entryKey(selected)}/full?${params}`)
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
         const data = await res.json()
         setOriginalCreature(data)
@@ -700,13 +702,13 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       post: signedApplyPost,
       get: fetchJson,
       creature: currentCreature,
-      templateGameId: template.game_id,
+      templateGameId: entryKey(template),
     })
 
     selSeq.current++ // invalidate selections applies raced against this push
     setTemplateStack((prev) => [
       ...prev,
-      { template: { game_id: template.game_id, name: template.name }, ...applied, selections: [] },
+      { template: { entry_id: template.entry_id, game_id: template.game_id, name: template.name }, ...applied, selections: [] },
     ])
     } finally {
       setTmplBusy(false)
@@ -738,7 +740,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         : originalCreature
       const applyBody = JSON.stringify({
         creature: base,
-        template_game_id: last.template.game_id,
+        template_game_id: entryKey(last.template),
         selections: choices,
       })
       // Same signed POST as the template-apply flow, but the seq guard must sit
@@ -812,7 +814,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
           // separate /entries lookup needed.
           const name = (applied.templateData && applied.templateData.name) || entry.g
           stack.push({
-            template: { game_id: entry.g, name },
+            template: { entry_id: applied.templateData?.['entry-id'], game_id: applied.templateData?.['game-id'] || entry.g, name },
             ...applied,
             selections: entry.s || [],
           })
@@ -868,17 +870,17 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         <>
           <div style={styles.topBar}>
             {/* Keyed on what the link encodes, so a shown fallback link never goes stale. */}
-            <ShareLink key={`${selected.game_id}:${schemaVersion}:${templateStack.length}`} />
+            <ShareLink key={`${entryKey(selected)}:${schemaVersion}:${templateStack.length}`} />
             <ReportProblem
               creature={displayedCreature}
-              creatureGameId={selected && selected.game_id}
+              creatureId={entryKey(selected)}
               schemaVersion={schemaVersion}
               templateStack={templateStack}
             />
           </div>
           {templateStack.length > 0 && (
             <SelectionsPanel
-              key={`${templateStack.length}-${templateStack[templateStack.length - 1].template.game_id}`}
+              key={`${templateStack.length}-${entryKey(templateStack[templateStack.length - 1].template)}`}
               entry={templateStack[templateStack.length - 1]}
               baseCreature={templateStack.length > 1
                 ? templateStack[templateStack.length - 2].creature
@@ -1051,7 +1053,7 @@ function SpellSwapBuilder({ baseCreature, selection, edition, swapped, onAdd }) 
     // The engine owns swap semantics: it validates trait + rank and builds
     // the replacement entry. The client sends only names and ids.
     onAdd(
-      { from: fromSpell, replacement_game_id: chosen.game_id },
+      { from: fromSpell, replacement_entry_id: chosen.entry_id, replacement_game_id: chosen.game_id },
       `${fromSpell} → ${chosen.name.toLowerCase()} (${rankEntry ? rankEntry.label : rank})`,
       fromSpell
     )
@@ -1108,7 +1110,7 @@ function SpellCombobox({ options, value, disabled, placeholder, onChange }) {
 
   // Same-name printings (Arms of Nature in Rage of Elements AND Divine
   // Mysteries) must be tellable apart and individually selectable: label
-  // duplicates with their source and commit the full option (by game_id).
+  // duplicates with their source and commit the full option (by entryKey).
   const dupes = new Set()
   {
     const seen = new Set()
@@ -1189,7 +1191,7 @@ function SpellCombobox({ options, value, disabled, placeholder, onChange }) {
           {shown.length === 0 && <div style={styles.comboEmpty}>no matches</div>}
           {shown.map((o, i) => (
             <div
-              key={o.game_id}
+              key={entryKey(o)}
               role="option"
               aria-selected={i === active}
               style={i === active
@@ -1414,7 +1416,7 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
 // deep-link state (creature + schema + template stack + selections): the
 // released user only types what's wrong. POST /defects (engine contract,
 // wyrd pattern) — accepted defects are replayable by triage.
-function ReportProblem({ creature, creatureGameId, schemaVersion, templateStack }) {
+function ReportProblem({ creature, creatureId, schemaVersion, templateStack }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [flaggedPath, setFlaggedPath] = useState('')
@@ -1427,15 +1429,14 @@ function ReportProblem({ creature, creatureGameId, schemaVersion, templateStack 
     try {
       const body = JSON.stringify({
         reason,
-        // entry metadata game_id is always present; the full doc's
-        // "game-id" is a fallback (older schema versions may lack it)
-        creature_game_id: creatureGameId || creature['game-id'] || creature.game_id || '',
+        // The report has one id field, and the API looks either id up.
+        creature_game_id: creatureId || entryKey(creature) || '',
         creature_name: creature.name,
         edition: creature.edition,
         schema_version: String(schemaVersion || ''),
         flagged_path: flaggedPath,
         template_stack: templateStack.map((e) => {
-          const out = { g: e.template.game_id }
+          const out = { g: entryKey(e.template) }
           if (e.selections && e.selections.length > 0) out.s = e.selections
           return out
         }),
@@ -1580,7 +1581,7 @@ function App() {
     setCollapsed(true)
   }
 
-  // Deep-link restore: ?creature=<gid>&v=<schema>&stack=<b64url>
+  // Deep-link restore: ?creature=<id>&v=<schema>&stack=<b64url>
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const gid = params.get('creature')
@@ -1605,8 +1606,8 @@ function App() {
 
   const picked = { creatures: selected, items: selectedItem, rules: selectedRule, lab: selectedLab }[mode]
   const pickedName = picked?.name
-  // LabCreatureSearch marks its open row by Lab id; the others by game_id.
-  const pickedId = mode === 'lab' ? picked?.id : picked?.game_id
+  // LabCreatureSearch marks its open row by Lab id; the others by entryKey.
+  const pickedId = mode === 'lab' ? picked?.id : entryKey(picked)
   const phone = {
     current: pickedId,
     onFilterCount: setFilterCount,

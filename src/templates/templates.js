@@ -71,7 +71,8 @@ export async function listTemplates({ get, edition, pageSize = 20 }) {
 // applyTemplate applies one template to a creature and returns the resolved
 // { patches, creature }. `post(bodyString) => Promise<Response>` is consumer-
 // supplied (it adds Content-Type + any auth/OAC headers). `selections` is
-// optional — omitted for elite/weak and no-selection templates.
+// optional — omitted for elite/weak and no-selection templates. `templateGameId`
+// takes the template's entryKey (an entry id, or a game_id).
 export async function applyTemplate({ post, get, creature, templateGameId, selections }) {
   const body =
     selections && selections.length > 0

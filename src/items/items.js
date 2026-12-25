@@ -10,7 +10,8 @@
 //   { item, runes: { fundamental, property }, materials, spells }
 // where spells is the holder's constraints ({ holder, max_rank, excluded_types,
 // constraint_text }) or absent when the item isn't a spell holder. `get(path) =>
-// Promise<json>` is consumer-supplied.
+// Promise<json>` is consumer-supplied. `itemGameId` takes the item's entryKey (an
+// entry id, or a game_id).
 export async function fetchEligible({ get, itemGameId }) {
   return get(`/entries/${itemGameId}/eligible`)
 }
@@ -20,7 +21,7 @@ export async function fetchEligible({ get, itemGameId }) {
 // endpoint's { item, applied, patches }. `grade` is optional (a graded rune's level;
 // a material's low/standard/high). For a material, `form` names a shield form and
 // `price: 'replace'` makes the grade's price replace the item's (the API adds it by
-// default). `post(path, bodyString) =>
+// default). `itemGameId` and `effectGameId` take an entryKey. `post(path, bodyString) =>
 // Promise<Response>` is consumer-supplied (it adds Content-Type + auth/OAC headers).
 // On a non-2xx the thrown error carries `.status` and `.body` so the caller can show
 // the boundary refusal (409) distinctly from a server fault.

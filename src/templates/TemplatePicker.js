@@ -1,5 +1,6 @@
 import React, { useRef } from 'react'
 import PropTypes from 'prop-types'
+import { entryKey } from '../shared/entryKey'
 
 // TemplatePicker is the presentational control for applying/stacking templates:
 // a dropdown to add one, plus tags for the applied stack (remove-last / clear-all).
@@ -31,7 +32,7 @@ export default function TemplatePicker({
           disabled={loading}
           defaultValue=""
           onChange={(e) => {
-            const t = templates.find((t) => t.game_id === e.target.value)
+            const t = templates.find((t) => entryKey(t) === e.target.value)
             if (t) onApply(t)
             e.target.value = '' // reset so the same template can be applied again (stacking)
           }}
@@ -40,7 +41,7 @@ export default function TemplatePicker({
             {loading ? 'Applying…' : '+ Add template'}
           </option>
           {templates.map((t) => (
-            <option key={t.game_id} value={t.game_id}>
+            <option key={entryKey(t)} value={entryKey(t)}>
               {t.name}
             </option>
           ))}
@@ -77,7 +78,7 @@ export default function TemplatePicker({
 
 TemplatePicker.propTypes = {
   templates: PropTypes.arrayOf(
-    PropTypes.shape({ game_id: PropTypes.string, name: PropTypes.string }),
+    PropTypes.shape({ entry_id: PropTypes.string, game_id: PropTypes.string, name: PropTypes.string }),
   ),
   // stack entries carry at least { template: { name } } (the applied provenance).
   stack: PropTypes.arrayOf(

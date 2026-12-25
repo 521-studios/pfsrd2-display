@@ -7,9 +7,11 @@ const OPENABLE = new Set(['Conditions', 'Spells', 'Skills'])
 
 export const isOpenable = (link) => !!link && OPENABLE.has(link['game-obj'])
 
-// What onOpenLink receives. Links carry an aonid; a game_id only if the data has one.
+// What onOpenLink receives. Links carry an aonid; an
+// entry_id or game_id only if the data has one.
 export function linkPayload(link) {
   const p = { 'game-obj': link['game-obj'], aonid: link.aonid, name: link.name }
+  if (link['entry-id']) p.entry_id = link['entry-id']
   if (link['game-id']) p.game_id = link['game-id']
   return p
 }

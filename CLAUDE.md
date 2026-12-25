@@ -92,12 +92,12 @@ and "Saving Throw". See the harness's Rules mode for the wiring. Classes:
 it, skills, listed spells, condition immunities, Recall Knowledge skills, and the
 first mention of each Conditions/Spells/Skills link in ability, UMA and section
 text become `<button class="Monster__link">`s. The callback gets
-`{'game-obj', aonid, name}`, plus `game_id` when the link carries one; links in
-the data have an aonid, not a game_id, so the consumer resolves the entry with
+`{'game-obj', aonid, name}`, plus `entry_id` or `game_id` when the link carries one.
+With neither, the consumer resolves the entry with
 pfsrd2-data-api's `GET /entries/by-aonid/{game-obj}/{aonid}` (`game-obj` exactly
 as the link carries it). One match returns `{entry, versions}`, like
-`/entries/{game_id}`; a reprint returns `{matches: [...]}`. Then fetch
-`/entries/<game_id>/full` for the card.
+`/entries/{entry_id}`; a reprint returns `{matches: [...]}`. Then fetch
+`/entries/<entry_id>/full` for the card.
 
 ## Editing values
 
@@ -183,6 +183,12 @@ import { CreatureSearch, ItemSearch } from '@521studios/pfsrd2-display'
   CreatureSearch and ItemSearch.
 - `search` must resolve to an array (`[]` for no matches). If it rejects, or resolves
   to anything else (`null` included), the list says the search didn't load.
+- **Open a pick by `entryKey(row)`**, not `row.game_id`: two entries can share a game_id
+  (the Phantasmal Minion monster and spell). `entryKey` gives the entry id, or the
+  game_id when there is none, from a row, a ContentRef or an entry's JSON.
+  pfsrd2-data-api takes either wherever it takes an id, so pass it as `itemGameId`,
+  `effectGameId` and `templateGameId` too. `current` is compared with it. Store both
+  ids (521-architect `content-ref.md`, "Entry ids").
 - Filter BEM classes to override: `.CreatureSearch__chip` / `__chip-input` /
   `__chip-option`, `.ItemSearch__facet-select`, `.*__level-input` (+ the same
   `__chip*` set).

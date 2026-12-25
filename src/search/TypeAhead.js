@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { SAVE_NAMES } from '../shared/pf2e'
+import { entryKey } from '../shared/entryKey'
 
 // levelText is a row's level, or "min–max" for an item whose variants span levels
 // (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
@@ -39,8 +40,8 @@ function rawPrice(r) {
 }
 
 // TypeAhead is the shared type-ahead behind CreatureSearch and ItemSearch — both
-// search the same suggest endpoint and get the same result shape ({game_id, name,
-// type, level, edition, alternate?}), so they differ only in BEM block name, test
+// search the same suggest endpoint and get the same result shape ({entry_id, game_id,
+// name, type, level, edition, alternate?}), so they differ only in BEM block name, test
 // ids, and placeholder. Not exported; use the presets.
 //
 // The library owns the timing (debounce + a monotonic stale-response guard); the
@@ -201,10 +202,10 @@ export default function TypeAhead({
         </div>
         {results.map((r, i) => (
           <TypeAheadResult
-            key={r.game_id}
+            key={entryKey(r)}
             id={`${listId}-${i}`}
             selected={i === active}
-            current={current != null && r.game_id === current}
+            current={current != null && entryKey(r) === current}
             onHover={() => setActive(i)}
             result={r}
             onSelect={pick}
@@ -279,6 +280,7 @@ function TypeAheadResult({ id, selected, current, onHover, result, onSelect, blo
 }
 
 const resultShape = PropTypes.shape({
+  entry_id: PropTypes.string,
   game_id: PropTypes.string,
   name: PropTypes.string,
   type: PropTypes.string,
@@ -307,7 +309,7 @@ TypeAhead.propTypes = {
   autoFocus: PropTypes.bool, // default true; false keeps phone keyboards down on mount
   resetKey: PropTypes.any, // on change, the rows go at once and the query stays; pair with a filters change
   emptyText: PropTypes.string, // said instead of "No results" when nothing is typed
-  current: PropTypes.string, // fm8k: game_id of the entry open beside the list; its row is marked
+  current: PropTypes.string, // fm8k: entryKey of the entry open beside the list; its row is marked
 }
 
 TypeAheadResult.propTypes = {
@@ -315,6 +317,7 @@ TypeAheadResult.propTypes = {
   selected: PropTypes.bool.isRequired,
   onHover: PropTypes.func.isRequired,
   result: PropTypes.shape({
+    entry_id: PropTypes.string,
     game_id: PropTypes.string,
     name: PropTypes.string,
     type: PropTypes.string,
