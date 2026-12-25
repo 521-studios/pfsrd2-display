@@ -163,6 +163,10 @@ describe('Ability (render) — a save with no DC number', () => {
     assert.match(text(html({ save_type: 'Fort', text: 'DC 16 Fortitude.' })), /Saving Throw DC 16 Fortitude\. Rest\./)
   })
 
+  it('falls back to the save type when there is no text either', () => {
+    assert.match(text(html({ save_type: 'Fort' })), /Saving Throw DC Fortitude\. Rest\./)
+  })
+
   it('still prints the number when there is one', () => {
     assert.match(text(html({ save_type: 'Will', dc: 30, text: 'DC 28 Will' })), /Saving Throw DC 30 Will\. Rest\./)
   })
