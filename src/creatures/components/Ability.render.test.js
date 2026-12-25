@@ -227,8 +227,13 @@ describe('Ability (render) — a changed number is highlighted in the text (y57m
   })
 
   it('leaves a longer formula that starts with the changed one alone', () => {
-    const claws = { name: 'Claws', text: 'Deals 2d6 fire, or 2d6+4 cold.', damage: [{ formula: '2d6', damage_type: 'fire' }] }
+    const claws = { name: 'Claws', text: 'Deals 2d6 fire, or 2d6+4 cold, or 2d6-1 acid.', damage: [{ formula: '2d6', damage_type: 'fire' }] }
     assert.deepStrictEqual(marked(render(claws, '/a/damage/0/formula')), ['2d6'])
+  })
+
+  it('prints the damage line when the text says only a longer formula', () => {
+    const claws = { name: 'Claws', text: 'Deals 2d6+2 fire.', damage: [{ formula: '2d6', damage_type: 'fire' }] }
+    assert.match(render(claws, '/a/damage/0/formula'), /Damage<\/strong> 2d6 fire/)
   })
 
   it('copes with text that holds a mark, and a stage with no text', () => {

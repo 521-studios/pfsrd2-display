@@ -9,8 +9,9 @@ import { inlineTraits } from '../../shared/utils'
 import { isPathAdded, isPathChanged } from '../../shared/patches'
 import Markdown, { MARKS } from '../../shared/Markdown'
 
-const wordRe = (s, after = '', flags = '') =>
-  new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w${after})`, flags)
+// "2d6" isn't said by "2d6+4".
+const wordRe = (s, flags = '') =>
+  new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|[+−–-]\\d)`, flags)
 
 // A changed save DC or damage is highlighted wherever the ability's text says it, since
 // the stat line that would show the highlight is usually not printed (y57m). An ability
@@ -27,12 +28,12 @@ const changedNumbers = (ability, basePath, saves, changedPaths) => {
   ].filter((n) => n.says && isPathChanged(changedPaths, n.path))
 }
 
-// buttons, plus where content says each changed number outside them. "2d6" isn't said by "2d6+4".
+// buttons, plus where content says each changed number outside them.
 const withHighlights = (content, buttons, numbers) => {
   if (typeof content !== 'string' || MARKS.test(content)) { return buttons }
   const spans = [...buttons]
   for (const { path, says } of numbers) {
-    for (const m of content.matchAll(wordRe(says, '|[+−–-]\\d', 'g'))) {
+    for (const m of content.matchAll(wordRe(says, 'g'))) {
       const [start, end] = [m.index, m.index + m[0].length]
       if (!spans.some((t) => start < t.end && t.start < end)) { spans.push({ path, start, end }) }
     }

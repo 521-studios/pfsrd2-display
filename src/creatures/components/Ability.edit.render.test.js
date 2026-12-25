@@ -101,6 +101,13 @@ describe('Ability edit buttons', () => {
     assert.strictEqual([...html.matchAll(/class="Monster__changed"/g)].length, 2)
   })
 
+  it('keep a button that covers more than the changed number whole', () => {
+    const changedPaths = buildChangedPaths([{ operations: [{ op: 'replace', path: '/a/saving_throw/0/dc', value: 22 }] }], { a: breath })
+    const html = render({ ...editing, changedPaths, editSpan: (p) => (p.includes('damage') ? spans[p] : at('(DC 22 basic')) })
+    assert.deepStrictEqual(buttons(html).map((b) => b.textContent), ['2d6', '(DC 22 basic'])
+    assert.strictEqual([...html.matchAll(/class="Monster__changed"/g)].length, 1)
+  })
+
   it('keep the same button, and its focus, when the editor opens', async () => {
     const { window } = new JSDOM('<div id="root"></div>')
     Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true })
