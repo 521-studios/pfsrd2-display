@@ -117,6 +117,10 @@ const Ability = (props) => {
           <React.Fragment key={j}>
           {j > 0 ? ', ' : ''}
           <Changed path={basePath ? (isArray ? `${basePath}/saving_throw/${j}` : `${basePath}/saving_throw`) : null}>
+            {!st.dc && st.text ? (
+              // No number: the printed text is the rule for setting the DC. The line adds its own full stop.
+              <Markdown text={st.text.replace(/\.\s*$/, '')} links={ability.links} />
+            ) : (
             <span>
               DC{st.dc ? ` ${st.dc}` : ''}
               {st.basic || st.result === 'basic' ? ' basic' : ''}
@@ -124,6 +128,7 @@ const Ability = (props) => {
               {st.result && st.result !== 'basic' ? ` ${st.result}` : ''}
               <Modifiers modifiers={st.modifiers} />
             </span>
+            )}
           </Changed>
           </React.Fragment>
         ))}
