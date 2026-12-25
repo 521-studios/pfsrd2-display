@@ -72,7 +72,7 @@ export default function TypeAhead({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false) // the last search threw or didn't answer a list (claa)
+  const [failed, setFailed] = useState(false)
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
   const [active, setActive] = useState(-1)
   const listId = useId()

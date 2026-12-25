@@ -182,6 +182,18 @@ describe('CreatureSearch (interactive)', () => {
     assert.strictEqual(status(), 'No results')
   })
 
+  it('an old search that fails late leaves the newer answer alone', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('gob')
+    await afterDebounce()
+    type('gobl')
+    await afterDebounce()
+    await act(async () => calls[1].resolve([]))
+    await act(async () => calls[0].reject(new Error('slow failure')))
+    assert.strictEqual(status(), 'No results')
+  })
+
   it('an answer that is not a list is a failed search', async () => {
     const { search, calls } = deferredSearch()
     mount(search)
