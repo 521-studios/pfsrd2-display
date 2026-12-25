@@ -13,8 +13,8 @@ const Skill = (props) => {
   if (!skill) { return null }
 
   return (
-    <span className='Monster__skill' key={i}>
-      <EntryLink link={skill.link}>{skill.name}</EntryLink><Modifiers modifiers={skill.modifiers} />&nbsp;
+    <span className="Monster__skill Monster__nobreak" key={i}>
+      <EntryLink link={skill.link}><span className="Monster__skill-name">{skill.name}</span></EntryLink><Modifiers modifiers={skill.modifiers} />&nbsp;
       <Changed path={changePath}>
         <RollableText type="d20" label={`${monsterName} ${skill.name}`} name={skill.name} formula={`1d20${decoratedNumber(skill.value)}`}>
           {decoratedNumber(skill.value)}

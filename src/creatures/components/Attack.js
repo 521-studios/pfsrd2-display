@@ -115,11 +115,11 @@ const Attack = (props) => {
             {decoratedNumber(attack.bonus.bonuses[0])}
           </RollableText>
           {' '}
-          [<RollableText type="d20" label={`${attack.name} ${attack.weapon} (2nd attack)`} name={`${attack.weapon} second attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[1])}`}>
+          <span className="Monster__nobreak">[<RollableText type="d20" label={`${attack.name} ${attack.weapon} (2nd attack)`} name={`${attack.weapon} second attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[1])}`}>
             {decoratedNumber(attack.bonus.bonuses[1])}
           </RollableText>/<RollableText type="d20" label={`${attack.name} ${attack.weapon} (3rd attack)`} name={`${attack.weapon} third attack`} formula={`1d20${decoratedNumber(attack.bonus.bonuses[2])}`}>
             {decoratedNumber(attack.bonus.bonuses[2])}
-          </RollableText>]
+          </RollableText>]</span>
         </Changed>
       )
     }

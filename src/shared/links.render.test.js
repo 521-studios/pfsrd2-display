@@ -14,7 +14,7 @@ import Knowledges from '../creatures/components/Knowledges.js'
 
 const link = (obj, name, extra = {}) => ({ type: 'link', 'game-obj': obj, aonid: 7, name, alt: name, ...extra })
 const withOpen = (el) => React.createElement(DisplayProvider, { value: { onOpenLink: () => {}, monsterName: 'Ghoul' } }, el)
-const buttons = (html) => [...html.matchAll(/<button[^>]*class="Monster__link"[^>]*>(.*?)<\/button>/g)].map((m) => m[1])
+const buttons = (html) => [...html.matchAll(/<button[^>]*class="Monster__link"[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<\/?span[^>]*>/g, ''))
 
 describe('injectLinks', () => {
   it('buttons the first whole-word mention, case-insensitively, keeping the text', () => {

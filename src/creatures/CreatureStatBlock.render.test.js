@@ -80,13 +80,13 @@ describe('CreatureStatBlock (render)', () => {
   it('renders the core stat lines from the stat block', () => {
     const html = render(creature({ schema_version: 1.4 }))
     assert.match(html, /Perception<\/strong> <span>\+7</)
-    assert.match(html, /Acrobatics\s<span>\+7</) // Skill joins name/value with &nbsp;
+    assert.match(html, /Acrobatics<\/span>\s<span>\+7</) // Skill joins name/value with &nbsp;
     assert.match(html, /Dex<\/strong> <span>\+4</)
     assert.match(html, /AC <\/strong>15/)
     assert.match(html, /Ref<\/strong> <span>\+9</)
     assert.match(html, /HP<\/strong> 24/)
     assert.match(html, /35 feet/)
-    assert.match(html, /jaws <span>\+9<\/span> \[<span>\+4<\/span>\/<span>-1<\/span>\]/)
+    assert.match(html, /jaws <span>\+9<\/span> <span class="Monster__nobreak">\[<span>\+4<\/span>\/<span>-1<\/span>\]<\/span>/)
     assert.match(html, /1d6\+2<\/span> piercing/)
   })
 

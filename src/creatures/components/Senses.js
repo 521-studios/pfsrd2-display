@@ -29,13 +29,12 @@ const Senses = (props) => {
   return (
     <div className='Monster__senses'>
       <div>
-        <strong className="Monster__heading">Perception</strong>{' '}
-        <Changed path="/stat_block/senses/perception/value">
+        <span className="Monster__nobreak"><strong className="Monster__heading">Perception</strong>{' '}<Changed path="/stat_block/senses/perception/value">
           <RollableText type="d20" label={`${monsterName} Initiative`} name="Perception" formula={`1d20${decoratedNumber(perception.value)}`}>
             {decoratedNumber(perception.value)}
           </RollableText>
         </Changed>
-        <Modifiers modifiers={perception.modifiers} />{comma(-1, special_senses, "; ")}
+        <Modifiers modifiers={perception.modifiers} />{comma(-1, special_senses, ';')}</span>{comma(-1, special_senses, ' ')}
         {special_senses ? special_senses.map((ss, i) => {
           const path = `/stat_block/senses/special_senses/${i}`
           return (
