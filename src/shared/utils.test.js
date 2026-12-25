@@ -60,7 +60,7 @@ describe('decoratedNumber', () => {
     assert.strictEqual(decoratedNumber(-3), '-3')
   })
 
-  it('returns +0 for zero', () => {
-    assert.strictEqual(decoratedNumber(0), '0')
+  it('returns +0 for zero: a bare 0 makes the roll 1d200', () => {
+    assert.strictEqual(decoratedNumber(0), '+0')
   })
 })

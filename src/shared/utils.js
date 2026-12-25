@@ -16,5 +16,5 @@ export function inlineTraits(traits) {
 }
 
 export function decoratedNumber(value) {
-  return value > 0 ? `+${value}` : `${value}`
+  return value >= 0 ? `+${value}` : `${value}`
 }
