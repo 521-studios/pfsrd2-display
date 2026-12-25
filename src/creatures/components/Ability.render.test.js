@@ -197,7 +197,7 @@ describe('Ability UMA toggle', () => {
 describe('Ability (render) — a changed number is highlighted in the text (y57m)', () => {
   const screech = {
     name: 'Bloodcurdling Screech',
-    text: 'Each creature must attempt a DC 22 Will save, taking 2d6+2 mental damage. A DC 220 check is not it.',
+    text: 'Each creature must attempt a DC 22 Will save, taking 2d6+2 mental damage. A DC 220 check is not it. Later, DC 22 again.',
     failure: 'Frightened 2, and another DC 22 save.',
     saving_throw: [{ dc: 22, save_type: 'Will', text: 'DC 22 Will save' }],
     damage: [{ formula: '2d6+2', damage_type: 'mental' }],
@@ -210,13 +210,13 @@ describe('Ability (render) — a changed number is highlighted in the text (y57m
 
   it('marks every mention of a changed DC, and nothing else', () => {
     const html = render(screech, '/a/saving_throw/0/dc')
-    assert.deepStrictEqual(marked(html), ['DC 22', 'DC 22'])
+    assert.deepStrictEqual(marked(html), ['DC 22', 'DC 22', 'DC 22'])
     assert.doesNotMatch(html, /<button|Save<\/strong>|[\uE000\uE001]/)
   })
 
   it('marks changed damage dice, and a 1.3 saving throw object', () => {
     assert.deepStrictEqual(marked(render(screech, '/a/damage/0/formula')), ['2d6+2'])
-    assert.deepStrictEqual(marked(render({ ...screech, saving_throw: screech.saving_throw[0] }, '/a/saving_throw/dc')), ['DC 22', 'DC 22'])
+    assert.deepStrictEqual(marked(render({ ...screech, saving_throw: screech.saving_throw[0] }, '/a/saving_throw/dc')), ['DC 22', 'DC 22', 'DC 22'])
   })
 
   it('marks nothing for another change, or when the whole ability is new', () => {
@@ -224,6 +224,16 @@ describe('Ability (render) — a changed number is highlighted in the text (y57m
     const added = render(screech, '/a', 'add')
     assert.match(added, /Monster__changed--block/)
     assert.deepStrictEqual(marked(added), [])
+  })
+
+  it('leaves a longer formula that starts with the changed one alone', () => {
+    const claws = { name: 'Claws', text: 'Deals 2d6 fire, or 2d6+4 cold.', damage: [{ formula: '2d6', damage_type: 'fire' }] }
+    assert.deepStrictEqual(marked(render(claws, '/a/damage/0/formula')), ['2d6'])
+  })
+
+  it('copes with text that holds a mark, and a stage with no text', () => {
+    const odd = { ...screech, text: `\uE000${screech.text}`, stages: [{ name: 'Stage 1' }] }
+    assert.deepStrictEqual(marked(render(odd, '/a/saving_throw/0/dc')), ['DC 22'])
   })
 
   it('leaves a flat damage number alone, as it could be any number', () => {

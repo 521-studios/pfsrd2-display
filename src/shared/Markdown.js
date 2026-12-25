@@ -107,7 +107,7 @@ function get_action_image(action_name) {
 export const MARKS = /[\uE000\uE001]/
 
 // Swaps the marks for the button and highlight that Editable and Changed (Changed.js)
-// render; keep the two alike. An edit with no label is only a highlight.
+// render; keep the two alike.
 function injectEdits(html, edits, changedPaths) {
   let i = 0
   const close = []
