@@ -28,7 +28,9 @@ import { itemPrice } from '../shared/pf2e'
 //     to reopen the full choice.
 // `variant` is the selected index (or -1/undefined for none); `onVariantChange(index)`
 // persists the pick (the consumer owns/requires it).
-const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patches = null }) => {
+// `heading` heads a chosen version in place of its own name, for an item the GM has named
+// ("Scroll of Mending", not "1st-rank Scroll"); the version list keeps the real names.
+const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, heading, patches = null }) => {
   // "Reopen the choice" is a local view toggle; the chosen index still lives with
   // the consumer. Reset it when the item itself changes.
   const [choosing, setChoosing] = useState(false)
@@ -100,7 +102,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, patc
   // and the lowest version level with a "+" (the book's rune-family convention).
   const variantLevels = allVariants.map((v) => v.level).filter((l) => l !== undefined && l !== null)
   const familyLevel = hasVariants && variantLevels.length ? Math.min(...variantLevels) : stat_block.level
-  const headerName = locked ? chosen.name : data.name
+  const headerName = locked ? (heading || chosen.name) : data.name
   const headerLevel = locked
     ? (chosen.level !== undefined && chosen.level !== null ? `Item ${chosen.level}` : null)
     : (familyLevel !== undefined && familyLevel !== null ? `Item ${familyLevel}${hasVariants ? '+' : ''}` : null)
@@ -385,6 +387,7 @@ ItemCard.propTypes = {
   maskLabel: PropTypes.string,
   variant: PropTypes.number, // selected index into stat_block.variants (-1 = none)
   onVariantChange: PropTypes.func, // (index) => void; makes the versions selectable
+  heading: PropTypes.string, // replaces a chosen version's name in the header only
   patches: PropTypes.array // merged apply patch groups (mergeItemPatches) → change-highlighting
 }
 

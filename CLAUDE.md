@@ -297,7 +297,7 @@ All visual elements use BEM-style class names under `.Monster__*`. Override in y
 | `.MonsterCard` | Portrait card (currently not rendered — portraits removed pending CUP licensing) |
 
 ### ItemCard versions
-An item with variants (a rune's Striking / Greater / Major) reads like the book. With no pick yet it stacks every version (a radiogroup when the consumer passes `onVariantChange`, else a read-only list). Once a version is chosen (`variant >= 0`) the card **collapses to just that version** — rendered as the item — with a "change version" control to reopen the full choice. Arrow keys rove the highlight; Enter/Space/click lock in.
+An item with variants (a rune's Striking / Greater / Major) reads like the book. With no pick yet it stacks every version (a radiogroup when the consumer passes `onVariantChange`, else a read-only list). Once a version is chosen (`variant >= 0`) the card **collapses to just that version** — rendered as the item — with a "change version" control to reopen the full choice. Arrow keys rove the highlight; Enter/Space/click lock in. `heading` replaces the chosen version's name in the header only, for an item the GM has named.
 
 | Class | Purpose |
 |-------|---------|
