@@ -13,28 +13,40 @@ import Spells from '../creatures/components/Spells.js'
 const html = (C, props) => renderToStaticMarkup(
   React.createElement(DisplayProvider, { value: { onRoll: () => {}, monsterName: 'Ghoul' } }, React.createElement(C, props)))
 const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\u00a0|&nbsp;/g, ' ')
-const kept = (h) => [...h.matchAll(/<span class="Monster__nobreak">(.*?)<\/span>/g)].map((m) => text(m[1]))
+// The text of each nowrap span; the spans inside one are plain.
+const kept = (h) => {
+  const out = []
+  let depth = 0
+  for (const t of h.split(/(<\/?span[^>]*>)/)) {
+    if (/^<span/.test(t)) {
+      if (depth) depth++
+      else if (/Monster__nobreak/.test(t)) { depth = 1; out.push('') }
+    } else if (t === '</span>') depth = Math.max(0, depth - 1)
+    else if (depth) out[out.length - 1] += text(t)
+  }
+  return out
+}
 const mods = [{ name: '+2 vs. magic' }]
 
 describe('punctuation after a roll (bo4y)', () => {
   it('skills', () => {
     const h = html(Skills, { skills: [{ name: 'Medicine', value: 9 }, { name: 'Religion', value: 11 }] })
-    assert.deepEqual(kept(h), ['+9,', '+11'])
+    assert.deepEqual(kept(h), ['Medicine +9,', 'Religion +11'])
     assert.equal(text(h), 'Skills Medicine +9, Religion +11')
   })
 
-  it('saves, whose own modifiers come before the comma', () => {
+  it('saves, their own modifiers before the comma', () => {
     const saves = { fort: { name: 'Fort', value: 9 }, ref: { name: 'Ref', value: 7, modifiers: mods }, will: { name: 'Will', value: 11 } }
-    assert.deepEqual(kept(html(Saves, { saves })), ['+9,', '+7', '+11'])
+    assert.deepEqual(kept(html(Saves, { saves })), ['Fort +9,', 'Ref +7 (+2 vs. magic),', 'Will +11'])
     assert.equal(text(html(Saves, { saves })), 'Fort +9, Ref +7 (+2 vs. magic), Will +11')
     const all = html(Saves, { saves: { ...saves, modifiers: mods } })
-    assert.deepEqual(kept(all), ['+9,', '+7', '+11;'])
+    assert.deepEqual(kept(all), ['Fort +9,', 'Ref +7 (+2 vs. magic),', 'Will +11;'])
     assert.equal(text(all), 'Fort +9, Ref +7 (+2 vs. magic), Will +11; +2 vs. magic')
   })
 
   it('perception', () => {
     const senses = (perception) => html(Senses, { senses: { perception, special_senses: [{ name: 'darkvision' }] } })
-    assert.deepEqual(kept(senses({ value: 7 })), ['+7;'])
+    assert.deepEqual(kept(senses({ value: 7 })), ['Perception +7;'])
     assert.equal(text(senses({ value: 7 })), 'Perception +7; darkvision')
     assert.equal(text(senses({ value: 7, modifiers: mods })), 'Perception +7 (+2 vs. magic); darkvision')
   })
@@ -46,7 +58,7 @@ describe('punctuation after a roll (bo4y)', () => {
 
   it('a spell attack', () => {
     const spells = (over) => html(Spells, { i: 0, spells: { name: 'Divine', saving_throw: { dc: 20 }, spell_attack: 12, spell_list: [{ level: 1, spells: [] }], ...over } })
-    assert.deepEqual(kept(spells()), ['+12;'])
+    assert.deepEqual(kept(spells()), ['attack +12;'])
     assert.match(text(spells()), /DC 20, attack \+12;/)
     assert.match(text(spells({ spell_attack: 0 })), /DC 20;/)
     assert.doesNotMatch(text(spells({ spell_list: [] })), /;/)

@@ -60,12 +60,12 @@ const Spells = (props) => {
       <span>
         {items}
         {items.length > 0 && spell_attack ? <span>{', '}</span> : null}
-        {spell_attack ? <span>attack{' '}
-          <span className="Monster__nobreak"><Changed path={basePath ? `${basePath}/spell_attack` : null}>
+        {spell_attack ? <span className="Monster__nobreak">attack{' '}
+          <Changed path={basePath ? `${basePath}/spell_attack` : null}>
             <RollableText type="d20" label={`${monsterName} ${label}`} name={`${spells.name} attack`} formula={`1d20${decoratedNumber(spell_attack)}`}>
               {decoratedNumber(spell_attack)}
             </RollableText>
-          </Changed>{semicolon}</span>
+          </Changed>{semicolon}
         </span> : semicolon}
       </span>
     )
