@@ -634,6 +634,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
     if (!selected) return
+    let alive = true
+    setError(null)
     setVersions([])
     setSchemaVersion(null)
     setDefaultVersion(null)
@@ -642,7 +644,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     ;(async () => {
       try {
         const res = await fetch(`${API}/entries/${entryKey(selected)}`)
+        if (!res.ok) throw new Error(`Could not load this entry (${res.status}).`)
         const data = await res.json()
+        if (!alive) return
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
@@ -653,13 +657,20 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         }
       } catch (e) {
         console.error('Failed to fetch versions:', e)
+        if (!alive) return
+        setError(e.message)
+        setOriginalCreature(null)
       }
     })()
+    return () => {
+      alive = false
+    }
   }, [selected])
 
   // Fetch full creature JSON when version changes
   useEffect(() => {
     if (!selected || !schemaVersion) return
+    let alive = true
     setLoading(true)
     setError(null)
     selSeq.current++
@@ -670,14 +681,20 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         const res = await fetch(`${API}/entries/${entryKey(selected)}/full?${params}`)
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
         const data = await res.json()
+        if (!alive) return
         setOriginalCreature(data)
       } catch (e) {
         console.error('Failed to fetch creature:', e)
+        if (!alive) return
         setError(e.message)
         setOriginalCreature(null)
       }
       setLoading(false)
     })()
+    return () => {
+      alive = false
+      setLoading(false)
+    }
   }, [selected, schemaVersion])
 
   // While a template apply is in flight the selections panel is frozen:
@@ -1565,6 +1582,8 @@ function App() {
   const [selectedRule, setSelectedRule] = useState(null)
   const [selectedLab, setSelectedLab] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
+  const selectedNow = useRef(null)
+  selectedNow.current = selected
   // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
   // to one row (tap it, or focus the search, to reopen), and the level and trait
   // filters sit behind a Filters toggle. Desktop CSS ignores both.
@@ -1587,20 +1606,32 @@ function App() {
     const gid = params.get('creature')
     if (!gid) return
     const stackParam = params.get('stack')
-    if (stackParam) setInitialStack(decodeStack(stackParam))
+    // A creature picked while the link was loading stays.
+    const restore = (entry) => {
+      if (selectedNow.current) return
+      if (stackParam) setInitialStack(decodeStack(stackParam))
+      setSelected(entry)
+    }
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${gid}`)
-        const data = await res.json()
-        setSelected(data.entry ? data.entry : { game_id: gid, name: gid })
+        let data = await (await fetch(`${API}/entries/${gid}`)).json()
+        // quck.6.5: an old link's game_id that a creature shares with a spell or language is a 409.
+        const shared = ['monsters', 'npcs'].map((t) => data.candidates?.find((c) => c.type === t)).find(Boolean)
+        if (shared) data = await (await fetch(`${API}/entries/${shared.entry_id}`)).json()
+        restore(data.entry ? data.entry : { game_id: gid, name: gid })
       } catch {
-        setSelected({ game_id: gid, name: gid })
+        restore({ game_id: gid, name: gid })
       }
     })()
   }, [])
 
+  // A link's templates belong to its own creature, not to one opened since.
+  const openCreature = (entry) => {
+    setInitialStack(null)
+    setSelected(entry)
+  }
   const loadMonster = useCallback((gameId) => {
-    setSelected({ game_id: gameId, name: gameId })
+    openCreature({ game_id: gameId, name: gameId })
     setMode('creatures') // a link in a Lab creature opens the published one
   }, [])
 
@@ -1647,7 +1678,7 @@ function App() {
       <div className="harness-body">
       {mode === 'creatures' ? (
         <>
-          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(setSelected)} mode={mode} onModeChange={setMode} phone={phone} /></div>
+          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(openCreature)} mode={mode} onModeChange={setMode} phone={phone} /></div>
           <DetailPanel
             selected={selected}
             onLoadMonster={loadMonster}
