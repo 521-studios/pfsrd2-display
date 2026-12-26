@@ -21,13 +21,14 @@ export async function fetchEligible({ get, itemGameId }) {
 // endpoint's { item, applied, patches }. `grade` is optional (a graded rune's level;
 // a material's low/standard/high). For a material, `form` names a shield form and
 // `price: 'replace'` makes the grade's price replace the item's (the API adds it by
-// default). `itemGameId` and `effectGameId` take an entryKey. `post(path, bodyString) =>
+// default). For a spell in a scroll or wand, `rank` holds it above its own rank (the API
+// answers 409 below that, or for a cantrip). `itemGameId` and `effectGameId` take an entryKey. `post(path, bodyString) =>
 // Promise<Response>` is consumer-supplied (it adds Content-Type + auth/OAC headers).
 // On a non-2xx the thrown error carries `.status` and `.body` so the caller can show
 // the boundary refusal (409) distinctly from a server fault.
-export async function applyItemEffect({ post, itemGameId, item, effectGameId, grade, form, price }) {
+export async function applyItemEffect({ post, itemGameId, item, effectGameId, grade, form, price, rank }) {
   const params = new URLSearchParams()
-  for (const [k, v] of Object.entries({ grade, form, price })) {
+  for (const [k, v] of Object.entries({ grade, form, price, rank })) {
     if (v !== undefined && v !== null && v !== '') params.set(k, v)
   }
   const q = params.toString() ? `?${params}` : ''

@@ -30,6 +30,11 @@ test('applyItemEffect posts the in-progress item and adds ?grade when present', 
   assert.equal(calls[1].path, '/entries/rap/apply/ci?grade=low&form=buckler&price=replace')
   calls.splice(1, 1)
 
+  // A spell passes the rank it is held at.
+  await applyItemEffect({ post, itemGameId: 'scroll', item, effectGameId: 'mending', rank: 3 })
+  assert.equal(calls[1].path, '/entries/scroll/apply/mending?rank=3')
+  calls.splice(1, 1)
+
   // No grade → no query string.
   await applyItemEffect({ post, itemGameId: 'rap', item, effectGameId: 'flaming' })
   assert.equal(calls[1].path, '/entries/rap/apply/flaming')
