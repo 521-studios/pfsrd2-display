@@ -76,7 +76,11 @@ for (const [what, slow, answer] of [
       await late
       return answer ? route.fulfill(answer) : route.continue()
     })
-    await page.goto(`/?creature=${LINK}`, { waitUntil: 'domcontentloaded' })
+    const { results } = await (await page.request.get('/api/pfsrd2/search', { params: { q: 'elite', type: 'monster_templates' } })).json()
+    const stack = Buffer.from(JSON.stringify([{ g: results[0].entry_id }])).toString('base64url')
+    const applied = []
+    page.on('request', (r) => r.url().includes('/templates/apply') && applied.push(r.url()))
+    await page.goto(`/?creature=${LINK}&stack=${stack}`, { waitUntil: 'domcontentloaded' })
     await expect.poll(() => held).toBeTruthy()
     const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
     await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
@@ -86,6 +90,7 @@ for (const [what, slow, answer] of [
     await page.waitForTimeout(500)
     await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
     await expect(page.getByText(/^(Error:|Loading)/)).toHaveCount(0)
+    expect(applied, "the link's template").toEqual([])
   })
 }
 

@@ -1625,8 +1625,13 @@ function App() {
     })()
   }, [])
 
+  // A link's templates belong to its own creature, not to one opened since.
+  const openCreature = (entry) => {
+    setInitialStack(null)
+    setSelected(entry)
+  }
   const loadMonster = useCallback((gameId) => {
-    setSelected({ game_id: gameId, name: gameId })
+    openCreature({ game_id: gameId, name: gameId })
     setMode('creatures') // a link in a Lab creature opens the published one
   }, [])
 
@@ -1673,7 +1678,7 @@ function App() {
       <div className="harness-body">
       {mode === 'creatures' ? (
         <>
-          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(setSelected)} mode={mode} onModeChange={setMode} phone={phone} /></div>
+          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(openCreature)} mode={mode} onModeChange={setMode} phone={phone} /></div>
           <DetailPanel
             selected={selected}
             onLoadMonster={loadMonster}
