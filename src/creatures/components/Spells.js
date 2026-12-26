@@ -14,8 +14,18 @@ const Spells = (props) => {
 
   if (!spells) { return null }
 
+  const noteText = ({ item: note, index: j, count }) => (
+    <Changed path={basePath ? `${basePath}/notes/${j}` : null}>
+      <span>{noteWithCount(note, count)}</span>
+    </Changed>
+  )
+
   const getModifiers = () => {
     let items = []
+    const notes = mergeRepeats(spells.notes || [])
+    // The books print "DC 32, attack +24; As young barrage dragon, plus 6th disintegrate", and the data drops the "plus".
+    const isBase = ({ item }) => /^as\b/i.test(item)
+    const bases = notes.filter(isBase)
     if (spells.saving_throw) {
       const dc = spells.saving_throw.dc ?? spells.saving_throw.dc_text
       items.push(
@@ -34,19 +44,10 @@ const Spells = (props) => {
         </React.Fragment>
       )
     }
-    if (spells.notes) {
-      mergeRepeats(spells.notes).forEach(({ item: note, index: j, count }) => {
-        // kmlf: the separator sits outside the highlight, whose padding read as a space before the comma.
-        items.push(
-          <React.Fragment key={`note-${j}`}>
-            {items.length > 0 ? ', ' : ' '}
-            <Changed path={basePath ? `${basePath}/notes/${j}` : null}>
-              <span>{noteWithCount(note, count)}</span>
-            </Changed>
-          </React.Fragment>
-        )
-      })
-    }
+    notes.filter((n) => !isBase(n)).forEach((n) => {
+      // kmlf: the separator sits outside the highlight, whose padding read as a space before the comma.
+      items.push(<React.Fragment key={`note-${n.index}`}>{items.length > 0 ? ', ' : ' '}{noteText(n)}</React.Fragment>)
+    })
     let label = `${spells.name} Attack`
     let spell_attack = null
     if (spells.spell_attack > 0) {
@@ -57,11 +58,12 @@ const Spells = (props) => {
     if (attackText) {
       items.push(<React.Fragment key="attack">{items.length > 0 ? ', ' : ' '}attack {attackText}</React.Fragment>)
     }
-    if (items.length === 0 && !spell_attack) {
+    if (items.length === 0 && !spell_attack && !bases.length) {
       return null
     }
     // jfo3: the ';' separates the DC and attack from the spells; with none yet, it's left off.
-    const semicolon = spells.spell_list?.length ? ';' : null
+    const hasList = spells.spell_list?.length > 0
+    const semicolon = hasList && !bases.length ? ';' : null
     return (
       <span>
         {items}
@@ -73,6 +75,9 @@ const Spells = (props) => {
             </RollableText>
           </Changed>{semicolon}
         </span> : semicolon}
+        {bases.map((n) => (
+          <React.Fragment key={`note-${n.index}`}>{items.length > 0 || spell_attack ? '; ' : ' '}{noteText(n)}{hasList ? ', plus' : null}</React.Fragment>
+        ))}
       </span>
     )
   }

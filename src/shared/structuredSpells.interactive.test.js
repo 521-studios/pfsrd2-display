@@ -76,6 +76,16 @@ describe('a section’s structured spells', () => {
     assert.match(line({ spell_attack: 9, spell_attack_text: 'varies', spell_list: [] }), /Innate attack \+9 ?$/)
   })
 
+  it('prints the younger dragon a list adds to as the books do, after the DC and attack', () => {
+    const line = (b) => shown(<Sections sections={[{ name: 'Adult', spells: [{ ...block, ...b }] }]} />)
+    assert.match(line({ notes: ['As young brine dragon'] }), /Spells DC 28, attack \+20; As young brine dragon, plus 1st grease/)
+    assert.match(line({ notes: ['+4 damage', 'as young brine dragon'] }), /DC 28, \+4 damage, attack \+20; as young brine dragon, plus 1st/)
+    assert.match(line({ notes: ['As young brine dragon'], spell_attack: undefined }), /DC 28; As young brine dragon, plus 1st/)
+    assert.match(line({ notes: ['As young brine dragon'], spell_attack: undefined, saving_throw: undefined }), /Spells As young brine dragon, plus 1st/)
+    assert.match(line({ notes: ['As young brine dragon'], spell_list: [] }), /attack \+20; As young brine dragon ?$/)
+    assert.match(line({ notes: ['Asterisked spells are signature'] }), /DC 28, Asterisked spells are signature, attack \+20; 1st/)
+  })
+
   it('offers no edit button: the editor’s paths are the stat block’s own', () => {
     const asked = []
     shown(
