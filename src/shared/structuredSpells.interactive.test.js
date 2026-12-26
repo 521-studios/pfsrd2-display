@@ -10,6 +10,7 @@ if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigato
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
 const { default: Sections } = await import('../creatures/components/Sections.js')
+const { default: Spells } = await import('../creatures/components/Spells.js')
 const { default: TemplateStatBlock } = await import('../creatures/components/TemplateStatBlock.js')
 const { default: ItemCard } = await import('../items/ItemCard.js')
 const { DisplayProvider } = await import('../context/DisplayContext.js')
@@ -80,10 +81,21 @@ describe('a section’s structured spells', () => {
     const line = (b) => shown(<Sections sections={[{ name: 'Adult', spells: [{ ...block, ...b }] }]} />)
     assert.match(line({ notes: ['As young brine dragon'] }), /Spells DC 28, attack \+20; As young brine dragon, plus 1st grease/)
     assert.match(line({ notes: ['+4 damage', 'as young brine dragon'] }), /DC 28, \+4 damage, attack \+20; as young brine dragon, plus 1st/)
+    assert.match(line({ notes: ['As young brine dragon'], saving_throw: undefined }), /Spells attack \+20; As young brine dragon, plus 1st/)
     assert.match(line({ notes: ['As young brine dragon'], spell_attack: undefined }), /DC 28; As young brine dragon, plus 1st/)
     assert.match(line({ notes: ['As young brine dragon'], spell_attack: undefined, saving_throw: undefined }), /Spells As young brine dragon, plus 1st/)
     assert.match(line({ notes: ['As young brine dragon'], spell_list: [] }), /attack \+20; As young brine dragon ?$/)
     assert.match(line({ notes: ['Asterisked spells are signature'] }), /DC 28, Asterisked spells are signature, attack \+20; 1st/)
+  })
+
+  it('keeps each note’s own path when the younger dragon’s moves to the end', () => {
+    shown(
+      <DisplayProvider value={{ onEdit: () => {}, editLabel: () => 'Edit' }}>
+        <Spells spells={{ ...block, notes: ['As young brine dragon', '+4 damage'] }} i={0} basePath="/s" />
+      </DisplayProvider>
+    )
+    const at = (path) => container.querySelector(`[data-edit="${path}"]`).textContent
+    assert.deepStrictEqual([at('/s/notes/0'), at('/s/notes/1')], ['As young brine dragon', '+4 damage'])
   })
 
   it('offers no edit button: the editor’s paths are the stat block’s own', () => {
