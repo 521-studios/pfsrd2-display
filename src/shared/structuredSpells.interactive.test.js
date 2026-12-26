@@ -74,6 +74,7 @@ describe('a section’s structured spells', () => {
     act(() => title.click())
     assert.match(container.textContent.replace(/\s+/g, ' '), /Intro\. ?Young ?Primal Prepared Spells DC 28, .*grease.*Divine ?Prose\. ?Primal Prepared Spells DC 30, .*grease.*Deeper ?More\. ?Other Names ?Many names\./)
     assert.deepStrictEqual([...container.querySelectorAll('[aria-expanded]')].map((e) => e.textContent), ['Dragon Spellcasters', 'Other Names'])
+    assert.deepStrictEqual([...container.querySelectorAll('.Monster__sidebar-subheading')].map((e) => e.textContent), ['Young', 'Divine', 'Deeper'])
     assert.strictEqual(container.querySelector('.Monster__section-text'), null, 'its text looks like the sidebar’s own')
   })
 
