@@ -42,7 +42,8 @@ export default function TemplatePicker({
           </option>
           {templates.map((t) => (
             <option key={entryKey(t)} value={entryKey(t)}>
-              {t.name}
+              {/* A family can share its name with a template (Ghost, Ghoul, Vampire). */}
+              {t.type === 'monster_families' ? `${t.name} (${['Family', t.source].filter(Boolean).join(', ')})` : t.name}
             </option>
           ))}
         </select>
@@ -78,7 +79,13 @@ export default function TemplatePicker({
 
 TemplatePicker.propTypes = {
   templates: PropTypes.arrayOf(
-    PropTypes.shape({ entry_id: PropTypes.string, game_id: PropTypes.string, name: PropTypes.string }),
+    PropTypes.shape({
+      entry_id: PropTypes.string,
+      game_id: PropTypes.string,
+      name: PropTypes.string,
+      type: PropTypes.string,
+      source: PropTypes.string,
+    }),
   ),
   // stack entries carry at least { template: { name } } (the applied provenance).
   stack: PropTypes.arrayOf(

@@ -66,6 +66,20 @@ test('listTemplates paginates until the reported total and sorts by name', async
   assert.match(calls[0], /applicable_to=remastered/)
 })
 
+test('listTemplates asks for families that apply as templates, and drops the rest after paging (0kbv)', async () => {
+  const family = (name, attrs) => ({ game_id: name, name, type: 'monster_families', attrs })
+  const pages = [
+    { results: [family('Goblin'), family('Ghost', { applies_as_template: true })], total: 3 },
+    { results: [{ game_id: 'E', name: 'Elite', type: 'monster_templates' }], total: 3 },
+  ]
+  const calls = []
+  const get = async (path) => pages[calls.push(path) - 1]
+  const out = await listTemplates({ get, edition: 'legacy', pageSize: 2 })
+  assert.deepEqual(out.map((t) => t.name), ['Elite', 'Ghost'])
+  assert.equal(calls.length, 2) // the dropped family still counted toward the page
+  assert.match(calls[0], /type=monster_templates&type=monster_families&applies_as_template=true&/)
+})
+
 test('listTemplates stops when a short page arrives even if total is missing', async () => {
   let n = 0
   const get = async () => {
