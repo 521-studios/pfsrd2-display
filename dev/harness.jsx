@@ -1590,8 +1590,10 @@ function App() {
     if (stackParam) setInitialStack(decodeStack(stackParam))
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${gid}`)
-        const data = await res.json()
+        let data = await (await fetch(`${API}/entries/${gid}`)).json()
+        // quck.6.5: an old link's game_id that a creature shares with a spell or language is a 409.
+        const shared = ['monsters', 'npcs'].map((t) => data.candidates?.find((c) => c.type === t)).find(Boolean)
+        if (shared) data = await (await fetch(`${API}/entries/${shared.entry_id}`)).json()
         setSelected(data.entry ? data.entry : { game_id: gid, name: gid })
       } catch {
         setSelected({ game_id: gid, name: gid })

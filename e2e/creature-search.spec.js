@@ -33,6 +33,24 @@ test('an old link that carries a game_id still opens', async ({ page }) => {
   await expect(page.getByTestId('stat-block').locator('.Monster__name')).toContainText('Goblin Warrior')
 })
 
+// quck.6.5: the API answers a shared game_id with a 409 and the entries that share it.
+test('an old link to a creature that shares its game_id with a spell opens the creature', async ({ page }) => {
+  const gameId = 'c7ccc714ddd6610a7a058b153db31251'
+  const found = await (await page.request.get('/api/pfsrd2/search', { params: { q: 'phantasmal minion' } })).json()
+  const candidates = found.results
+    .filter((r) => r.game_id === gameId)
+    .map(({ entry_id, type, name }) => ({ entry_id, type, name }))
+    .sort((a, b) => b.type.localeCompare(a.type)) // the spell first
+  expect(candidates.map((c) => c.type), 'the two share a game_id; if not, pick another pair').toEqual(['spells', 'monsters'])
+  await page.route(`**/api/pfsrd2/entries/${gameId}`, (route) =>
+    route.fulfill({ status: 409, json: { error: 'several entries share this id', candidates } }))
+
+  await page.goto(`/?creature=${gameId}`, { waitUntil: 'domcontentloaded' })
+  const statBlock = page.getByTestId('stat-block')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Phantasmal Minion')
+  await expect(statBlock.locator('.Monster__ac')).toBeVisible()
+})
+
 test('a bare search (no exact pick) still renders the first result', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const statBlock = await searchAndSelect(page, 'dragon')
