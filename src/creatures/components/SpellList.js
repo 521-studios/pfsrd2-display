@@ -20,13 +20,14 @@ const SpellList = (props) => {
   if (!spell_list) { return null }
 
   let list_title = getListTitle(spell_list)
+  const list = spell_list.spells || [] // Sky Archdragon's "Rituals" names none
 
   return (
     <span>
       {list_title}{' '}
-      {spell_list.spells.map((s, i) => {
+      {list.map((s, i) => {
         const path = basePath ? `${basePath}/spells/${i}` : null
-        const after = i < spell_list.spells.length - 1 ? ',' : ';'
+        const after = i < list.length - 1 ? ',' : ';'
         // As a button, the spell leaves its comma out, but stays on one line with it (see EntryLink).
         if (path && onEdit && editLabel?.(path)) {
           return (

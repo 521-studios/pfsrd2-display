@@ -196,6 +196,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
           <Markdown text={text} />
         </div>
       ) : null}
+      <SlotSpells of={stat_block} />
 
       {/* the chosen version's own rules text, when it has any */}
       {locked && chosen.text ? (
@@ -203,6 +204,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
           <Markdown text={chosen.text} />
         </div>
       ) : null}
+      {locked ? <SlotSpells of={chosen} /> : null}
 
       {locked && selectable ? (
         <button ref={changeRef} type='button' className='Monster__variant-change' onClick={() => setChoosing(true)}>
@@ -366,6 +368,7 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
               {v.text ? (
                 <div className='Monster__variant-text'><Markdown text={v.text} /></div>
               ) : null}
+              <SlotSpells of={v} className='Monster__variant-text' />
             </div>
           </div>
         )
@@ -373,6 +376,33 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
     </div>
   )
 }
+
+// The spells a staff holds, by rank (spell_slots.entries). Data published before the lists
+// left `text` has them there too, as "* 1st fear" bullets, and then the text shows them.
+const RANK_BULLET = /^\s*\* (\*\*)?(Cantrips?|\d+(st|nd|rd|th))\b/im
+const rankLabel = (rank) =>
+  typeof rank === 'number' ? `${rank}${{ 1: 'st', 2: 'nd', 3: 'rd' }[rank] || 'th'}` : String(rank).replace(/^c/, 'C')
+
+const SlotSpells = ({ of, className = 'Monster__section-text' }) => {
+  const entries = of.spell_slots?.entries || []
+  if (!entries.length || RANK_BULLET.test(of.text || '')) return null
+  return (
+    <div className={`${className} Markdown`}>
+      <ul>
+        {entries.map((e, i) => (
+          <li key={i}>
+            <strong>{rankLabel(e.rank)}</strong>{' '}
+            {(e.spells || []).map((s, j) => (
+              <React.Fragment key={j}>{j ? ', ' : ''}<em>{s.name}</em>{s.note ? ` (${s.note})` : ''}</React.Fragment>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+SlotSpells.propTypes = { of: PropTypes.object.isRequired, className: PropTypes.string }
 
 VariantList.propTypes = {
   variants: PropTypes.array.isRequired,

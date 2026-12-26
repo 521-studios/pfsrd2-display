@@ -353,6 +353,11 @@
   line-height: 1.4em;
 }
 
+.Monster__sidebar-subheading {
+  margin-top: 8px;
+  font-weight: bold;
+}
+
 /* Template stat block */
 .Monster__template {
   margin-top: 4px;
@@ -678,6 +683,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 8px;
   margin-bottom: 8px;
 }
 
