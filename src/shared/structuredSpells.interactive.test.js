@@ -1,0 +1,108 @@
+import { describe, it, after, afterEach } from 'node:test'
+import assert from 'node:assert'
+import { JSDOM } from 'jsdom'
+import React, { act } from 'react'
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>')
+globalThis.window = dom.window
+globalThis.document = dom.window.document
+if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const { createRoot } = await import('react-dom/client')
+const { default: Sections } = await import('../creatures/components/Sections.js')
+const { default: TemplateStatBlock } = await import('../creatures/components/TemplateStatBlock.js')
+const { default: ItemCard } = await import('../items/ItemCard.js')
+const { DisplayProvider } = await import('../context/DisplayContext.js')
+
+let root, container
+after(() => {
+  delete globalThis.window
+  delete globalThis.document
+  if (globalThis.navigator === dom.window.navigator) delete globalThis.navigator
+  dom.window.close()
+})
+afterEach(() => {
+  act(() => root.unmount())
+  container.remove()
+})
+// Mounts it, opens every collapsed part and returns the text.
+function shown(el) {
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+  act(() => root.render(el))
+  for (let b; (b = container.querySelector('[aria-expanded="false"]')); ) act(() => b.click())
+  return container.textContent.replace(/\s+/g, ' ')
+}
+const times = (text, word) => text.split(word).length - 1
+
+const block = {
+  name: 'Primal Prepared Spells',
+  saving_throw: { dc: 28 },
+  spell_attack: 20,
+  spell_list: [{ level: 1, level_text: '1st', spells: [{ name: 'grease' }] }],
+}
+const oldText = '**Primal Prepared Spells** DC 28, attack +20; **1st** *grease*'
+
+// xkii: spell lists leave `text`, and until every environment has that data a card meets both.
+describe('a section’s structured spells', () => {
+  const views = {
+    section: (s) => <Sections sections={[s]} />,
+    sidebar: (s) => <Sections sections={[{ ...s, subtype: 'sidebar' }]} />,
+    'template section': (s) => <TemplateStatBlock template={{ name: 'Brine', sections: [s] }} />,
+  }
+  for (const [name, view] of Object.entries(views)) {
+    it(`${name}: draws the list that has left the text`, () => {
+      assert.match(shown(view({ name: 'Young', text: 'Prose.', spells: [block] })), /Prose\. ?Primal Prepared Spells DC 28, attack \+20; 1st grease/)
+    })
+    it(`${name}: draws a list still in the text once`, () => {
+      assert.strictEqual(times(shown(view({ name: 'Young', text: oldText, spells: [block] })), 'grease'), 1)
+    })
+  }
+
+  it('knows "**Primal Prepared Spells DC** 28" is the same list', () => {
+    const text = '**Primal Prepared Spells DC** 28; **1st** *grease*'
+    assert.strictEqual(times(shown(<Sections sections={[{ name: 'Young', text, spells: [block] }]} />), 'grease'), 1)
+  })
+
+  it('prints a DC and attack that vary, and a list that names no spells', () => {
+    const varies = { name: 'Occult Innate Spells', saving_throw: { dc_text: 'varies' }, spell_attack_text: 'varies', spell_list: [{ level_text: 'Rituals' }] }
+    assert.match(shown(<Sections sections={[{ name: 'Visitant', spells: [varies] }]} />), /DC varies, attack varies; Rituals/)
+  })
+
+  it('names the section, not the card’s creature, in the attack roll', () => {
+    const rolls = []
+    shown(
+      <DisplayProvider value={{ monsterName: 'Adult Brine Dragon', onRoll: (r) => rolls.push(r.label) }}>
+        <Sections sections={[{ name: 'Young', spells: [block] }]} />
+      </DisplayProvider>
+    )
+    act(() => [...container.querySelectorAll('button')].find((b) => b.textContent.includes('+20')).click())
+    assert.deepStrictEqual(rolls, ['Young Primal Prepared Spells Attack'])
+  })
+})
+
+describe('a staff’s spell_slots.entries', () => {
+  const spell_slots = { holder: 'staff', entries: [{ rank: 'cantrip', spells: [{ name: 'daze' }] }, { rank: 2, spells: [{ name: 'augury' }, { name: 'shillelagh', note: 'the staff only' }] }] }
+  const lines = () => [...container.querySelectorAll('li')].map((l) => l.textContent)
+  const card = (stat_block, props) => shown(<ItemCard data={{ name: 'Staff', stat_block }} {...props} />)
+
+  it('are listed by rank', () => {
+    card({ text: 'A staff.', spell_slots })
+    assert.deepStrictEqual(lines(), ['Cantrip daze', '2nd augury, shillelagh (the staff only)'])
+  })
+
+  it('are listed once while the text has them', () => {
+    for (const text of ['* Cantrip daze\n* 2nd augury', 'A staff.\n* **Cantrip** *daze*\n* **2nd** *augury*']) {
+      assert.strictEqual(times(card({ text, spell_slots }), 'augury'), 1)
+    }
+  })
+
+  it('are listed for each version, and for the chosen one alone', () => {
+    const variants = [{ name: 'Staff', spell_slots }, { name: 'Staff (Greater)', spell_slots: { entries: [{ rank: 3, spells: [{ name: 'paralyze' }] }] } }]
+    card({ text: 'A staff.', variants })
+    assert.strictEqual(lines().length, 3)
+    card({ text: 'A staff.', variants }, { variant: 1 })
+    assert.deepStrictEqual(lines(), ['3rd paralyze'])
+  })
+})

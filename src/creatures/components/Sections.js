@@ -2,6 +2,7 @@ import React from 'react'
 import Markdown from '../../shared/Markdown'
 import Collapsible from '../../shared/Collapsible'
 import Ability from './Ability'
+import { SectionSpells } from './Spells'
 import { useDisplay } from '../../context/DisplayContext'
 
 const Sidebar = ({ section }) => {
@@ -17,6 +18,7 @@ const Sidebar = ({ section }) => {
         bodyClassName="Monster__sidebar-body"
       >
         {section.text ? <Markdown text={section.text} links={section.links} /> : null}
+        <SectionSpells section={section} />
       </Collapsible>
     </div>
   )
@@ -41,6 +43,7 @@ const ProseSection = ({ section, isTopLevel }) => {
           <Markdown text={section.text} links={section.links} />
         </div>
       ) : null}
+      <SectionSpells section={section} />
       {abilities && abilities.length > 0 ? (
         <div className="Monster__abilities">
           {abilities.map((a, i) => (

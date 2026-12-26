@@ -2,6 +2,7 @@ import React from 'react'
 import Markdown from '../../shared/Markdown'
 import Collapsible from '../../shared/Collapsible'
 import Action from './Action'
+import { SectionSpells } from './Spells'
 
 const AdjustmentsTable = ({ adjustments }) => {
   if (!adjustments || adjustments.length === 0) return null
@@ -91,6 +92,7 @@ const TemplateSections = ({ sections }) => {
         <div key={i} className="Monster__template-section">
           {sec.name ? <div className="Monster__section-title">{sec.name}</div> : null}
           {sec.text ? <Markdown text={sec.text} /> : null}
+          <SectionSpells section={sec} />
           <TemplateSections sections={sec.sections} />
         </div>
       ))}
