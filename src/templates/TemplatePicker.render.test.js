@@ -27,20 +27,22 @@ describe('TemplatePicker (render)', () => {
     assert.match(html, /<option value="e-1">Elite<\/option>/)
   })
 
-  it('marks a family, which can share its name with a template (0kbv)', () => {
+  it('puts families in a group after the templates (0kbv)', () => {
     const html = renderToStaticMarkup(
       <TemplatePicker
         templates={[
-          { entry_id: 't', name: 'Ghost', type: 'monster_templates', source: 'Book of the Dead' },
           { entry_id: 'f', name: 'Ghost', type: 'monster_families', source: 'Bestiary' },
+          { entry_id: 't', name: 'Ghost', type: 'monster_templates', source: 'Book of the Dead' },
           { entry_id: 'g', name: 'Ghoul', type: 'monster_families' },
         ]}
         onApply={noop}
       />,
     )
-    assert.match(html, /<option value="t">Ghost<\/option>/)
-    assert.match(html, /<option value="f">Ghost \(Family, Bestiary\)<\/option>/)
-    assert.match(html, /<option value="g">Ghoul \(Family\)<\/option>/)
+    assert.match(
+      html,
+      /<option value="t">Ghost<\/option><optgroup label="Families"><option value="f">Ghost \(Bestiary\)<\/option><option value="g">Ghoul<\/option><\/optgroup><\/select>/,
+    )
+    assert.doesNotMatch(renderToStaticMarkup(<TemplatePicker templates={templates} onApply={noop} />), /optgroup/)
   })
 
   it('shows "Applying…" and disables the select while loading', () => {

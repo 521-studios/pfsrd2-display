@@ -20,6 +20,9 @@ export default function TemplatePicker({
 }) {
   // Remove/clear unmount the clicked button; hand focus back to the select.
   const selectRef = useRef(null)
+  // Families go last, in a group of their own, so the templates stay where they were.
+  const isFamily = (t) => t.type === 'monster_families'
+  const families = templates.filter(isFamily)
   const refocus = (fn) => () => { fn(); selectRef.current?.focus() }
   return (
     <div className="TemplatePicker">
@@ -40,12 +43,20 @@ export default function TemplatePicker({
           <option value="" disabled>
             {loading ? 'Applying…' : '+ Add template'}
           </option>
-          {templates.map((t) => (
+          {templates.filter((t) => !isFamily(t)).map((t) => (
             <option key={entryKey(t)} value={entryKey(t)}>
-              {/* A family can share its name with a template (Ghost, Ghoul, Vampire). */}
-              {t.type === 'monster_families' ? `${t.name} (${['Family', t.source].filter(Boolean).join(', ')})` : t.name}
+              {t.name}
             </option>
           ))}
+          {families.length > 0 && (
+            <optgroup label="Families">
+              {families.map((t) => (
+                <option key={entryKey(t)} value={entryKey(t)}>
+                  {t.source ? `${t.name} (${t.source})` : t.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </div>
       {stack.length > 0 && (

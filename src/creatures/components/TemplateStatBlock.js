@@ -145,7 +145,7 @@ const TemplateStatBlock = ({ template }) => {
 
   return (
     <div className="Monster__template">
-      <Collapsible headerClassName="Monster__template-title" header={`${template.name} Template`} bodyClassName="Monster__template-body">
+      <Collapsible headerClassName="Monster__template-title" header={`${template.name} ${template.monster_family ? 'Family' : 'Template'}`} bodyClassName="Monster__template-body">
         {template.text ? (
           <div className="Monster__template-description">
             <Markdown text={template.text} />
