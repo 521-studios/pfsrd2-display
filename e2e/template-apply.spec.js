@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { searchAndSelect, trackApiErrors } from './helpers/harness.js'
 
-const applyTemplate = async (page) => {
+const applyTemplate = async (page, name = /elite/i) => {
   // Pick a real template (skip the disabled "+ Add template" placeholder).
   // The template list loads via a paginated fetch that only STARTS once the
   // creature is selected, so web-first WAIT for a real option to exist before
@@ -12,8 +12,9 @@ const applyTemplate = async (page) => {
   await expect(realOptions.first()).toBeAttached() // gates on the fetch landing
   const optionLabels = await realOptions.allTextContents()
   expect(optionLabels.length, 'the creature should have applicable templates').toBeGreaterThan(0)
-  // Prefer Elite (universal adjustment) for a stable, always-present choice.
-  const choice = optionLabels.find((l) => /elite/i.test(l)) || optionLabels[0]
+  // Elite by default (universal adjustment): a stable, always-present choice.
+  const choice = optionLabels.find((l) => name.test(l))
+  expect(choice, `a template matching ${name}`).toBeTruthy()
   await select.selectOption({ label: choice })
 }
 
@@ -72,4 +73,68 @@ test('a collapsible header opens and closes from the keyboard', async ({ page })
   await page.keyboard.press('Space')
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator(`[id="${bodyId}"]`)).toHaveCount(0)
+})
+
+// The entry of this type, name and edition, from the search API.
+const findEntry = async (page, type, name, edition) => {
+  const res = await page.request.get(`/api/pfsrd2/search?${new URLSearchParams({ type, q: name, edition, limit: '50' })}`)
+  const entry = ((await res.json()).results || []).find((r) => r.name === name && r.edition === edition)
+  expect(entry, `${edition} ${type} "${name}"`).toBeTruthy()
+  return entry
+}
+
+// ykhl: the Steal the Sky spell and feat share a game_id, so only the entry id
+// names the spell.
+test('a spell swap applies the chosen spell when a feat shares its game_id', async ({ page }) => {
+  const lich = await findEntry(page, 'monsters', 'Lich', 'legacy')
+  const spell = await findEntry(page, 'spells', 'Steal the Sky', 'legacy')
+  const feat = await findEntry(page, 'feats', 'Steal the Sky', 'legacy')
+  expect(feat.game_id, 'the two share a game_id; if not, pick another pair').toBe(spell.game_id)
+
+  await page.goto(`/?creature=${lich.entry_id}`, { waitUntil: 'domcontentloaded' })
+  const statBlock = page.getByTestId('stat-block')
+  await expect(statBlock).toContainText(/cone of cold/i)
+  await applyTemplate(page, /^Air\b/)
+
+  await page.locator('select', { hasText: '— rank —' }).selectOption('rank5')
+  await page.locator('select', { hasText: '— spell to replace —' }).selectOption('cone of cold')
+  await page.getByPlaceholder(/^air spells/).click()
+  await page.getByRole('option', { name: 'Steal the Sky' }).click()
+  const [request] = await Promise.all([
+    page.waitForRequest((r) => r.url().includes('/templates/apply') && r.method() === 'POST'),
+    page.getByRole('button', { name: 'Add swap' }).click(),
+  ])
+
+  expect(JSON.stringify(request.postDataJSON().selections)).toContain(spell.entry_id)
+  await expect(statBlock).toContainText(/steal the sky/i)
+  await expect(statBlock).not.toContainText(/cone of cold/i)
+})
+
+// ykhl: the Phantasmal Minion monster and spell share a game_id. The POST is
+// stubbed, so no report is filed.
+test('a problem report names the creature and template by entry id', async ({ page }) => {
+  const minion = await findEntry(page, 'monsters', 'Phantasmal Minion', 'remastered')
+  const elite = await findEntry(page, 'monster_templates', 'Elite', 'remastered')
+  let report
+  await page.route('**/api/pfsrd2/defects', (route) => {
+    report = route.request().postDataJSON()
+    return route.fulfill({ status: 201, json: { id: 'e2e-stub' } })
+  })
+
+  await page.goto(`/?creature=${minion.entry_id}`, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByTestId('stat-block')).toContainText('Phantasmal Minion')
+  await applyTemplate(page)
+  await expect(page.getByTestId('stat-block').locator('.Monster__template-title').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Report a problem' }).click()
+  await page.getByPlaceholder("What's wrong? (required)").fill('e2e check')
+  await page.getByRole('button', { name: 'Submit report' }).click()
+  await expect(page.getByText('filed as e2e-stub')).toBeVisible()
+
+  expect(report).toMatchObject({
+    reason: 'e2e check',
+    creature_game_id: minion.entry_id,
+    creature_name: 'Phantasmal Minion',
+    template_stack: [{ g: elite.entry_id }],
+  })
 })
