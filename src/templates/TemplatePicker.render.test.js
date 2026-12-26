@@ -17,6 +17,7 @@ describe('TemplatePicker (render)', () => {
   it('renders the select with an option per template + the test hook', () => {
     const html = renderToStaticMarkup(<TemplatePicker templates={templates} onApply={noop} />)
     assert.match(html, /data-testid="template-select"/)
+    assert.match(html, /<select[^>]*aria-label="Templates:"/)
     assert.match(html, /<option value="T:1">Elite<\/option>/)
     assert.match(html, /<option value="T:2">Weak<\/option>/)
     assert.match(html, /\+ Add template/)

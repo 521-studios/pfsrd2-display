@@ -31,6 +31,7 @@ export default function TemplatePicker({
         <select
           ref={selectRef}
           className="TemplatePicker__select"
+          aria-label={label}
           data-testid="template-select"
           disabled={loading}
           defaultValue=""
