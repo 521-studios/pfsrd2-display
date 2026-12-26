@@ -56,6 +56,26 @@ test('a link to nothing says it could not be opened', async ({ page }) => {
   await expect(page.getByText('Error: Could not load this entry (404).')).toBeVisible()
 })
 
+test('a link that fails late leaves the creature picked since alone', async ({ page }) => {
+  let fail
+  const late = new Promise((resolve) => (fail = resolve))
+  let asked = 0
+  await page.route('**/api/pfsrd2/entries/no-such-entry', async (route) => {
+    if (++asked === 2) await late // the first restores the link, the second opens it
+    await route.fulfill({ status: 404, json: { error: 'not found' } })
+  })
+  await page.goto('/?creature=no-such-entry', { waitUntil: 'domcontentloaded' })
+  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+  expect(asked).toBe(2)
+  const answered = page.waitForResponse('**/entries/no-such-entry')
+  fail()
+  await answered
+  await page.waitForTimeout(300)
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+  await expect(page.getByText(/Could not load this entry/)).toHaveCount(0)
+})
+
 test('a bare search (no exact pick) still renders the first result', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const statBlock = await searchAndSelect(page, 'dragon')

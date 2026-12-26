@@ -634,6 +634,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
     if (!selected) return
+    let alive = true
+    setError(null)
     setVersions([])
     setSchemaVersion(null)
     setDefaultVersion(null)
@@ -644,6 +646,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         const res = await fetch(`${API}/entries/${entryKey(selected)}`)
         if (!res.ok) throw new Error(`Could not load this entry (${res.status}).`)
         const data = await res.json()
+        if (!alive) return
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
@@ -654,10 +657,14 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         }
       } catch (e) {
         console.error('Failed to fetch versions:', e)
+        if (!alive) return
         setError(e.message)
         setOriginalCreature(null)
       }
     })()
+    return () => {
+      alive = false
+    }
   }, [selected])
 
   // Fetch full creature JSON when version changes
