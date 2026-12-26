@@ -19,6 +19,7 @@ const Sidebar = ({ section }) => {
       >
         {section.text ? <Markdown text={section.text} links={section.links} /> : null}
         <SectionSpells section={section} />
+        <Sections sections={section.sections} />
       </Collapsible>
     </div>
   )

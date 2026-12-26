@@ -61,6 +61,11 @@ describe('a section’s structured spells', () => {
     })
   }
 
+  it('draws a sidebar’s subsections, each with its own text and list', () => {
+    const sidebar = { name: 'Dragon Spellcasters', subtype: 'sidebar', text: 'Intro.', sections: [{ name: 'Young Black Dragon', spells: [block] }, { name: 'Divine', text: 'Prose.', spells: [{ ...block, saving_throw: { dc: 30 } }] }] }
+    assert.match(shown(<Sections sections={[sidebar]} />), /Intro\. ?Young Black Dragon ?Primal Prepared Spells DC 28, .*grease.*Divine ?Prose\. ?Primal Prepared Spells DC 30, .*grease/)
+  })
+
   it('knows "**Primal Prepared Spells DC** 28" is the same list', () => {
     const text = '**Primal Prepared Spells DC** 28; **1st** *grease*'
     assert.strictEqual(times(shown(<Sections sections={[{ name: 'Young', text, spells: [block] }]} />), 'grease'), 1)
