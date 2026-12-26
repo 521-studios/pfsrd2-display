@@ -61,9 +61,20 @@ describe('a section’s structured spells', () => {
     })
   }
 
-  it('draws a sidebar’s subsections, each with its own text and list', () => {
-    const sidebar = { name: 'Dragon Spellcasters', subtype: 'sidebar', text: 'Intro.', sections: [{ name: 'Young Black Dragon', spells: [block] }, { name: 'Divine', text: 'Prose.', spells: [{ ...block, saving_throw: { dc: 30 } }] }] }
-    assert.match(shown(<Sections sections={[sidebar]} />), /Intro\. ?Young Black Dragon ?Primal Prepared Spells DC 28, .*grease.*Divine ?Prose\. ?Primal Prepared Spells DC 30, .*grease/)
+  it('shows all of a sidebar on one press: its subsections, their lists and a sidebar inside it', () => {
+    const inner = { name: 'Other Names', subtype: 'sidebar', text: 'Many names.' }
+    const sidebar = {
+      name: 'Dragon Spellcasters', subtype: 'sidebar', text: 'Intro.',
+      sections: [{ name: 'Young', spells: [block] }, { name: 'Divine', text: 'Prose.', spells: [{ ...block, saving_throw: { dc: 30 } }], sections: [{ name: 'Deeper', text: 'More.' }] }, inner],
+    }
+    shown(<Sections sections={[sidebar]} />)
+    const title = container.querySelector('button')
+    act(() => title.click())
+    assert.strictEqual(container.textContent, 'Dragon Spellcasters')
+    act(() => title.click())
+    assert.match(container.textContent.replace(/\s+/g, ' '), /Intro\. ?Young ?Primal Prepared Spells DC 28, .*grease.*Divine ?Prose\. ?Primal Prepared Spells DC 30, .*grease.*Deeper ?More\. ?Other Names ?Many names\./)
+    assert.deepStrictEqual([...container.querySelectorAll('[aria-expanded]')].map((e) => e.textContent), ['Dragon Spellcasters', 'Other Names'])
+    assert.strictEqual(container.querySelector('.Monster__section-text'), null, 'its text looks like the sidebar’s own')
   })
 
   it('knows "**Primal Prepared Spells DC** 28" is the same list', () => {
