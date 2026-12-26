@@ -56,25 +56,38 @@ test('a link to nothing says it could not be opened', async ({ page }) => {
   await expect(page.getByText('Error: Could not load this entry (404).')).toBeVisible()
 })
 
-test('a link that fails late leaves the creature picked since alone', async ({ page }) => {
-  let fail
-  const late = new Promise((resolve) => (fail = resolve))
-  let asked = 0
-  await page.route('**/api/pfsrd2/entries/no-such-entry', async (route) => {
-    if (++asked === 2) await late // the first restores the link, the second opens it
-    await route.fulfill({ status: 404, json: { error: 'not found' } })
+// A slow answer about a link must not replace the creature picked since.
+const LINK = '2417d22a0cb7d50493da9c5520acff65' // Goblin Warrior
+for (const [what, slow, answer] of [
+  ['its restore', (path, n) => path.endsWith(LINK) && n === 1],
+  ['its entry', (path, n) => !path.endsWith('/full') && n === 2, { status: 404, json: { error: 'not found' } }],
+  ['its stat block', (path) => path.endsWith('/full')],
+]) {
+  test(`a link still loading ${what} leaves the creature picked since alone`, async ({ page }) => {
+    let finish
+    const late = new Promise((resolve) => (finish = resolve))
+    let held
+    let asked = 0
+    const warrior = (await (await page.request.get(`/api/pfsrd2/entries/${LINK}`)).json()).entry
+    await page.route((url) => [LINK, warrior.entry_id].some((id) => url.pathname.includes(`/entries/${id}`)), async (route) => {
+      const { pathname } = new URL(route.request().url())
+      if (held || !slow(pathname, ++asked)) return route.continue()
+      held = pathname
+      await late
+      return answer ? route.fulfill(answer) : route.continue()
+    })
+    await page.goto(`/?creature=${LINK}`, { waitUntil: 'domcontentloaded' })
+    await expect.poll(() => held).toBeTruthy()
+    const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
+    await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+    const answered = page.waitForResponse((r) => new URL(r.url()).pathname === held)
+    finish()
+    await answered
+    await page.waitForTimeout(500)
+    await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+    await expect(page.getByText(/^(Error:|Loading)/)).toHaveCount(0)
   })
-  await page.goto('/?creature=no-such-entry', { waitUntil: 'domcontentloaded' })
-  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
-  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
-  expect(asked).toBe(2)
-  const answered = page.waitForResponse('**/entries/no-such-entry')
-  fail()
-  await answered
-  await page.waitForTimeout(300)
-  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
-  await expect(page.getByText(/Could not load this entry/)).toHaveCount(0)
-})
+}
 
 test('a bare search (no exact pick) still renders the first result', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })

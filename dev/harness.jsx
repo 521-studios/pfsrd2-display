@@ -670,6 +670,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // Fetch full creature JSON when version changes
   useEffect(() => {
     if (!selected || !schemaVersion) return
+    let alive = true
     setLoading(true)
     setError(null)
     selSeq.current++
@@ -680,14 +681,20 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         const res = await fetch(`${API}/entries/${entryKey(selected)}/full?${params}`)
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
         const data = await res.json()
+        if (!alive) return
         setOriginalCreature(data)
       } catch (e) {
         console.error('Failed to fetch creature:', e)
+        if (!alive) return
         setError(e.message)
         setOriginalCreature(null)
       }
       setLoading(false)
     })()
+    return () => {
+      alive = false
+      setLoading(false)
+    }
   }, [selected, schemaVersion])
 
   // While a template apply is in flight the selections panel is frozen:
@@ -1575,6 +1582,8 @@ function App() {
   const [selectedRule, setSelectedRule] = useState(null)
   const [selectedLab, setSelectedLab] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
+  const selectedNow = useRef(null)
+  selectedNow.current = selected
   // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
   // to one row (tap it, or focus the search, to reopen), and the level and trait
   // filters sit behind a Filters toggle. Desktop CSS ignores both.
@@ -1597,16 +1606,21 @@ function App() {
     const gid = params.get('creature')
     if (!gid) return
     const stackParam = params.get('stack')
-    if (stackParam) setInitialStack(decodeStack(stackParam))
+    // A creature picked while the link was loading stays.
+    const restore = (entry) => {
+      if (selectedNow.current) return
+      if (stackParam) setInitialStack(decodeStack(stackParam))
+      setSelected(entry)
+    }
     ;(async () => {
       try {
         let data = await (await fetch(`${API}/entries/${gid}`)).json()
         // quck.6.5: an old link's game_id that a creature shares with a spell or language is a 409.
         const shared = ['monsters', 'npcs'].map((t) => data.candidates?.find((c) => c.type === t)).find(Boolean)
         if (shared) data = await (await fetch(`${API}/entries/${shared.entry_id}`)).json()
-        setSelected(data.entry ? data.entry : { game_id: gid, name: gid })
+        restore(data.entry ? data.entry : { game_id: gid, name: gid })
       } catch {
-        setSelected({ game_id: gid, name: gid })
+        restore({ game_id: gid, name: gid })
       }
     })()
   }, [])
