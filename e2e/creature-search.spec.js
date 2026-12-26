@@ -51,6 +51,11 @@ test('an old link to a creature that shares its game_id with a spell opens the c
   await expect(statBlock.locator('.Monster__ac')).toBeVisible()
 })
 
+test('a link to nothing says it could not be opened', async ({ page }) => {
+  await page.goto('/?creature=no-such-entry', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText('Error: Could not load this entry (404).')).toBeVisible()
+})
+
 test('a bare search (no exact pick) still renders the first result', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const statBlock = await searchAndSelect(page, 'dragon')

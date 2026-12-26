@@ -642,6 +642,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     ;(async () => {
       try {
         const res = await fetch(`${API}/entries/${entryKey(selected)}`)
+        if (!res.ok) throw new Error(`Could not load this entry (${res.status}).`)
         const data = await res.json()
         if (data.versions) {
           setVersions(data.versions)
@@ -653,6 +654,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         }
       } catch (e) {
         console.error('Failed to fetch versions:', e)
+        setError(e.message)
+        setOriginalCreature(null)
       }
     })()
   }, [selected])
