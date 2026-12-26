@@ -31,7 +31,7 @@ function shown(el) {
   document.body.appendChild(container)
   root = createRoot(container)
   act(() => root.render(el))
-  for (let b; (b = container.querySelector('[aria-expanded="false"]')); ) act(() => b.click())
+  for (let b; (b = container.querySelector('.Monster__collapsible[aria-expanded="false"]')); ) act(() => b.click())
   return container.textContent.replace(/\s+/g, ' ')
 }
 const times = (text, word) => text.split(word).length - 1
@@ -70,6 +70,22 @@ describe('a section’s structured spells', () => {
     assert.match(shown(<Sections sections={[{ name: 'Visitant', spells: [varies] }]} />), /DC varies, attack varies; Rituals/)
   })
 
+  it('prints the attack that varies after a DC, alone, and never beside a number', () => {
+    const line = (b) => shown(<Sections sections={[{ name: 'Visitant', spells: [{ name: 'Innate', ...b }] }]} />)
+    assert.match(line({ spell_attack_text: 'varies', spell_list: [] }), /Innate attack varies ?$/)
+    assert.match(line({ spell_attack: 9, spell_attack_text: 'varies', spell_list: [] }), /Innate attack \+9 ?$/)
+  })
+
+  it('offers no edit button: the editor’s paths are the stat block’s own', () => {
+    const asked = []
+    shown(
+      <DisplayProvider value={{ onEdit: () => {}, editLabel: (p) => asked.push(p) && 'Edit', editNote: (p) => asked.push(p) && 'check' }}>
+        <Sections sections={[{ name: 'Young', spells: [block] }]} />
+      </DisplayProvider>
+    )
+    assert.deepStrictEqual(asked, [])
+  })
+
   it('names the section, not the card’s creature, in the attack roll', () => {
     const rolls = []
     shown(
@@ -93,9 +109,15 @@ describe('a staff’s spell_slots.entries', () => {
   })
 
   it('are listed once while the text has them', () => {
-    for (const text of ['* Cantrip daze\n* 2nd augury', 'A staff.\n* **Cantrip** *daze*\n* **2nd** *augury*']) {
+    // One bullet each: every rank ending, and "Cantrips" (Staff of Metal).
+    for (const text of ['* Cantrip augury', '* Cantrips augury', 'A staff.\n* **Cantrip** *augury*', ...['1st', '2nd', '3rd', '4th'].map((r) => `* ${r} augury`), '* **1st** *augury*']) {
       assert.strictEqual(times(card({ text, spell_slots }), 'augury'), 1)
     }
+  })
+
+  it('label every rank as the books do', () => {
+    card({ text: '* A bullet that names no rank', spell_slots: { entries: [1, 2, 3, 4, 10].map((rank) => ({ rank, spells: [{ name: 'x' }] })) } })
+    assert.deepStrictEqual(lines().slice(1), ['1st x', '2nd x', '3rd x', '4th x', '10th x'])
   })
 
   it('are listed for each version, and for the chosen one alone', () => {
