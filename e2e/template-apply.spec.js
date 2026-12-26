@@ -138,3 +138,14 @@ test('a problem report names the creature and template by entry id', async ({ pa
     template_stack: [{ g: elite.entry_id }],
   })
 })
+
+// 0kbv: a family's option names its book, and a select is as wide as its longest option.
+test('a long template name does not make a phone scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const name = 'Blackfrost Dead (Family, Pathfinder #189: Dreamers of the Nameless Spires)'
+  await page.route('**/search?type=monster_templates*', (route) =>
+    route.fulfill({ json: { results: [{ entry_id: 'long', name }], total: 1 } }))
+  await page.goto('/?creature=2417d22a0cb7d50493da9c5520acff65', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByTestId('template-select').locator('option', { hasText: name })).toBeAttached()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
