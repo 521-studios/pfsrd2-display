@@ -6,6 +6,7 @@ import Changed from '../shared/Changed'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
 import { itemPrice } from '../shared/pf2e'
+import { entryKey } from '../shared/entryKey'
 
 // Renders any item/equipment JSON handed to it: a pristine pfsrd2-data
 // entry, a constructed/derived snapshot (runes applied, scroll+spell, etc.),
@@ -36,7 +37,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
   const [choosing, setChoosing] = useState(false)
   const changeRef = useRef(null)
   const commitFocus = useRef(false) // move focus to the change control after a commit
-  const itemKey = data ? data.game_id || data.name : null
+  const itemKey = data ? entryKey(data) || data.name : null
   useEffect(() => { setChoosing(false) }, [itemKey])
   // Change-highlighting: derive the changed JSON-Pointer set from the applied
   // patches (from mergeItemPatches) against the resolved item, exactly as

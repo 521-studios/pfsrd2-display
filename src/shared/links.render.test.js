@@ -30,9 +30,10 @@ describe('injectLinks', () => {
     assert.match(html, /title="slowed">unslowed/)
   })
 
-  it('payload carries game-obj, aonid, name and a game_id only when the link has one', () => {
+  it('payload carries game-obj, aonid, name, and an entry_id or game_id only when the link has one', () => {
     assert.deepEqual(linkPayload(link('Spells', 'fear')), { 'game-obj': 'Spells', aonid: 7, name: 'fear' })
     assert.equal(linkPayload(link('Spells', 'fear', { 'game-id': 'abc' })).game_id, 'abc')
+    assert.equal(linkPayload(link('Spells', 'fear', { 'entry-id': 'e-1' })).entry_id, 'e-1')
   })
 })
 

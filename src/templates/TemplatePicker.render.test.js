@@ -22,6 +22,11 @@ describe('TemplatePicker (render)', () => {
     assert.match(html, /\+ Add template/)
   })
 
+  it('an option is the template\'s entry id when it has one (quck)', () => {
+    const html = renderToStaticMarkup(<TemplatePicker templates={[{ entry_id: 'e-1', game_id: 'T:1', name: 'Elite' }]} onApply={noop} />)
+    assert.match(html, /<option value="e-1">Elite<\/option>/)
+  })
+
   it('shows "Applying…" and disables the select while loading', () => {
     const html = renderToStaticMarkup(<TemplatePicker templates={templates} onApply={noop} loading />)
     assert.match(html, /Applying/)

@@ -17,6 +17,21 @@ const applyTemplate = async (page) => {
   await select.selectOption({ label: choice })
 }
 
+// quck: the stack in a share link names the template by its entry id.
+test('a share link restores the applied template', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
+  await applyTemplate(page)
+  await expect(statBlock.locator('.Monster__changed').first()).toBeVisible()
+
+  const stack = new URL(page.url()).searchParams.get('stack')
+  const [entry] = JSON.parse(Buffer.from(stack, 'base64url').toString())
+  expect(entry.g).toMatch(/^[0-9a-f]{8}-/)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.getByTestId('stat-block').locator('.Monster__template-title').first()).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('stack')).toBe(stack)
+})
+
 // Applying a template must (a) re-render the stat block via the templates/apply
 // API and (b) highlight what changed — the library's headline feature. We assert
 // the .Monster__changed highlight class appears, which only the patches prop

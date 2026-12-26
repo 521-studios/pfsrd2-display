@@ -194,6 +194,40 @@ describe('CreatureSearch (interactive)', () => {
     assert.strictEqual(status(), 'No results')
   })
 
+  it('two entries that share a game_id are two rows; a pick hands over its own entry_id (quck)', async () => {
+    const twins = [
+      { entry_id: 'e-monster', game_id: 'shared', name: 'Phantasmal Minion', type: 'monsters' },
+      { entry_id: 'e-spell', game_id: 'shared', name: 'Phantasmal Minion', type: 'spells' },
+    ]
+    const { search, calls } = deferredSearch()
+    const errors = []
+    const { error } = console
+    console.error = (...a) => errors.push(a.join(' ')) // React reports duplicate keys here
+    try {
+      const picked = []
+      mount(search, { current: 'e-spell', onSelect: (r) => picked.push(r) })
+      type('phan')
+      await afterDebounce()
+      await act(async () => calls[0].resolve(twins))
+      const rows = [...container.querySelectorAll('[data-testid="search-result"]')]
+      assert.deepStrictEqual(rows.map((r) => r.getAttribute('aria-current')), [null, 'true'])
+      act(() => rows[0].click())
+      assert.deepStrictEqual(picked, [twins[0]])
+    } finally {
+      console.error = error
+    }
+    assert.deepStrictEqual(errors.filter((e) => /same key/.test(e)), [])
+  })
+
+  it('null is a failed search, not an empty one', async () => {
+    const { search, calls } = deferredSearch()
+    mount(search)
+    type('zzz')
+    await afterDebounce()
+    await act(async () => calls[0].resolve(null))
+    assert.strictEqual(status(), 'The search didn’t load. Type to try again.')
+  })
+
   it('an answer that is not a list is a failed search', async () => {
     const { search, calls } = deferredSearch()
     mount(search)

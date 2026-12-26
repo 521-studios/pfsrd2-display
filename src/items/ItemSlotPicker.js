@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import Markdown from '../shared/Markdown'
 import { formatGp } from '../shared/pf2e'
+import { entryKey } from '../shared/entryKey'
 
 // ItemSlotPicker is the "customize this item" panel: browse the runes, materials,
 // and (for holders) spells that can be applied to an item and apply them, naming
@@ -111,7 +112,7 @@ function RuneSection({ title, candidates, onApply, loading }) {
       <h4 className="ItemSlotPicker__section-title">{title}</h4>
       <ul className="ItemSlotPicker__list">
         {candidates.map((c) => (
-          <CandidateRow key={c.game_id} candidate={c} onApply={onApply} loading={loading} />
+          <CandidateRow key={entryKey(c)} candidate={c} onApply={onApply} loading={loading} />
         ))}
       </ul>
     </section>
@@ -125,7 +126,7 @@ function CandidateRow({ candidate, onApply, loading }) {
   const options = grades.map((g) => ({ key: g.level, label: `Item ${g.level}`, price: g.price, grade: g.level }))
   return (
     <GradeStepRow
-      id={candidate.game_id}
+      id={entryKey(candidate)}
       name={candidate.name}
       aside={<span className="ItemSlotPicker__item-desc">{gradeDescriptor(grades)}</span>}
       options={options}
@@ -223,8 +224,8 @@ function MaterialSection({ materials, onApply, loading }) {
           const options = materialGradeOptions(m)
           return (
             <GradeStepRow
-              key={m.game_id}
-              id={m.game_id}
+              key={entryKey(m)}
+              id={entryKey(m)}
               name={m.name}
               aside={m.precious ? <span className="ItemSlotPicker__badge">precious</span> : null}
               options={options}
@@ -307,7 +308,7 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
           {results.length > 0 && (
             <ul className="ItemSlotPicker__spell-results">
               {results.map((s) => (
-                <li key={s.game_id}>
+                <li key={entryKey(s)}>
                   <button
                     type="button"
                     className="ItemSlotPicker__spell-option"
@@ -352,6 +353,7 @@ function gradeDescriptor(grades) {
 }
 
 const candidateShape = PropTypes.shape({
+  entry_id: PropTypes.string,
   game_id: PropTypes.string,
   name: PropTypes.string,
   grades: PropTypes.array,
@@ -375,7 +377,7 @@ ItemSlotPicker.propTypes = {
   onApplySpell: PropTypes.func, // (spell) => void
   onRemoveLast: PropTypes.func,
   onClearAll: PropTypes.func,
-  searchSpells: PropTypes.func, // (query) => Promise<[{game_id,name}]>
+  searchSpells: PropTypes.func, // (query) => Promise<[{entry_id,game_id,name}]>
   loading: PropTypes.bool,
 }
 

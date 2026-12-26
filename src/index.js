@@ -31,6 +31,7 @@ export {
 } from './items/items'
 export { DisplayProvider, useDisplay, useIsChanged } from './context/DisplayContext'
 export { buildChangedPaths } from './shared/patches'
+export { entryKey } from './shared/entryKey'
 export {
   COIN_TO_CP,
   itemPrice,

@@ -24,7 +24,7 @@ export default function LabCreatureSearch({ search, onSelect, signedIn = true, c
   const [levelMax, setLevelMax] = useState('')
   const filters = useMemo(() => ({ scope, levelMin, levelMax }), [scope, levelMin, levelMax])
 
-  // TypeAhead keys rows on game_id and prints `type` before the level.
+  // TypeAhead keys rows on entryKey and prints `type` before the level.
   const rows = (q, f) =>
     Promise.resolve(search(q, f)).then((cs) =>
       cs.map((c) => ({ // no list: this throws, and TypeAhead says the search didn't load
