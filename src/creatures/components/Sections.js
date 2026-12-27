@@ -6,12 +6,13 @@ import { SectionSpells } from './Spells'
 import { useDisplay } from '../../context/DisplayContext'
 
 const Sidebar = ({ section, inSidebar }) => {
+  const { sectionEnd } = useDisplay()
   // sidebar_heading is the book's type banner ("Related Creatures"); name is the sidebar's own title.
   const typeLabel = section.sidebar_heading !== section.name ? section.sidebar_heading : null
   const typeClass = section.sidebar_type ? ` Monster__sidebar--${section.sidebar_type}` : ''
 
   return (
-    <div className={`Monster__sidebar${typeClass}`}>
+    <div className={`Monster__sidebar${typeClass}`} data-section={section.name}>
       <Collapsible
         headerClassName="Monster__sidebar-heading"
         header={<>{typeLabel ? <span className="Monster__sidebar-type">{typeLabel}</span> : null}{section.name}</>}
@@ -21,6 +22,7 @@ const Sidebar = ({ section, inSidebar }) => {
         {section.text ? <Markdown text={section.text} links={section.links} /> : null}
         <SectionSpells section={section} />
         <Sections sections={section.sections} inSidebar />
+        {sectionEnd?.(section)}
       </Collapsible>
     </div>
   )
@@ -34,7 +36,7 @@ const Section = ({ section, isTopLevel, inSidebar }) => {
 }
 
 const ProseSection = ({ section, isTopLevel, inSidebar }) => {
-  const { monsterName } = useDisplay()
+  const { monsterName, sectionEnd } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
 
   const abilities = section.abilities
@@ -57,12 +59,13 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
       {section.sections ? (
         <Sections sections={section.sections} inSidebar={inSidebar} />
       ) : null}
+      {sectionEnd?.(section)}
     </>
   )
 
   if (inSidebar) {
     return (
-      <div className="Monster__section">
+      <div className="Monster__section" data-section={section.name}>
         {hasTitle ? <div className="Monster__sidebar-subheading">{section.name}</div> : null}
         {content}
       </div>
@@ -70,7 +73,7 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   }
 
   return (
-    <div className="Monster__section">
+    <div className="Monster__section" data-section={section.name}>
       {hasTitle ? (
         <Collapsible headerClassName="Monster__section-title" header={section.name}>{content}</Collapsible>
       ) : content}
