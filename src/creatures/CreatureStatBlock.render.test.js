@@ -137,6 +137,15 @@ describe('CreatureStatBlock (render)', () => {
     assert.match(render(data, { patches }), /Monster__changed[^>]*>2</)
     assert.doesNotMatch(render(creature({ schema_version: 1.4 })), /Monster__changed/)
   })
+
+  it('marks a Recall Knowledge DC that moved, and only that one (jmay)', () => {
+    const data = creature({ schema_version: 1.4 })
+    data.stat_block.creature_type.knowledge = [{ name: 'Humanoid', dc: 18 }, { name: 'Fey', dc: 24 }]
+    const patches = [{ operations: [{ op: 'replace', path: '/stat_block/creature_type/knowledge/1/dc', value: 24 }] }]
+    const html = render(data, { patches })
+    assert.match(html, /DC <span class="Monster__changed"[^>]*>24</)
+    assert.match(html, /DC 18;/)
+  })
 })
 
 describe('CreatureStatBlock (render) — sections and sidebars', () => {

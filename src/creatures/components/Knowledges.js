@@ -1,4 +1,5 @@
 import React from 'react'
+import Changed from '../../shared/Changed'
 import { EntryLink } from '../../shared/links'
 
 const Knowledges = (props) => {
@@ -18,7 +19,7 @@ const Knowledges = (props) => {
             // pm9e: the "(" stays with the first link, as 0m3x keeps the "," after one.
             return <React.Fragment key={j}>{j > 0 ? ' ' : null}{j === 0 ? <span className="Monster__nobreak">({link}</span> : link}</React.Fragment>
           })}</> : null}
-          {` DC ${k.dc}`}
+          {' DC '}<Changed path={`/stat_block/creature_type/knowledge/${i}/dc`}>{k.dc}</Changed>
         </React.Fragment>
       ))}
     </div>
