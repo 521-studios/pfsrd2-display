@@ -282,6 +282,19 @@ describe('section abilities (974z)', () => {
     assert.strictEqual(count(out, 'It lands softly.'), 1)
     assert.strictEqual(count(out), 2)
   })
+  it('cuts a copy with labels, but no line the ability does not say itself', () => {
+    const howl = { name: 'Howl', trigger: 'A wolf is hit', effect: 'It howls for a -1 penalty.', traits: [{ name: 'fear', text: 'Allies are immune.' }] }
+    const printed = '**Howl** [@] (fear) **Trigger** A wolf is hit; **Effect** It howls for a –1 penalty.  \n'
+    assert.strictEqual(count(html(printed, [howl]), 'A wolf is hit'), 1)
+    assert.strictEqual(count(html(printed.replace('–1', '+1'), [howl]), 'A wolf is hit'), 2)
+    for (const more of ['Allies are immune.', 'Critical damage success.']) {
+      assert.strictEqual(count(html(printed + more, [howl]), more), 1)
+    }
+  })
+  it("keeps a Strike's text, as its ability line has the damage first", () => {
+    const out = html('**Melee** jaws +9, **Damage** 1d6 piercing', [{ name: 'Melee', text: 'jaws +9,', damage: [{ formula: '1d6', damage_type: 'piercing' }] }])
+    assert.strictEqual(count(out, 'jaws +9'), 2)
+  })
   it('draws an ability the text only mentions, or a section without text', () => {
     assert.strictEqual(count(html('A wolf can use Vanishing Leap.')), 1)
     assert.strictEqual(count(html(undefined)), 1)
