@@ -74,10 +74,10 @@ describe('TemplateChanges (render)', () => {
 })
 
 describe('TemplateStatBlock (render)', () => {
-  it('renders a collapsed "<name> Template" disclosure for templates and families', () => {
-    for (const key of ['monster_template', 'monster_family']) {
+  it('renders a collapsed "<name> Template" or "<name> Family" disclosure', () => {
+    for (const [key, kind] of [['monster_template', 'Template'], ['monster_family', 'Family']]) {
       const html = renderToStaticMarkup(<TemplateStatBlock template={{ name: 'Cryptid', [key]: { changes: [] } }} />)
-      assert.match(html, /aria-expanded="false"[^>]*>.*Cryptid Template<\/button>/)
+      assert.match(html, new RegExp(`aria-expanded="false"[^>]*>.*Cryptid ${kind}</button>`))
       assert.doesNotMatch(html, /Monster__template-body/) // body unmounted while collapsed
     }
   })

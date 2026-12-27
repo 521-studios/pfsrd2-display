@@ -46,9 +46,10 @@ export function mergePatches(stack) {
   return groups.length > 0 ? groups : null
 }
 
-// listTemplates paginates the monster_templates applicable to a creature's
-// edition (the server-side applicable_to filter handles same-edition entries +
-// cross-type equivalents). `get(path) => Promise<json>` is consumer-supplied.
+// listTemplates paginates what can be applied to a creature of an edition: monster
+// templates, plus the few monster families that change a creature (0kbv; rows with
+// type 'monster_families'). The server-side applicable_to filter handles same-edition
+// entries + cross-type equivalents. `get(path) => Promise<json>` is consumer-supplied.
 export async function listTemplates({ get, edition, pageSize = 20 }) {
   const editionFilter = edition ? `&applicable_to=${encodeURIComponent(edition)}` : ''
   let offset = 0
@@ -58,13 +59,16 @@ export async function listTemplates({ get, edition, pageSize = 20 }) {
   // is reached. When `total` is absent we rely solely on the short-page signal;
   // treating a missing total as "done" would truncate after the first full page.
   for (;;) {
-    const data = await get(`/search?type=monster_templates&limit=${pageSize}&offset=${offset}${editionFilter}`)
+    const data = await get(`/search?type=monster_templates&type=monster_families&applies_as_template=true&limit=${pageSize}&offset=${offset}${editionFilter}`)
     const results = (data && data.results) || []
     all = all.concat(results)
     const totalReached = data && Number.isFinite(data.total) && all.length >= data.total
     if (results.length < pageSize || totalReached) break
     offset += pageSize
   }
+  // An API that doesn't know applies_as_template returns every family. Dropped only now,
+  // since the paging checks above count rows as the API sent them.
+  all = all.filter((t) => t.type !== 'monster_families' || t.attrs?.applies_as_template)
   return all.sort((a, b) => a.name.localeCompare(b.name))
 }
 

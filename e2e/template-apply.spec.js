@@ -33,6 +33,18 @@ test('a share link restores the applied template', async ({ page }) => {
   expect(new URL(page.url()).searchParams.get('stack')).toBe(stack)
 })
 
+// 0kbv: a family's option names its book, and a select is as wide as its longest option.
+test('a long template name does not make a phone scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const source = 'Pathfinder #189: Dreamers of the Nameless Spires'
+  const family = { entry_id: 'long', name: 'Blackfrost Dead', source, type: 'monster_families', attrs: { applies_as_template: true } }
+  await page.route('**/search?type=monster_templates*', (route) =>
+    route.fulfill({ json: { results: [family], total: 1 } }))
+  await page.goto('/?creature=2417d22a0cb7d50493da9c5520acff65', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByTestId('template-select').locator('option', { hasText: source })).toBeAttached()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
 // Applying a template must (a) re-render the stat block via the templates/apply
 // API and (b) highlight what changed — the library's headline feature. We assert
 // the .Monster__changed highlight class appears, which only the patches prop

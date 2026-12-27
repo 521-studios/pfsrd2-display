@@ -17,6 +17,7 @@ describe('TemplatePicker (render)', () => {
   it('renders the select with an option per template + the test hook', () => {
     const html = renderToStaticMarkup(<TemplatePicker templates={templates} onApply={noop} />)
     assert.match(html, /data-testid="template-select"/)
+    assert.match(html, /<select[^>]*aria-label="Templates:"/)
     assert.match(html, /<option value="T:1">Elite<\/option>/)
     assert.match(html, /<option value="T:2">Weak<\/option>/)
     assert.match(html, /\+ Add template/)
@@ -25,6 +26,24 @@ describe('TemplatePicker (render)', () => {
   it('an option is the template\'s entry id when it has one (quck)', () => {
     const html = renderToStaticMarkup(<TemplatePicker templates={[{ entry_id: 'e-1', game_id: 'T:1', name: 'Elite' }]} onApply={noop} />)
     assert.match(html, /<option value="e-1">Elite<\/option>/)
+  })
+
+  it('puts families in a group after the templates (0kbv)', () => {
+    const html = renderToStaticMarkup(
+      <TemplatePicker
+        templates={[
+          { entry_id: 'f', name: 'Ghost', type: 'monster_families', source: 'Bestiary' },
+          { entry_id: 't', name: 'Ghost', type: 'monster_templates', source: 'Book of the Dead' },
+          { entry_id: 'g', name: 'Ghoul', type: 'monster_families' },
+        ]}
+        onApply={noop}
+      />,
+    )
+    assert.match(
+      html,
+      /<option value="t">Ghost<\/option><optgroup label="Families"><option value="f">Ghost \(Bestiary\)<\/option><option value="g">Ghoul<\/option><\/optgroup><\/select>/,
+    )
+    assert.doesNotMatch(renderToStaticMarkup(<TemplatePicker templates={templates} onApply={noop} />), /optgroup/)
   })
 
   it('shows "Applying…" and disables the select while loading', () => {

@@ -825,6 +825,7 @@
 }
 
 .TemplatePicker__select {
+  min-width: 0; /* narrower than its longest option on a phone */
   padding: 4px 8px;
   border: 1px solid #555;
   border-radius: 4px;
