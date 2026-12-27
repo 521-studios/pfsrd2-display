@@ -1306,6 +1306,7 @@
   .Monster__edit-note { line-height: inherit; min-width: 44px; } /* the row's height, as for .Monster__add */
   /* 44px wide, but no taller than its row: more would cover the numbers above and below. */
   .Monster__add { min-width: 44px; padding-left: 8px; }
+  .Monster__add--inside { margin-right: -20px; } /* the bracket goes over the button's empty end */
   .Monster .Monster__add-bar .Monster__add { min-height: 44px; padding-left: 0; }
   /* Every row gets the height, so rows with and without a button stay even. */
   .Monster:has(.Monster__edit),

@@ -13,8 +13,8 @@ import Spells from './Spells'
 const OFFENSIVE_ACTIONS = {
   attack: (oa, i) => (
     // A template-ADDED Strike (Dwarf's clan dagger) highlights whole. In-place
-    // modifications show via inner wrappers on bonus and damage; attack
-    // traits/name/weapon have none yet (tracked in beads) and render unhighlighted
+    // modifications show via inner wrappers on bonus, traits and damage; attack
+    // name/weapon have none yet (tracked in beads) and render unhighlighted
     // when modified.
     <Changed path={`/stat_block/offense/offensive_actions/${i}`} block added key={i}>
       <Attack attack={oa.attack} i={i} />
