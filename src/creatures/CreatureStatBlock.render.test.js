@@ -263,17 +263,32 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
 })
 
 describe('section abilities (974z)', () => {
-  const html = (text) => renderToStaticMarkup(<CreatureStatBlock data={creature({
-    schema_version: 1.4,
-    sections: [{ name: 'Test Wolf', text, abilities: [{ name: 'Vanishing Leap', text: 'The wolf turns invisible.' }] }],
-  })} />)
-  const count = (s) => s.split('The wolf turns invisible.').length - 1
+  const RULE = 'The wolf turns invisible.'
+  const html = (text, abilities = [{ name: 'Vanishing Leap', text: RULE }]) => render(creature({
+    schema_version: 1.4, sections: [{ name: 'Test Wolf', text, abilities }], // the creature's own name: no title, so not folded
+  }))
+  const count = (s, what = RULE) => s.split(what).length - 1
 
-  it('prints an ability once when the section text has it', () => {
-    assert.strictEqual(count(html('Some leap.  \n  \n**Vanishing Leap** [-] The wolf turns invisible.')), 1)
+  it('draws an ability its text prints once, as an ability line, in the book order', () => {
+    const out = html(`It replaces Howl. **Vanishing Leap** [-] ${RULE}  \n  \n**Immunities** fear  \n* **Bite:** It bites.`,
+      [{ name: 'Bite', text: 'It bites.' }, { name: 'Vanishing Leap', text: RULE }])
+    const order = ['It replaces Howl.', '<strong class="Monster__ability-name">Vanishing Leap', RULE, 'Immunities', '<strong class="Monster__ability-name">Bite', 'It bites.']
+    assert.deepStrictEqual(order.map((x) => count(out, x)), order.map(() => 1))
+    assert.deepStrictEqual(order.map((x) => out.indexOf(x)), order.map((x) => out.indexOf(x)).sort((a, b) => a - b))
+    assert.doesNotMatch(out, /\*/) // no stray list bullet
   })
-  it('still draws an ability the text only mentions, or a section without text', () => {
+  it('keeps the text, twice if need be, when it says more than the ability', () => {
+    const out = html(`**Vanishing Leap** ${RULE} It lands softly.`)
+    assert.strictEqual(count(out, 'It lands softly.'), 1)
+    assert.strictEqual(count(out), 2)
+  })
+  it('draws an ability the text only mentions, or a section without text', () => {
     assert.strictEqual(count(html('A wolf can use Vanishing Leap.')), 1)
     assert.strictEqual(count(html(undefined)), 1)
+  })
+  it('keeps the rules button of a universal ability that is only a name', () => {
+    const out = html('**Darkvision**  \n', [{ name: 'Darkvision', universal_monster_ability: { name: 'Darkvision', text: 'General rules.' } }])
+    assert.strictEqual(count(out, 'Darkvision'), 1)
+    assert.strictEqual(count(out, 'Monster__uma-toggle'), 1)
   })
 })
