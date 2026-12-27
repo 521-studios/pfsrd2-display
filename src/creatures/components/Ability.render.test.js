@@ -55,6 +55,21 @@ describe('Ability (render) — period + separators', () => {
   })
 })
 
+// lh6d: ";" follows an item activation's cost, and only an activation's.
+describe('Ability (render) — item activations', () => {
+  const text = (a) => renderToStaticMarkup(<Ability ability={{ name: 'N', effect: 'E.', ...a }} i={0} />).replace(/<[^>]+>/g, '')
+
+  it('puts ";" after an activation, a "." after a stat line, and neither after a creature ability', () => {
+    assert.match(text({ subtype: 'activation' }), /N; Effect E\./)
+    assert.match(text({ subtype: 'activation', range: { text: '30 feet' } }), /30 feet\. Effect/)
+    assert.doesNotMatch(text({ subtype: 'ability' }), /[;.] Effect/)
+  })
+
+  it('prints Requirements after Frequency and Trigger, as the books do (pki3)', () => {
+    assert.match(text({ requirement: 'R', frequency: 'F', trigger: 'T' }), /Frequency F; Trigger T; Requirements R; Effect E\./)
+  })
+})
+
 describe('Ability (render) — each stat field independently triggers the period', () => {
   const cases = [
     ['area', { name: 'A', area: [{ size: 10, unit: 'foot', shape: 'burst' }], text: 't' }],

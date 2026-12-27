@@ -2,7 +2,8 @@ import React from 'react'
 import PropTypes from 'prop-types'
 
 const Action = props => {
-  const { name } = props
+  const { name, tight = false } = props
+  const space = tight ? '' : ' '
 
   let symbols = {
     'Free Action': 'F',
@@ -26,10 +27,10 @@ const Action = props => {
   const range = ranges[name]
   if (range) {
     return (
-      <span title={name} style={{ whiteSpace: 'nowrap' }}>
+      <span role="img" aria-label={name} title={name} style={{ whiteSpace: 'nowrap' }}>
         <span className="Monster__actionIcon">{range[0]}</span>
         {` ${range[1]} `}
-        <span className="Monster__actionIcon">{range[2]}</span>{' '}
+        <span className="Monster__actionIcon">{range[2]}</span>{space}
       </span>
     )
   }
@@ -38,12 +39,15 @@ const Action = props => {
   return (
     <span
       className="Monster__actionIcon"
-      title={name}>{text} </span>
+      role="img"
+      aria-label={name}
+      title={name}>{text}{space}</span>
   )
 }
 
 Action.propTypes = {
   name: PropTypes.string, // 'One Action', 'Two to Three Actions', …
+  tight: PropTypes.bool, // no space after it: punctuation may follow
 }
 
 export default Action

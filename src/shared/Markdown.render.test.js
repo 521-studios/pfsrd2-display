@@ -41,3 +41,17 @@ describe('Markdown images', () => {
     }
   })
 })
+
+// lh6d: an icon that ended the text was followed by "undefined".
+describe('Markdown action icons', () => {
+  it('draws each icon and nothing else', () => {
+    const html = renderToStaticMarkup(<Markdown text='takes [##] or [#][@]' />)
+    assert.deepStrictEqual([...html.matchAll(/alt="([^"]+)"/g)].map((m) => m[1]), ['Two Actions', 'One Action', 'Reaction'])
+    assert.strictEqual(html.replace(/<[^>]+>/g, ''), 'takes  or ')
+  })
+
+  it('draws an icon once inside an unclosed bracket', () => {
+    const html = renderToStaticMarkup(<Markdown text='[x [@]' />)
+    assert.strictEqual((html.match(/<img/g) || []).length, 1)
+  })
+})

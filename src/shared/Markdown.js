@@ -73,14 +73,16 @@ function pathfinder_actions(state, silent) {
       return false
     }
   }
-  var token = state.push('action', 'img', 0)
-  token.attrs = [
-    ['src', get_action_image(tag)],
-    ['alt', tag],
-    ['height', 15],
-  ]
-  endPos++
-  state.pos = endPos
+  if (!silent) {
+    const token = state.push('action', 'img', 0)
+    token.attrs = [
+      ['src', get_action_image(tag)],
+      ['alt', tag],
+      ['height', 15],
+    ]
+  }
+  state.pos = endPos + 1
+  return true // without it markdown-it adds the next character, "undefined" at the text's end
 }
 
 function actions_plugin(md, scheme) {
