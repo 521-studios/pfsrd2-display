@@ -138,3 +138,98 @@ test('a problem report names the creature and template by entry id', async ({ pa
     template_stack: [{ g: elite.entry_id }],
   })
 })
+
+// nqbv: a template belongs to the creature it was added to, not to one opened since.
+test('a template still being applied stays off a creature opened since', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Warrior')
+  let finish
+  const late = new Promise((resolve) => (finish = resolve))
+  await page.route('**/templates/apply', async (route) => {
+    await late
+    return route.continue()
+  })
+  const asked = page.waitForRequest('**/templates/apply')
+  await applyTemplate(page)
+  await asked
+
+  await searchAndSelect(page, 'goblin', 'Goblin Bat-Dog')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+  finish()
+  // The picker says "Applying…" until the answer has been handled.
+  await expect(page.getByTestId('template-select')).toBeEnabled()
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+  await expect(page.getByTestId('template-tag')).toHaveCount(0)
+  expect(new URL(page.url()).searchParams.get('stack')).toBeNull()
+
+  await applyTemplate(page) // and the new creature still takes one
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Bat-Dog')
+  await expect(page.getByTestId('template-tag')).toHaveCount(1)
+})
+
+for (const [what, open, name] of [
+  ['another creature', (page) => searchAndSelect(page, 'goblin', 'Goblin Bat-Dog'), 'Goblin Bat-Dog'],
+  ['another data format', async (page) => {
+    const format = page.getByLabel('Data format')
+    await format.selectOption(await format.locator('option:not(:checked)').first().getAttribute('value'))
+  }, 'Goblin Warrior'],
+]) test(`a template picked while ${what} loads is not applied`, async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Warrior')
+  await expect(page.getByTestId('template-select').locator('option:not([disabled])').first()).toBeAttached()
+  let finish
+  const late = new Promise((resolve) => (finish = resolve))
+  await page.route('**/entries/*/full*', async (route) => {
+    await late
+    return route.continue()
+  })
+  const applied = []
+  page.on('request', (r) => r.url().includes('/templates/apply') && applied.push(r.url()))
+  const loading = page.waitForRequest('**/entries/*/full*')
+  await open(page)
+  await loading
+  await applyTemplate(page)
+  const loaded = page.waitForResponse('**/entries/*/full*')
+  finish()
+  await loaded
+
+  await expect(statBlock.locator('.Monster__name')).toContainText(name)
+  await expect(page.getByTestId('template-tag')).toHaveCount(0)
+  expect(applied).toEqual([])
+})
+
+for (const [what, change] of [
+  ['another data format is picked', async (page) => {
+    const format = page.getByLabel('Data format')
+    const other = await format.locator('option:not(:checked)').first().getAttribute('value')
+    const loaded = page.waitForResponse((r) => r.url().includes(`/full?version=${other}`))
+    await format.selectOption(other)
+    await loaded
+  }],
+  ['the one before it is removed', (page) => page.getByTestId('template-remove').click()],
+]) {
+  test(`a template still being applied is dropped when ${what}`, async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
+    await applyTemplate(page)
+    await expect(page.getByTestId('template-tag')).toHaveCount(1)
+    let finish
+    const late = new Promise((resolve) => (finish = resolve))
+    await page.route('**/templates/apply', async (route) => {
+      await late
+      return route.continue()
+    })
+    const asked = page.waitForRequest('**/templates/apply')
+    await applyTemplate(page, /weak/i)
+    await asked
+
+    await change(page)
+    await expect(page.getByTestId('template-tag')).toHaveCount(0)
+    finish()
+    await expect(page.getByTestId('template-select')).toBeEnabled()
+    await expect(page.getByTestId('template-tag')).toHaveCount(0)
+    await expect(statBlock.locator('.Monster__changed')).toHaveCount(0)
+  })
+}

@@ -630,6 +630,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // change) bump it too, so a late response can never overwrite a newer
   // stack. Every setTemplateStack reset below bumps this.
   const selSeq = useRef(0)
+  // False from a creature or format pick until its stat block loads. The previous block
+  // stays on screen meanwhile, and a template added to it would land on the new pick.
+  const baseLoaded = useRef(false)
 
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
@@ -640,6 +643,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setSchemaVersion(null)
     setDefaultVersion(null)
     selSeq.current++
+    baseLoaded.current = false
     setTemplateStack([])
     ;(async () => {
       try {
@@ -674,6 +678,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setLoading(true)
     setError(null)
     selSeq.current++
+    baseLoaded.current = false
     setTemplateStack([])
     ;(async () => {
       try {
@@ -683,6 +688,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         const data = await res.json()
         if (!alive) return
         setOriginalCreature(data)
+        baseLoaded.current = true
       } catch (e) {
         console.error('Failed to fetch creature:', e)
         if (!alive) return
@@ -702,7 +708,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // push computed from the pre-pick base (and diverge from deep-link replay).
   const [tmplBusy, setTmplBusy] = useState(false)
   const handleApplyTemplate = useCallback(async (template) => {
-    selSeq.current++ // invalidate in-flight selection applies
+    if (!baseLoaded.current) return
+    const seq = ++selSeq.current // invalidate in-flight selection applies
     setSelError(null)
     setTmplBusy(true)
     try {
@@ -722,7 +729,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       templateGameId: entryKey(template),
     })
 
-    selSeq.current++ // invalidate selections applies raced against this push
+    // The creature, its format or the stack changed meanwhile: this answer is for the old one.
+    if (seq !== selSeq.current) return
     setTemplateStack((prev) => [
       ...prev,
       { template: { entry_id: template.entry_id, game_id: template.game_id, name: template.name }, ...applied, selections: [] },
