@@ -2,16 +2,18 @@ import React from 'react'
 import Action from './Action'
 import RollableText from '../../shared/RollableText'
 import Changed, { EditNote, Editable } from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import Markdown from '../../shared/Markdown'
 import { mergeRepeats, sumSigned, times } from '../../shared/repeats'
 import { useDisplay } from '../../context/DisplayContext'
 import { decoratedNumber, inlineTraits } from '../../shared/utils'
 
-const getTraits = (attack) => {
-  if (attack.traits && attack.traits.length > 0) {
-    return ` (${inlineTraits(attack.traits)}),`
-  }
-  return ""
+// Each trait can be tapped, and the plus goes where a new one would: inside the brackets. The
+// commas and brackets sit outside the highlights, whose padding reads as a space (kmlf).
+const Traits = ({ traits, path, canAdd }) => {
+  const add = canAdd ? <AddToList list={path} /> : null
+  if (!traits?.length) return add
+  return <> ({traits.map((t, n) => <React.Fragment key={n}>{n ? ', ' : null}<Changed path={`${path}/${n}`} quiet>{inlineTraits([t])}</Changed></React.Fragment>)}{add}),</>
 }
 
 // The roll label for one damage entry: "{weapon}: ({types}) {notes}". Pure — it
@@ -30,11 +32,12 @@ export const damageLabel = (attack, d) => {
 
 const Attack = (props) => {
   const { attack, i } = props
-  const { monsterName } = useDisplay()
+  const { monsterName, editLabel, onEdit } = useDisplay()
 
   if (!attack) { return null }
 
-  let traits = getTraits(attack)
+  const attackPath = `/stat_block/offense/offensive_actions/${i}/attack`
+  const written = Boolean(attack.bonus) // one that is only text has no lists to add to
 
   const getDamageStructuredFormula = () => {
     let formulas = []
@@ -79,7 +82,7 @@ const Attack = (props) => {
             // Design (#91): a summed bonus carries its count with the template name, "+4 (Elite ×2)".
             const summed = count > 1 && formula !== item.formula
             const d = { ...item, formula, notes: summed ? `(${[item.notes, `×${count}`].filter(Boolean).join(' ')})` : item.notes }
-            const dmgBasePath = `/stat_block/offense/offensive_actions/${i}/attack/damage/${j}`
+            const dmgBasePath = `${attackPath}/damage/${j}`
             // kmlf: the comma sits outside the highlight, whose padding read as a space before it.
             return (
               <React.Fragment key={j}>
@@ -99,13 +102,18 @@ const Attack = (props) => {
               </React.Fragment>
             )
           })}
+          {written ? <AddToList list={`${attackPath}/damage`} /> : null}
         </React.Fragment>
       )
+    }
+    // With its last part gone, it can still be given another.
+    if (written && onEdit && editLabel?.(`${attackPath}/damage/-`)) {
+      return <> <strong className="Monster__ability-label">Damage</strong><AddToList list={`${attackPath}/damage`} /></>
     }
     return ""
   }
 
-  const bonusBasePath = `/stat_block/offense/offensive_actions/${i}/attack/bonus/bonuses`
+  const bonusBasePath = `${attackPath}/bonus/bonuses`
 
   const getBonuses = () => {
     if (attack.bonus) {
@@ -149,7 +157,7 @@ const Attack = (props) => {
       {action ? <Action name={action.name} /> : null}
       {requirements()}
       {attack.weapon} {bonuses}
-      {traits}
+      <Traits traits={attack.traits} path={`${attackPath}/traits`} canAdd={written} />
       {damage}
       {!attack.bonus && attack.text ? <Markdown text={` ${attack.text}`} /> : null}
       <EditNote path={`/stat_block/offense/offensive_actions/${i}`} />

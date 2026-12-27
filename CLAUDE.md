@@ -126,6 +126,9 @@ new one takes it.
   `/stat_block/creature_type/traits/-` puts a plus there. Traits, senses, languages, items, Speeds,
   immunities, resistances and weaknesses have one; a list that is empty is offered in a bar at the end
   of its section, with "+ Ability".
+- A Strike has an edit point for each of its traits (`.../attack/traits/0`) and damage parts
+  (`.../attack/damage/0`), and a list's end for both: inside the brackets, and after the last part.
+  Both ends stay when the list is empty; a Strike that is only text has neither.
 - Items (`/stat_block/gear/0`), senses (`/stat_block/senses/special_senses/0`), languages
   (`/stat_block/statistics/languages/languages/0`) and telepathy and the like
   (`…/languages/communication_abilities/0`) are buttons one at a time: return null for those
