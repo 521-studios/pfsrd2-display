@@ -61,7 +61,8 @@ const Attack = (props) => {
           formula.note = damage.formula
         }
         if (damage.notes) {
-          formula.note = damage.notes
+          // ja35: a persistent part has no formula to roll, so its dice are only in the note.
+          formula.note = damage.persistent && damage.formula ? `${damage.formula}, ${damage.notes}` : damage.notes
         }
         formula.label = label_parts.join(" ")
       }
