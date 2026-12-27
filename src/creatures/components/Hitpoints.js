@@ -23,7 +23,9 @@ const Hitpoints = (props) => {
         <span>
           {'; '}<strong className="Monster__heading">Thresholds</strong>{' '}
           {hp.thresholds.map((t, i) => {
-            return ` ${t.value} (${t.squares} squares)${comma(i, hp.thresholds)}`
+            // Older troops shrink by squares, newer ones by segments.
+            const size = t.squares ? ` (${t.squares} squares)` : t.segments ? ` (${t.segments} segments)` : ''
+            return `${t.value}${size}${comma(i, hp.thresholds)}`
           })}
         </span>
       )
