@@ -66,7 +66,7 @@ describe('edit buttons', () => {
       { name: 'regeneration', value: 10, modifiers: [{ name: 'deactivated by fire' }], universal_monster_ability: uma },
     ]
     const patches = [{ template_name: 'Elite', operations: [{ op: 'replace', path: `${at}/1/value`, value: 10 }] }]
-    const editable = { data, patches, editLabel: (p) => (p.startsWith(at) ? p : null) }
+    const editable = { data, patches, editLabel: (p) => (p.startsWith(at) && !p.endsWith('-') ? p : null) }
     const [quiet, regeneration, ...more] = edits(editable)
     assert.strictEqual(more.length, 0)
     assert.strictEqual(quiet.textContent, 'void healing')

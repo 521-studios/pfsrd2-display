@@ -26,10 +26,20 @@ describe('adding to lists, and names as buttons', () => {
     const html = draw(data({ immunities: [{ name: 'fire' }], weaknesses: [] }), all)
     assert.deepEqual(paths(html).filter((p) => p.includes('/-')), [
       'creature_type/traits/-', 'senses/special_senses/-', 'statistics/languages/languages/-', 'gear/-', 'interaction_abilities/-',
-      'defense/hitpoints/0/immunities/-', 'defense/hitpoints/0/resistances/-', 'defense/hitpoints/0/weaknesses/-', 'defense/automatic_abilities/-',
+      'defense/hitpoints/0/automatic_abilities/-', 'defense/hitpoints/0/immunities/-', 'defense/hitpoints/0/resistances/-', 'defense/hitpoints/0/weaknesses/-', 'defense/automatic_abilities/-',
       'offense/speed/movement/-', 'offense/offensive_actions/-/attack', 'offense/offensive_actions/-/spells', 'offense/offensive_actions/-',
     ])
     assert.match(html, /Monster__add-bar">(<button[^>]*>\+ (Resistances|Weaknesses|Ability)<\/button>){3}</)
+  })
+
+  it('has a plus on the HP line itself, with or without entries, and inside the brackets of named hit points', () => {
+    const text = (hp) => draw(data(hp), all).replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ')
+    const automatic_abilities = [{ name: 'fast healing', value: 5 }]
+    assert.match(text(), /HP 20 \+/)
+    assert.match(text({ automatic_abilities }), /HP 20, fast healing 5 \+/)
+    assert.match(text({ name: 'body', automatic_abilities }), /HP 20 \(body, fast healing 5 \+\)/)
+    assert.match(text({ name: 'body' }), /HP 20 \(body \+\)/)
+    assert.match(text({ automatic_abilities: [{ ...automatic_abilities[0], modifiers: [] }] }), /fast healing 5 \+/) // its words were emptied
   })
 
   it('offers a Strike before an ability, only where the app takes one', () => {
