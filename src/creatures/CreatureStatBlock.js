@@ -11,7 +11,7 @@ import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 const rendererFor = ({ schema_version }) =>
   parseFloat(schema_version) >= 1.3 ? CreatureStatBlockV1_3 : CreatureStatBlockV1_2
 
-const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editNote, editing, imageBaseUrl }) => {
+const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, imageBaseUrl }) => {
   if (!data) { return null }
 
   const changedPaths = useMemo(() => buildChangedPaths(patches, data), [patches, data])
@@ -25,6 +25,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     editSpan: editSpan || null,
     editNote: editNote || null,
     editing: editing || null,
+    sectionEnd: sectionEnd || null,
     imageBaseUrl: imageBaseUrl || '',
     monsterName: data.name || '',
     changedPaths,
@@ -54,6 +55,7 @@ CreatureStatBlock.propTypes = {
   editSpan: PropTypes.func, // (path) => { field, start, end } | null
   editNote: PropTypes.func, // (path) => 'check its numbers' | null
   editing: PropTypes.string, // the path whose editor is open
+  sectionEnd: PropTypes.func, // (section) => a node to end that section or sidebar with, once it's open | null
   imageBaseUrl: PropTypes.string,
 }
 

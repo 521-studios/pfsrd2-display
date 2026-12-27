@@ -168,7 +168,7 @@ describe('CreatureStatBlock (render) — sections and sidebars', () => {
     const html = render(withSections(sidebar('Pools of Blood', 'Related Creatures', 'related_creatures')))
     assert.match(
       html,
-      /class="Monster__sidebar Monster__sidebar--related_creatures"><button[^>]*class="Monster__sidebar-heading[^"]*"[^>]*><span[^>]*><\/span><span class="Monster__sidebar-type">Related Creatures<\/span>Pools of Blood</,
+      /class="Monster__sidebar Monster__sidebar--related_creatures" data-section="Pools of Blood"><button[^>]*class="Monster__sidebar-heading[^"]*"[^>]*><span[^>]*><\/span><span class="Monster__sidebar-type">Related Creatures<\/span>Pools of Blood</,
     )
     assert.doesNotMatch(html, /Sidebar body/) // collapsed until clicked
   })
@@ -181,7 +181,7 @@ describe('CreatureStatBlock (render) — sections and sidebars', () => {
 
   it('renders a sidebar with no type data under its plain title', () => {
     const html = render(withSections(sidebar('Pack Tactics')))
-    assert.match(html, /class="Monster__sidebar"><button[^>]*><span[^>]*><\/span>Pack Tactics</)
+    assert.match(html, /class="Monster__sidebar" data-section="Pack Tactics"><button[^>]*><span[^>]*><\/span>Pack Tactics</)
   })
 
   it('renders sidebars and titled prose sections side by side', () => {
