@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import InlineAbility from './InlineAbility'
 import Changed from '../../shared/Changed'
+import { AddToList } from '../../shared/Add'
 import UMAExpansion from '../../shared/UMAExpansion'
 import { useDisplay } from '../../context/DisplayContext'
 import { comma } from '../../shared/utils'
@@ -75,6 +76,7 @@ const Hitpoints = (props) => {
             )
           })}
         </span> : null}
+        <AddToList list={`/stat_block/defense/hitpoints/${hpIndex}/automatic_abilities`} inside={!!hp.name} />
         {hp.name ? ')' : null}
         {renderThresholds(hp)}
         {renderHardness(hp)}
