@@ -1,6 +1,7 @@
 import React from 'react'
 import Markdown from '../../shared/Markdown'
 import Collapsible from '../../shared/Collapsible'
+import { sectionParts } from '../sectionParts'
 import Ability from './Ability'
 import { SectionSpells } from './Spells'
 import { useDisplay } from '../../context/DisplayContext'
@@ -39,23 +40,18 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   const { monsterName, sectionEnd } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
 
-  const abilities = section.abilities
-
   const content = (
     <>
-      {section.text ? (
-        <div className={inSidebar ? undefined : 'Monster__section-text'}>
-          <Markdown text={section.text} links={section.links} />
+      {sectionParts(section).map(({ text, ability }, i) => (ability ? (
+        <div className="Monster__abilities" key={i}>
+          <Ability ability={ability} i={i} />
         </div>
-      ) : null}
+      ) : (
+        <div className={inSidebar ? undefined : 'Monster__section-text'} key={i}>
+          <Markdown text={text} links={section.links} />
+        </div>
+      )))}
       <SectionSpells section={section} />
-      {abilities && abilities.length > 0 ? (
-        <div className="Monster__abilities">
-          {abilities.map((a, i) => (
-            <Ability ability={a} i={i} key={i} />
-          ))}
-        </div>
-      ) : null}
       {section.sections ? (
         <Sections sections={section.sections} inSidebar={inSidebar} />
       ) : null}

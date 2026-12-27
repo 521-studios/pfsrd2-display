@@ -261,3 +261,47 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
     })
   })
 })
+
+describe('section abilities (974z)', () => {
+  const RULE = 'The wolf turns invisible.'
+  const html = (text, abilities = [{ name: 'Vanishing Leap', text: RULE }]) => render(creature({
+    schema_version: 1.4, sections: [{ name: 'Test Wolf', text, abilities }], // the creature's own name: no title, so not folded
+  }))
+  const count = (s, what = RULE) => s.split(what).length - 1
+
+  it('draws an ability its text prints once, as an ability line, in the book order', () => {
+    const out = html(`It replaces Howl. **Vanishing Leap** [-] ${RULE}  \n  \n**Immunities** fear  \n* **Bite:** It bites.`,
+      [{ name: 'Bite', text: 'It bites.' }, { name: 'Vanishing Leap', text: RULE }])
+    const order = ['It replaces Howl.', '<strong class="Monster__ability-name">Vanishing Leap', RULE, 'Immunities', '<strong class="Monster__ability-name">Bite', 'It bites.']
+    assert.deepStrictEqual(order.map((x) => count(out, x)), order.map(() => 1))
+    assert.deepStrictEqual(order.map((x) => out.indexOf(x)), order.map((x) => out.indexOf(x)).sort((a, b) => a - b))
+    assert.doesNotMatch(out, /\*/) // no stray list bullet
+  })
+  it('keeps the text, twice if need be, when it says more than the ability', () => {
+    const out = html(`**Vanishing Leap** ${RULE} It lands softly.`)
+    assert.strictEqual(count(out, 'It lands softly.'), 1)
+    assert.strictEqual(count(out), 2)
+  })
+  it('cuts a copy with labels, but no line the ability does not say itself', () => {
+    const howl = { name: 'Howl', trigger: 'A wolf is hit', effect: 'It howls for a -1 penalty.', traits: [{ name: 'fear', text: 'Allies are immune.' }] }
+    const printed = '**Howl** [@] (fear) **Trigger** A wolf is hit; **Effect** It howls for a –1 penalty.  \n'
+    assert.strictEqual(count(html(printed, [howl]), 'A wolf is hit'), 1)
+    assert.strictEqual(count(html(printed.replace('–1', '+1'), [howl]), 'A wolf is hit'), 2)
+    for (const more of ['Allies are immune.', 'Critical damage success.']) {
+      assert.strictEqual(count(html(printed + more, [howl]), more), 1)
+    }
+  })
+  it("keeps a Strike's text, as its ability line has the damage first", () => {
+    const out = html('**Melee** jaws +9, **Damage** 1d6 piercing', [{ name: 'Melee', text: 'jaws +9,', damage: [{ formula: '1d6', damage_type: 'piercing' }] }])
+    assert.strictEqual(count(out, 'jaws +9'), 2)
+  })
+  it('draws an ability the text only mentions, or a section without text', () => {
+    assert.strictEqual(count(html('A wolf can use Vanishing Leap.')), 1)
+    assert.strictEqual(count(html(undefined)), 1)
+  })
+  it('keeps the rules button of a universal ability that is only a name', () => {
+    const out = html('**Darkvision**  \n', [{ name: 'Darkvision', universal_monster_ability: { name: 'Darkvision', text: 'General rules.' } }])
+    assert.strictEqual(count(out, 'Darkvision'), 1)
+    assert.strictEqual(count(out, 'Monster__uma-toggle'), 1)
+  })
+})
