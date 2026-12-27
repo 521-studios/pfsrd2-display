@@ -261,3 +261,19 @@ describe('CreatureStatBlock (render) — collapsible headers', () => {
     })
   })
 })
+
+describe('section abilities (974z)', () => {
+  const html = (text) => renderToStaticMarkup(<CreatureStatBlock data={creature({
+    schema_version: 1.4,
+    sections: [{ name: 'Test Wolf', text, abilities: [{ name: 'Vanishing Leap', text: 'The wolf turns invisible.' }] }],
+  })} />)
+  const count = (s) => s.split('The wolf turns invisible.').length - 1
+
+  it('prints an ability once when the section text has it', () => {
+    assert.strictEqual(count(html('Some leap.  \n  \n**Vanishing Leap** [-] The wolf turns invisible.')), 1)
+  })
+  it('still draws an ability the text only mentions, or a section without text', () => {
+    assert.strictEqual(count(html('A wolf can use Vanishing Leap.')), 1)
+    assert.strictEqual(count(html(undefined)), 1)
+  })
+})

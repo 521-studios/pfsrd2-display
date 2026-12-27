@@ -39,7 +39,9 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   const { monsterName, sectionEnd } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
 
-  const abilities = section.abilities
+  // The parser lifts abilities out of a section but leaves them printed in its text, under
+  // their bold name. The text has them already, so only the others are drawn after it.
+  const abilities = section.abilities?.filter((a) => !section.text?.includes(`**${a.name}**`))
 
   const content = (
     <>

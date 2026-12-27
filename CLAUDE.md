@@ -190,7 +190,8 @@ import { CreatureSearch, ItemSearch } from '@521studios/pfsrd2-display'
 - **Open a pick by `entryKey(row)`**, not `row.game_id`: two entries can share a game_id
   (the Phantasmal Minion monster and spell). `entryKey` gives the entry id, or the
   game_id when there is none, from a row, a ContentRef or an entry's JSON.
-  pfsrd2-data-api takes either wherever it takes an id, so pass it as `itemGameId`,
+  pfsrd2-data-api takes either wherever it takes an id (except a game_id that several entries share, which
+  gets a 409 with the candidates unless `?type=` is given), so pass it as `itemGameId`,
   `effectGameId` and `templateGameId` too. `current` is compared with it. Store both
   ids (521-architect `content-ref.md`, "Entry ids").
 - Filter BEM classes to override: `.CreatureSearch__chip` / `__chip-input` /
