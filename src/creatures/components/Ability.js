@@ -56,6 +56,7 @@ const Ability = (props) => {
   const saves = ability.saving_throw
     ? (Array.isArray(ability.saving_throw) ? ability.saving_throw : [ability.saving_throw])
     : []
+  const isActivation = ability.subtype === 'activation'
   const show = {
     area: !!ability.area && ability.area.length > 0 && !ability.area.every((a) => says(a.text)),
     range: !!ability.range && !says(ability.range.text),
@@ -95,11 +96,10 @@ const Ability = (props) => {
     return (
       <span>
         {' '}
-        <Action name={action.name} />
+        <Action name={action.name} tight={isActivation} />
       </span>)
   }
 
-  // An item activation's components or time, "◆ command, Interact" or "10 minutes" (lh6d).
   const renderActivation = (ability) => {
     const how = [ability.activation_time, ...(ability.activation_types || []).map((t) => t.value)].filter(Boolean).join(', ')
     return how ? <span>{' '}<Markdown text={how} /></span> : null
@@ -214,12 +214,13 @@ const Ability = (props) => {
     { label: null, content: ability.context },
     { label: 'Cost', content: ability.cost },
     { label: 'Prerequisite', content: ability.prerequisite },
-    { label: 'Requirement', content: ability.requirement },
-    { label: 'Requirements', content: ability.requirements },
     // A breath weapon's "can't use … again for 1d4 rounds" is parsed into frequency;
     // the book prints no label for it, so it shows only when the prose doesn't say it.
-    { label: 'Frequency', content: says(ability.frequency) ? null : ability.frequency },
+    // An item activation's is always printed.
+    { label: 'Frequency', content: !isActivation && says(ability.frequency) ? null : ability.frequency },
     { label: 'Trigger', content: ability.trigger },
+    { label: 'Requirements', content: ability.requirement },
+    { label: 'Requirements', content: ability.requirements },
     { label: null, content: ability.text, field: 'text' },
     { label: 'Effect', content: ability.effect, field: 'effect' },
     { label: 'Onset', content: ability.onset },
@@ -239,7 +240,7 @@ const Ability = (props) => {
   // A trailing "." goes before the ability text iff a stat line rendered (2ne). The books
   // put ";" between an item activation's cost and what follows (lh6d).
   const period = show.area || show.range || show.save || show.damage ? '.'
-    : ability.subtype === 'activation' && segments.length > 0 ? ';' : ''
+    : isActivation && segments.length > 0 ? ';' : ''
 
   const name = ability.activation_name ? `${ability.name}—${ability.activation_name}` : ability.name
   const hasUMA = !!ability.universal_monster_ability
@@ -266,7 +267,7 @@ const Ability = (props) => {
   return (
     <Changed path={basePath} block added key={i}>
     <div>
-      {nameEl} {
+      {nameEl}{
         renderAction(ability)
       }{
         renderActivation(ability)

@@ -49,4 +49,9 @@ describe('Markdown action icons', () => {
     assert.deepStrictEqual([...html.matchAll(/alt="([^"]+)"/g)].map((m) => m[1]), ['Two Actions', 'One Action', 'Reaction'])
     assert.strictEqual(html.replace(/<[^>]+>/g, ''), 'takes  or ')
   })
+
+  it('draws an icon once inside an unclosed bracket', () => {
+    const html = renderToStaticMarkup(<Markdown text='[x [@]' />)
+    assert.strictEqual((html.match(/<img/g) || []).length, 1)
+  })
 })

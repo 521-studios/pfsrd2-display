@@ -386,9 +386,8 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
 
 // What using the item costs and does (statistics.abilities, lh6d). As in the books, an
 // activation with no effect of its own (a potion's "Activate ◆ Interact") leads the text
-// that says what it does (`lead`); the others follow the description.
-const leads = (a) =>
-  !(a.effect || a.critical_success || a.success || a.failure || a.critical_failure)
+// that says what it does (`lead`); the others, and any ability the item grants, follow it.
+const leads = (a) => a.subtype === 'activation' && !a.effect
 
 const Activations = ({ of, lead = false }) => {
   const list = (of.statistics?.abilities || []).filter((a) => leads(a) === lead)

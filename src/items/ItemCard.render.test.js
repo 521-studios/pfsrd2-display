@@ -303,7 +303,6 @@ describe('ItemCard weapon lines', () => {
   })
 })
 
-// lh6d: the book's activation lines.
 describe('ItemCard activations', () => {
   const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
   const act = (a) => ({ name: 'Activate', subtype: 'activation', ability_type: 'offensive', ...a })
@@ -330,6 +329,31 @@ describe('ItemCard activations', () => {
     assert.match(card(stat_block), /Base\..*Star \(Greater\).*Bigger\./)
     assert.match(card(stat_block, { variant: 1 }), /Base\..*Bigger\./)
     assert.doesNotMatch(card(stat_block, { variant: 0 }), /Bigger/)
+  })
+
+  it('puts a version’s activation with no effect before its text, listed and chosen', () => {
+    const stat_block = { variants: [{ name: 'Lesser' }, { name: 'Greater', text: 'You heal.', statistics: { abilities: [act(interact)] } }] }
+    for (const props of [{}, { variant: 1 }]) assert.match(card(stat_block, props), /Activate A command, interact ?You heal\./)
+  })
+
+  it('puts an ability the item grants after the description, even with no effect', () => {
+    const abilities = [{ name: 'Energy Breath', subtype: 'ability', action_type: { name: 'One Action' } }]
+    assert.match(card({ text: 'You breathe.', statistics: { abilities } }), /You breathe\. ?Energy Breath A/)
+  })
+
+  it('prints the frequency even when the effect says the same', () => {
+    assert.match(card({ statistics: { abilities: [act({ frequency: 'once per day', effect: 'You can do it once per day.' })] } }), /; Frequency once per day; Effect/)
+  })
+
+  it('has no space between the action cost and ";"', () => {
+    const text = (name) => card({ statistics: { abilities: [act({ action_type: { name }, effect: 'You Fly.' })] } })
+    assert.match(text('Two Actions'), /Activate D; Effect/)
+    assert.match(text('One or Two Actions'), /Activate A or D; Effect/)
+  })
+
+  it('names the action cost for a screen reader', () => {
+    const html = (name) => renderToStaticMarkup(<ItemCard data={{ name: 'Thing', statistics: { abilities: [act({ action_type: { name } })] } }} />)
+    for (const name of ['One Action', 'One or Two Actions']) assert.match(html(name), new RegExp(`role="img" aria-label="${name}"`))
   })
 
   it('shows none on a masked item', () => {
