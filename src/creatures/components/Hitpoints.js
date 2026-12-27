@@ -2,11 +2,13 @@ import React, { useState, useCallback } from 'react'
 import InlineAbility from './InlineAbility'
 import Changed from '../../shared/Changed'
 import UMAExpansion from '../../shared/UMAExpansion'
+import { useDisplay } from '../../context/DisplayContext'
 import { comma } from '../../shared/utils'
 import Protections from './Protections'
 
 const Hitpoints = (props) => {
   const { hp, hpIndex = 0 } = props
+  const { editLabel, onEdit } = useDisplay()
   const [expandedUMAs, setExpandedUMAs] = useState({})
 
   const toggleUMA = useCallback((name) => {
@@ -14,27 +16,6 @@ const Hitpoints = (props) => {
   }, [])
 
   if (!hp) { return null }
-
-  const opening = (hp) => {
-    if (hp.name) {
-      return ' ('
-    } else if (hp.automatic_abilities) {
-      return ', '
-    }
-    return ''
-  }
-
-  const hpName = (hp) => {
-    if (hp.name) {
-      return `(${hp.name}) `
-    }
-  }
-
-  const closing = (hp) => {
-    if (hp.name) {
-      return ')'
-    }
-  }
 
   const renderThresholds = (hp) => {
     if (hp.thresholds) {
@@ -72,18 +53,27 @@ const Hitpoints = (props) => {
         <strong className="Monster__heading">HP</strong>
         {' '}
         <Changed path={`/stat_block/defense/hitpoints/${hpIndex}/hp`}>{hp.hp}</Changed>
-        {opening(hp)}
-        {hpName(hp)}
-        {abilities ? <span>
+        {hp.name ? ` (${hp.name}` : null}
+        {abilities?.length ? <span>
+          {', '}
           {abilities.map((a, i) => {
+            const path = `/stat_block/defense/hitpoints/${hpIndex}/automatic_abilities/${i}`
+            // An editable entry is a button, which can't hold the name's own; its comma stays outside, on its line.
+            const editable = !!onEdit && !!editLabel?.(path)
             return (
-              <Changed path={`/stat_block/defense/hitpoints/${hpIndex}/automatic_abilities/${i}`} added key={i}>
-                <InlineAbility ability={a} onToggleUMA={toggleUMA} umaExpanded={!!expandedUMAs[a.name]}>{comma(i, abilities)}</InlineAbility>
-              </Changed>
+              <React.Fragment key={i}>
+                <span className={editable ? 'Monster__nobreak' : undefined}>
+                  <Changed path={path} quiet={a.value === undefined}>
+                    <InlineAbility ability={a} onToggleUMA={editable ? null : toggleUMA} umaExpanded={!!expandedUMAs[a.name]} />
+                  </Changed>
+                  {comma(i, abilities, ',')}
+                </span>
+                {comma(i, abilities, ' ')}
+              </React.Fragment>
             )
           })}
         </span> : null}
-        {closing(hp)}
+        {hp.name ? ')' : null}
         {renderThresholds(hp)}
         {renderHardness(hp)}
         <Protections protections={hp.immunities} protectionType='Immunities'

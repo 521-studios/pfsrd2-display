@@ -57,6 +57,39 @@ describe('edit buttons', () => {
     assert.ok(el.parentElement.classList.contains('Monster__changed'))
   })
 
+  it('hold an entry on the HP line whole, without its comma or a button for its rules', () => {
+    const uma = { name: 'Regeneration', text: 'x' }
+    const at = '/stat_block/defense/hitpoints/0/automatic_abilities'
+    const data = structuredClone(wolf)
+    data.stat_block.defense.hitpoints[0].automatic_abilities = [
+      { name: 'void healing', universal_monster_ability: uma },
+      { name: 'regeneration', value: 10, modifiers: [{ name: 'deactivated by fire' }], universal_monster_ability: uma },
+    ]
+    const patches = [{ template_name: 'Elite', operations: [{ op: 'replace', path: `${at}/1/value`, value: 10 }] }]
+    const editable = { data, patches, editLabel: (p) => (p.startsWith(at) ? p : null) }
+    const [quiet, regeneration, ...more] = edits(editable)
+    assert.strictEqual(more.length, 0)
+    assert.strictEqual(quiet.textContent, 'void healing')
+    assert.ok(quiet.classList.contains('Monster__edit--quiet'))
+    assert.strictEqual(quiet.parentElement.textContent, 'void healing,')
+    assert.strictEqual(regeneration.textContent.replace(/\u00a0/g, ' '), 'regeneration 10 (deactivated by fire)')
+    assert.ok(!regeneration.classList.contains('Monster__edit--quiet'))
+    assert.ok(regeneration.parentElement.classList.contains('Monster__changed'))
+    for (const el of [quiet, regeneration]) assert.strictEqual(el.querySelector('button'), null)
+    const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ')
+    assert.match(text(html({ data })), /HP 24, void healing, regeneration 10 \(deactivated by fire\); Resistances/)
+    assert.match(html({ data }), /uma-toggle[^>]*>void healing</)
+
+    // One of two sets of hit points, and a line whose last entry is gone.
+    const [hp] = data.stat_block.defense.hitpoints
+    hp.name = 'body'
+    assert.match(text(html({ data })), /HP 24 \(body, void healing, regeneration 10 \(deactivated by fire\)\); Resistances/)
+    hp.automatic_abilities = []
+    assert.match(text(html({ data })), /HP 24 \(body\); Resistances/)
+    delete hp.name
+    assert.match(text(html({ data })), /HP 24; Resistances/)
+  })
+
   it('leave the comma between resistances outside', () => {
     const [fire] = edits({ editLabel: (p) => (p.endsWith('/resistances/0') ? 'fire' : null) })
     assert.strictEqual(fire.textContent, 'fire 5')
