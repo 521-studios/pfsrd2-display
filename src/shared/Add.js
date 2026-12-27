@@ -2,14 +2,14 @@ import React from 'react'
 import { useDisplay } from '../context/DisplayContext'
 
 // The plus after a list's last item, for a consumer that can add to it. kind: what it adds,
-// for a list that holds more than one kind of thing.
-export const AddToList = ({ list, kind, before = ' ', children }) => {
+// for a list that holds more than one kind of thing. inside: a bracket closes right after it.
+export const AddToList = ({ list, kind, before = ' ', inside, children }) => {
   const { editLabel, onEdit, editing } = useDisplay()
   const path = `${list}/-${kind ? `/${kind}` : ''}` // "-" is JSON Pointer's name for the place after a list's last item
   const label = onEdit ? editLabel?.(path) : null
   if (!label) { return null }
   return (
-    <>{before}<button type="button" className="Monster__edit Monster__edit--quiet Monster__add" data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={editing === path} onClick={() => onEdit(path)}>
+    <>{before}<button type="button" className={`Monster__edit Monster__edit--quiet Monster__add${inside ? ' Monster__add--inside' : ''}`} data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={editing === path} onClick={() => onEdit(path)}>
       +{children ? ` ${children}` : null}
     </button></>
   )

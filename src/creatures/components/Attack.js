@@ -11,7 +11,7 @@ import { decoratedNumber, inlineTraits } from '../../shared/utils'
 // Each trait can be tapped, and the plus goes where a new one would: inside the brackets. The
 // commas and brackets sit outside the highlights, whose padding reads as a space (kmlf).
 const Traits = ({ traits, path, canAdd }) => {
-  const add = canAdd ? <AddToList list={path} /> : null
+  const add = canAdd ? <AddToList list={path} inside={traits?.length > 0} /> : null
   if (!traits?.length) return add
   return <> ({traits.map((t, n) => <React.Fragment key={n}>{n ? ', ' : null}<Changed path={`${path}/${n}`} quiet>{inlineTraits([t])}</Changed></React.Fragment>)}{add}),</>
 }

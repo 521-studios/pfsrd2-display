@@ -100,6 +100,12 @@ describe('Attack (editing)', () => {
     assert.strictEqual(text(html).replace(' +)', ')').replace(/ \+$/, ''), text(draw(pincer)))
   })
 
+  it('marks the plus that a bracket closes after, and no other', () => {
+    assert.strictEqual(draw(pincer, editing).match(/Monster__add--inside" data-edit="[^"]*\/traits\/-"/g)?.length, 1)
+    assert.strictEqual(draw(pincer, editing).match(/Monster__add--inside/g).length, 1)
+    assert.doesNotMatch(draw({ ...pincer, traits: [] }, editing), /Monster__add--inside/)
+  })
+
   it('offers only what the app has a label for', () => {
     assert.deepStrictEqual(paths(draw(pincer, { ...editing, editLabel: (p) => (p.endsWith('/traits/1') ? 'magical' : null) })), ['/traits/1'])
   })
