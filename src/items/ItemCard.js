@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
+import Ability from '../creatures/components/Ability'
 import Traits from '../creatures/components/Traits'
 import Markdown from '../shared/Markdown'
 import Changed from '../shared/Changed'
@@ -191,19 +192,23 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
         </div>
       ) : null}
 
+      <Activations of={stat_block} lead />
       {text ? (
         <div className='Monster__section-text'>
           <Markdown text={text} />
         </div>
       ) : null}
+      <Activations of={stat_block} />
       <SlotSpells of={stat_block} />
 
       {/* the chosen version's own rules text, when it has any */}
+      {locked ? <Activations of={chosen} lead /> : null}
       {locked && chosen.text ? (
         <div className='Monster__section-text'>
           <Markdown text={chosen.text} />
         </div>
       ) : null}
+      {locked ? <Activations of={chosen} /> : null}
       {locked ? <SlotSpells of={chosen} /> : null}
 
       {locked && selectable ? (
@@ -365,9 +370,11 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
                   <strong className='Monster__heading'>Price </strong>{v.price.text}
                 </div>
               ) : null}
+              <Activations of={v} lead />
               {v.text ? (
                 <div className='Monster__variant-text'><Markdown text={v.text} /></div>
               ) : null}
+              <Activations of={v} />
               <SlotSpells of={v} className='Monster__variant-text' />
             </div>
           </div>
@@ -376,6 +383,24 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
     </div>
   )
 }
+
+// What using the item costs and does (statistics.abilities, lh6d). As in the books, an
+// activation with no effect of its own (a potion's "Activate ◆ Interact") leads the text
+// that says what it does (`lead`); the others follow the description.
+const leads = (a) =>
+  !(a.effect || a.critical_success || a.success || a.failure || a.critical_failure)
+
+const Activations = ({ of, lead = false }) => {
+  const list = (of.statistics?.abilities || []).filter((a) => leads(a) === lead)
+  if (!list.length) return null
+  return (
+    <div className='Monster__abilities' data-testid='item-activations'>
+      {list.map((a, i) => <Ability key={i} ability={a} i={i} />)}
+    </div>
+  )
+}
+
+Activations.propTypes = { of: PropTypes.object.isRequired, lead: PropTypes.bool }
 
 // The spells a staff holds, by rank (spell_slots.entries). Data published before the lists
 // left `text` has them there too, as "* 1st fear" bullets, and then the text shows them.

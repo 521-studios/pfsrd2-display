@@ -302,3 +302,37 @@ describe('ItemCard weapon lines', () => {
     assert.match(t, /Melee.*Hands 2.*Ranged.*Hands 2/)
   })
 })
+
+// lh6d: the book's activation lines.
+describe('ItemCard activations', () => {
+  const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
+  const act = (a) => ({ name: 'Activate', subtype: 'activation', ability_type: 'offensive', ...a })
+  const card = (stat_block, props) => plain(renderToStaticMarkup(<ItemCard data={{ name: 'Thing', stat_block }} {...props} />))
+  const interact = { action_type: { name: 'One Action' }, activation_types: [{ value: 'command' }, { value: 'interact' }] }
+
+  it('prints the name, cost, traits, frequency, trigger and effect after the description', () => {
+    const text = card({ text: 'A suit.', statistics: { abilities: [
+      act({ action_type: { name: 'One Action' }, activation_name: 'Glide', traits: [{ name: 'Manipulate' }], frequency: 'once per day', effect: 'You Fly.', success: 'You soar.' }),
+      act({ activation_time: '10 minutes', activation_types: [{ value: 'envision' }], effect: 'You rest.' }),
+    ] } })
+    assert.match(text, /A suit\. ?Activate—Glide A \(manipulate\); Frequency once per day; Effect You Fly\. ?Success You soar\. ?Activate 10 minutes, envision; Effect You rest\./)
+  })
+
+  it('puts an activation with no effect of its own before the description', () => {
+    assert.match(card({ text: 'You heal.', statistics: { abilities: [act(interact)] } }), /Activate A command, interact ?You heal\./)
+  })
+
+  it('shows a version’s own activations, listed and chosen', () => {
+    const stat_block = {
+      text: 'A star.', statistics: { abilities: [act({ effect: 'Base.' })] },
+      variants: [{ name: 'Star' }, { name: 'Star (Greater)', statistics: { abilities: [act({ effect: 'Bigger.' })] } }],
+    }
+    assert.match(card(stat_block), /Base\..*Star \(Greater\).*Bigger\./)
+    assert.match(card(stat_block, { variant: 1 }), /Base\..*Bigger\./)
+    assert.doesNotMatch(card(stat_block, { variant: 0 }), /Bigger/)
+  })
+
+  it('shows none on a masked item', () => {
+    assert.doesNotMatch(card({ statistics: { abilities: [act({ effect: 'Secret.' })] } }, { masked: true }), /Activate|Secret/)
+  })
+})

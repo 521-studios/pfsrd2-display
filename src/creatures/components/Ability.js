@@ -89,9 +89,6 @@ const Ability = (props) => {
   const changed = changedNumbers(ability, basePath, saves, changedPaths)
   const highlights = (content, buttons = []) => withHighlights(content, buttons, changed)
 
-  // A trailing "." goes before the ability text iff a stat line rendered (2ne).
-  const period = show.area || show.range || show.save || show.damage ? '.' : ''
-
   const renderAction = (ability) => {
     const action = ability.action_type || ability.action
     if (!action) { return null }
@@ -100,6 +97,12 @@ const Ability = (props) => {
         {' '}
         <Action name={action.name} />
       </span>)
+  }
+
+  // An item activation's components or time, "◆ command, Interact" or "10 minutes" (lh6d).
+  const renderActivation = (ability) => {
+    const how = [ability.activation_time, ...(ability.activation_types || []).map((t) => t.value)].filter(Boolean).join(', ')
+    return how ? <span>{' '}<Markdown text={how} /></span> : null
   }
 
   const renderTraits = (ability) => {
@@ -233,15 +236,21 @@ const Ability = (props) => {
       </span>
     ))
 
+  // A trailing "." goes before the ability text iff a stat line rendered (2ne). The books
+  // put ";" between an item activation's cost and what follows (lh6d).
+  const period = show.area || show.range || show.save || show.damage ? '.'
+    : ability.subtype === 'activation' && segments.length > 0 ? ';' : ''
+
+  const name = ability.activation_name ? `${ability.name}—${ability.activation_name}` : ability.name
   const hasUMA = !!ability.universal_monster_ability
   // An editor's button replaces the toggle: its dialog can show the rules.
   const editName = !!(onEdit && basePath && editLabel?.(basePath))
   const nameEl = hasUMA && !editName ? (
     <button type="button" className="Monster__uma-toggle" aria-expanded={umaExpanded} onClick={() => setUmaExpanded(!umaExpanded)}>
-      <strong className="Monster__ability-name">{ability.name}</strong>
+      <strong className="Monster__ability-name">{name}</strong>
     </button>
   ) : (
-    <Editable path={basePath} quiet><strong className="Monster__ability-name">{ability.name}</strong></Editable>
+    <Editable path={basePath} quiet><strong className="Monster__ability-name">{name}</strong></Editable>
   )
 
   // A template-ADDED ability highlights as a block: basePath is the
@@ -259,6 +268,8 @@ const Ability = (props) => {
     <div>
       {nameEl} {
         renderAction(ability)
+      }{
+        renderActivation(ability)
       }{
         renderTraits(ability)
       }{
