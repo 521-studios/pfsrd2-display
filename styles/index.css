@@ -549,6 +549,7 @@
 
 .Markdown__table {
   overflow-x: auto;
+  scroll-padding-right: 48px; /* a focused link stops clear of the fade */
 }
 
 .Markdown__table:focus-visible {
