@@ -4,35 +4,33 @@ import Collapsible from '../../shared/Collapsible'
 import Action from './Action'
 import { SectionSpells } from './Spells'
 
-const AdjustmentsTable = ({ adjustments }) => {
-  if (!adjustments || adjustments.length === 0) return null
+// 'resistance/feed_hp' → 'Resistance/Feed HP', as the books head the column.
+const columnHeading = (key) =>
+  key.replace(/_/g, ' ').replace(/[a-z]+/g, (w) =>
+    w === 'hp' ? 'HP' : w === 'to' || w === 'and' ? w : w[0].toUpperCase() + w.slice(1))
 
-  const skip = new Set(['type', 'subtype', 'level'])
-  const columns = []
-  for (const adj of adjustments) {
-    for (const key of Object.keys(adj)) {
-      if (!skip.has(key) && !columns.includes(key)) {
-        columns.push(key)
-      }
-    }
-  }
+// The data's keys are alphabetical; the books print the level, then HP, then the rest.
+const columnRank = (key) => (/^(starting_)?level$/.test(key) ? 0 : key.startsWith('hp_') ? 1 : 2)
 
-  if (columns.length === 0) return null
+export const AdjustmentsTable = ({ adjustments }) => {
+  const keys = new Set((adjustments || []).flatMap(Object.keys))
+  const columns = [...keys]
+    .filter((key) => key !== 'type' && key !== 'subtype')
+    .sort((a, b) => columnRank(a) - columnRank(b))
+  if (!columns.some((key) => columnRank(key) > 0)) return null
 
   return (
     <table className="Monster__template-adjustments">
       <thead>
         <tr>
-          <th>Level</th>
           {columns.map((col) => (
-            <th key={col}>{col.charAt(0).toUpperCase() + col.slice(1)}</th>
+            <th key={col}>{columnHeading(col)}</th>
           ))}
         </tr>
       </thead>
       <tbody>
         {adjustments.map((adj, i) => (
           <tr key={i}>
-            <td>{adj.level}</td>
             {columns.map((col) => (
               <td key={col}>{adj[col] || '—'}</td>
             ))}
@@ -140,7 +138,6 @@ const TemplateStatBlock = ({ template }) => {
   // Families are the remastered rules carrier for several transforms and
   // apply through the same endpoint — render their rules identically.
   const mt = template.monster_template || template.monster_family
-  const adjustments = mt ? mt.adjustments || [] : []
   const rules = partitionTemplateRules(mt)
 
   return (
@@ -153,7 +150,8 @@ const TemplateStatBlock = ({ template }) => {
         ) : null}
         <TemplateSections sections={template.sections} />
         <TemplateChanges {...rules} />
-        <AdjustmentsTable adjustments={adjustments} />
+        {/* A family's own text already prints its table (all 16 that have one). */}
+        <AdjustmentsTable adjustments={template.monster_template?.adjustments} />
         {template.sources && template.sources.length > 0 ? (
           <div className="Monster__template-source">
             Source: {template.sources[0].name}
