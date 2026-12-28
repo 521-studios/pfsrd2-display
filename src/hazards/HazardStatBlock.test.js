@@ -57,6 +57,17 @@ describe('HazardStatBlock', () => {
     assert.match(html, /2d6\+3 piercing/)
   })
 
+  it('prints all of a damage part: persistent, splash, its effect and its note (533s)', () => {
+    const line = (...damage) => {
+      const data = { name: 'X', level: 1, attacks: [{ attack_type: 'melee', weapon: 'saw', bonus: { bonuses: [9] }, damage }] }
+      return renderToStaticMarkup(<HazardStatBlock data={data} />).match(/Damage <\/strong>([^<]*)/)[1]
+    }
+    assert.equal(line({ formula: '2d6', damage_type: 'slashing' }, { formula: '1d8', damage_type: 'bleed', persistent: true, notes: 'on a critical hit' }), '2d6 slashing plus 1d8 persistent bleed (on a critical hit)')
+    assert.equal(line({ formula: '1d4', damage_type: 'cold', persistent: true, notes: 'no multiple attack penalty' }), '1d4 persistent cold; no multiple attack penalty')
+    assert.equal(line({ formula: '1d8+3' }, { effect: 'flesset poison; no multiple attack penalty' }), '1d8+3 plus flesset poison; no multiple attack penalty')
+    assert.equal(line({ formula: '2', damage_type: 'acid', splash: true }), '2 splash acid')
+  })
+
   it('accepts a top-level (unwrapped) hazard and returns null for no data', () => {
     const flat = { name: 'X', level: 3, traits: [], description: 'd' }
     assert.match(renderToStaticMarkup(React.createElement(HazardStatBlock, { data: flat })), /Hazard 3/)

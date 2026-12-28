@@ -140,6 +140,15 @@ export default function HazardStatBlock({ data, onRoll = () => {} }) {
   )
 }
 
+// One damage part, worded as the creature Attack words it. The data drops the book's
+// punctuation around a note: a semicolon before "no multiple attack penalty", brackets
+// around any other (533s).
+const damageText = (d) => {
+  const text = [d.formula, d.effect, d.persistent && 'persistent', d.splash && 'splash', d.damage_type].filter(Boolean).join(' ')
+  if (!d.notes) return text
+  return /^no multiple attack penalty/.test(d.notes) ? `${text}; ${d.notes}` : `${text} (${d.notes})`
+}
+
 // A hazard strike: hand-rendered rather than reusing the creature Attack leaf, which
 // assumes a 3-entry multiple-attack-penalty bonus array. A hazard attacks once, so a
 // single bonus must not render "+11 [undefined/undefined]".
@@ -158,7 +167,7 @@ function HazardAttack({ attack }) {
         <>
           {' '}
           <strong className="Monster__heading">Damage </strong>
-          {damage.map((d, j) => `${j > 0 ? ' plus ' : ''}${d.formula || ''}${d.damage_type ? ` ${d.damage_type}` : ''}`).join('')}
+          {damage.map(damageText).join(' plus ')}
         </>
       ) : null}
     </div>
