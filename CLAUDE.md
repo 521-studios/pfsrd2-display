@@ -295,6 +295,7 @@ All visual elements use BEM-style class names under `.Monster__*`. Override in y
 | `.Monster__template` | Applied template stat block |
 | `.Monster__template-title` | Template name (gold italic) |
 | `.Monster__template-adjustments` | Adjustments table (gold header) |
+| `.Markdown__table` | Wrapper that scrolls a wide table in rules text or notes (same gold header) |
 
 ### Stat block sections
 | Class | Purpose |

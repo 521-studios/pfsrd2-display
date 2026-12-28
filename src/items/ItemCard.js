@@ -326,6 +326,7 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
     if (el) { el.focus() }
   }
   const onKeyDown = (e, i) => {
+    if (e.target !== e.currentTarget) return // a table inside the row scrolls with the arrows
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCommit(i) }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); move(i, 1) }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); move(i, -1) }

@@ -83,6 +83,6 @@ describe('tables with a blank header row (xaad)', () => {
 it('wraps a table so it can scroll inside the record, in both modes (fppg)', () => {
   for (const block of [false, true]) {
     const html = renderToStaticMarkup(<Markdown block={block} text={'Before.\n\n| A |\n| --- |\n| 1 |\n\nAfter.'} />)
-    assert.match(html, /<div class="Markdown__table"><table>[^]*<\/table><\/div>[^]*After\./)
+    assert.match(html, /<div class="Markdown__table" tabindex="0" role="group" aria-label="Table"><table>[^]*<\/table><\/div>[^]*After\./)
   }
 })

@@ -407,6 +407,10 @@
   font-weight: bold;
 }
 
+.Markdown__table th :is(a, button) {
+  color: inherit;
+}
+
 .Markdown__table td,
 .Monster__template-adjustments td {
   padding: 2px 8px;

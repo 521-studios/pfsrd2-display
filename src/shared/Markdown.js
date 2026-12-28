@@ -89,9 +89,9 @@ function actions_plugin(md, scheme) {
   md.inline.ruler.after('entity', 'pathfinder_actions', pathfinder_actions)
 }
 
-// A table wider than the record scrolls inside it (fppg).
+// Focusable itself: Chrome won't scroll one by keyboard if it holds a link or button.
 function scroll_tables_plugin(md) {
-  md.renderer.rules.table_open = () => '<div class="Markdown__table"><table>\n'
+  md.renderer.rules.table_open = () => '<div class="Markdown__table" tabindex="0" role="group" aria-label="Table"><table>\n'
   md.renderer.rules.table_close = () => '</table></div>\n'
 }
 
