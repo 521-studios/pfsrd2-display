@@ -24,6 +24,7 @@ import {
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
+import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
 import '../styles/index.css'
 
@@ -1680,7 +1681,7 @@ function App() {
     <>
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
       <header className="brand-band">
-        <h1>Rules reference&nbsp;<span className="release-tag">(Beta)</span></h1>
+        <AppMenu />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
       <div className="harness-body">
