@@ -551,9 +551,32 @@
   overflow-x: auto;
 }
 
+.Markdown__table:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: -2px; /* .Monster clips an outer one */
+}
+
+/* Fades the right edge while there is more to scroll to; a table that fits has no
+   scroll timeline, so no fade. Longhands: the build sorts declarations, and the
+   animation shorthand would then reset the timeline. */
+@supports (animation-timeline: scroll()) {
+  .Markdown__table {
+    animation-name: Markdown-more;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+  }
+
+  @keyframes Markdown-more {
+    from, 99% { mask-image: linear-gradient(to left, transparent, #000 48px); }
+    to { mask-image: none; }
+  }
+}
+
 @media print {
   .Markdown__table {
     overflow-x: visible;
+    animation: none;
   }
 }
 

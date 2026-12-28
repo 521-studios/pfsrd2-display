@@ -85,3 +85,10 @@ test('main/module fallback fields point at real files', () => {
     assert.ok(existsSync(join(root, field)), `package.json points at missing file: ${field}`)
   }
 })
+
+test("shipped style.css keeps the scrolling table's timeline (fppg)", () => {
+  // The minifier sorts declarations: an `animation` shorthand after animation-timeline resets it.
+  const css = readFileSync(fileURLToPath(import.meta.resolve(`${pkg}/style.css`)), 'utf8')
+  assert.match(css, /animation-timeline:\s*scroll\(self inline\)/)
+  assert.doesNotMatch(css, /animation-timeline:[^}]*[;{]\s*animation:/)
+})
