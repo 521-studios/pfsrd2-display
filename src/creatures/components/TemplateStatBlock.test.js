@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import TemplateStatBlock, { partitionTemplateRules, TemplateChanges } from './TemplateStatBlock.js'
+import TemplateStatBlock, { AdjustmentsTable, partitionTemplateRules, TemplateChanges } from './TemplateStatBlock.js'
 
 describe('partitionTemplateRules', () => {
   it('surfaces template-level pool abilities (Catfolk regression)', () => {
@@ -84,5 +84,32 @@ describe('TemplateStatBlock (render)', () => {
 
   it('renders nothing without a template', () => {
     assert.strictEqual(renderToStaticMarkup(<TemplateStatBlock template={null} />), '')
+  })
+})
+
+describe('AdjustmentsTable', () => {
+  const rows = (adjustments) =>
+    renderToStaticMarkup(<AdjustmentsTable adjustments={adjustments} />)
+      .split('</tr>').slice(0, -1)
+      .map((tr) => [...tr.matchAll(/<t[hd]>(.*?)<\/t[hd]>/g)].map((m) => m[1]))
+
+  it('heads the columns as the books do, level first, with no empty column (3sg)', () => {
+    assert.deepStrictEqual(rows([
+      { type: 'stat_block_section', 'fast_healing/resistance': '5', hp_decrease: '-20', starting_level: '4-7' },
+      { type: 'stat_block_section', hp_decrease: '-40', starting_level: '8-10' },
+    ]), [
+      ['Starting Level', 'HP Decrease', 'Fast Healing/Resistance'],
+      ['4-7', '-20', '5'],
+      ['8-10', '-40', '—'],
+    ])
+    const headings = (key) => rows([{ [key]: '5', level: '1' }])[0]
+    assert.deepStrictEqual(headings('weakness_to_fire_and_axes'), ['Level', 'Weakness to Fire and Axes'])
+    assert.deepStrictEqual(headings('resistance/feed_hp'), ['Level', 'Resistance/Feed HP'])
+    assert.deepStrictEqual(headings('fast_healing,_resistance,_and_weakness'), ['Level', 'Fast Healing, Resistance, and Weakness'])
+  })
+
+  it('draws nothing without a column besides the level', () => {
+    assert.strictEqual(renderToStaticMarkup(<AdjustmentsTable adjustments={[{ starting_level: '1' }]} />), '')
+    assert.strictEqual(renderToStaticMarkup(<AdjustmentsTable />), '')
   })
 })
