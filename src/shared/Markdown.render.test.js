@@ -65,7 +65,11 @@ describe('tables with a blank header row (xaad)', () => {
     assert.strictEqual(html.match(/<tr>/g).length, 2)
   })
 
+  it('lets a heading break after a slash', () => {
+    assert.match(table('| Level | Healing/Resistance |', '| 1/2 | a/b |'), /<th>Healing\/\u200BResistance<\/th>[^]*<td>1\/2<\/td>\s*<td>a\/b<\/td>/)
+  })
+
   it('leaves a first row that is a roll, or has fewer cells, as data', () => {
-    for (const row of ['| 1–45 | No mutation |', '| **2–5** | Casts |', '| Thin Items |']) assert.match(table(row), /<td>/)
+    for (const row of ['| 1–45 | No mutation |', '| 1-45 | No mutation |', '| 1 | Red |', '| **2–5** | Casts |', '| Thin Items |']) assert.match(table(row), /<td>/)
   })
 })

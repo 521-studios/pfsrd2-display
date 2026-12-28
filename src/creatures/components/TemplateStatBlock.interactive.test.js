@@ -36,9 +36,9 @@ it("leaves out a step the family's sections already print (xaad)", () => {
   const template = {
     name: 'Vampire',
     sections: [{ name: 'Creating', sections: [{ text: `Use these steps.  \n ${lead.replace(' and', '\nand')}` }] }],
-    monster_family: { changes: [{ text: lead }, { text: '- Reduce its HP.' }] },
+    monster_family: { changes: [{ text: lead }, { text: `- ${lead}` }, { text: '- Reduce its HP.' }, { text: lead, abilities: [{ name: 'Claws' }] }] },
   }
   act(() => root.render(<TemplateStatBlock key="v" template={template} />))
   act(() => container.querySelector('.Monster__template-title').click())
-  assert.strictEqual(container.querySelector('.Monster__template-changes').textContent.trim(), 'Reduce its HP.')
+  assert.strictEqual(container.querySelector('.Monster__template-changes').textContent.replace(/\s+/g, ' ').trim(), `Reduce its HP. ${lead}Claws`)
 })

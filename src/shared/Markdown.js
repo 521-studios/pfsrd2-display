@@ -129,10 +129,11 @@ function injectEdits(html, edits, changedPaths) {
 
 // Most tables in the data have a blank header row, with the headings as the first body
 // row. Make those the header, unless the row opens with a roll ("1–45"): that's data.
+// A heading may break after a slash, so "Healing/Resistance" fits a phone.
 export const headTables = (text) =>
   text.replace(/^(\|(?: +\|)+)\n(\|(?: *:?-+:? *\|)+)\n(\|.*)$/gm, (all, blank, rule, row) =>
     row.split('|').length !== blank.split('|').length || /^\|[\s*]*\d+([–-]\d+)?[\s*]*\|/.test(row)
-      ? all : `${row}\n${rule}`)
+      ? all : `${row.replace(/\/(?=\w)/g, '/\u200B')}\n${rule}`)
 
 // Markdown renders GM/creature text. Default is inline (a <span>, paragraph tags
 // stripped) — right for the short flavor strings inside a stat block. Pass
