@@ -12,7 +12,6 @@ const columnHeading = (key) =>
 // The data's keys are alphabetical; the books print the level, then HP, then the rest.
 const columnRank = (key) => (/^(starting_)?level$/.test(key) ? 0 : key.startsWith('hp_') ? 1 : 2)
 
-// Exported for render tests, like TemplateChanges.
 export const AdjustmentsTable = ({ adjustments }) => {
   const keys = new Set((adjustments || []).flatMap(Object.keys))
   const columns = [...keys]

@@ -95,7 +95,7 @@ describe('AdjustmentsTable', () => {
 
   it('heads the columns as the books do, level first, with no empty column (3sg)', () => {
     assert.deepStrictEqual(rows([
-      { type: 'stat_block_section', 'resistance/feed_hp': '5', hp_decrease: '-20', starting_level: '4-7' },
+      { type: 'stat_block_section', subtype: 'adjustment', 'resistance/feed_hp': '5', hp_decrease: '-20', starting_level: '4-7' },
       { type: 'stat_block_section', hp_decrease: '-40', starting_level: '8-10' },
     ]), [
       ['Starting Level', 'HP Decrease', 'Resistance/Feed HP'],
