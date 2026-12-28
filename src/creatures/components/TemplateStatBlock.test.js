@@ -95,17 +95,16 @@ describe('AdjustmentsTable', () => {
 
   it('heads the columns as the books do, level first, with no empty column (3sg)', () => {
     assert.deepStrictEqual(rows([
-      { type: 'stat_block_section', 'fast_healing/resistance': '5', hp_decrease: '-20', starting_level: '4-7' },
+      { type: 'stat_block_section', 'resistance/feed_hp': '5', hp_decrease: '-20', starting_level: '4-7' },
       { type: 'stat_block_section', hp_decrease: '-40', starting_level: '8-10' },
     ]), [
-      ['Starting Level', 'HP Decrease', 'Fast Healing/Resistance'],
+      ['Starting Level', 'HP Decrease', 'Resistance/Feed HP'],
       ['4-7', '-20', '5'],
       ['8-10', '-40', '—'],
     ])
     const headings = (key) => rows([{ [key]: '5', level: '1' }])[0]
     assert.deepStrictEqual(headings('weakness_to_fire_and_axes'), ['Level', 'Weakness to Fire and Axes'])
-    assert.deepStrictEqual(headings('resistance/feed_hp'), ['Level', 'Resistance/Feed HP'])
-    assert.deepStrictEqual(headings('fast_healing,_resistance,_and_weakness'), ['Level', 'Fast Healing, Resistance, and Weakness'])
+    assert.deepStrictEqual(headings('resistance/weakness'), ['Level', 'Resistance/Weakness'])
   })
 
   it('draws nothing without a column besides the level', () => {

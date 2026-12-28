@@ -4,7 +4,7 @@ import Collapsible from '../../shared/Collapsible'
 import Action from './Action'
 import { SectionSpells } from './Spells'
 
-// 'fast_healing/resistance' → 'Fast Healing/Resistance', as the books head the column.
+// 'resistance/feed_hp' → 'Resistance/Feed HP', as the books head the column.
 const columnHeading = (key) =>
   key.replace(/_/g, ' ').replace(/[a-z]+/g, (w) =>
     w === 'hp' ? 'HP' : w === 'to' || w === 'and' ? w : w[0].toUpperCase() + w.slice(1))
@@ -139,7 +139,6 @@ const TemplateStatBlock = ({ template }) => {
   // Families are the remastered rules carrier for several transforms and
   // apply through the same endpoint — render their rules identically.
   const mt = template.monster_template || template.monster_family
-  const adjustments = mt ? mt.adjustments || [] : []
   const rules = partitionTemplateRules(mt)
 
   return (
@@ -152,7 +151,8 @@ const TemplateStatBlock = ({ template }) => {
         ) : null}
         <TemplateSections sections={template.sections} />
         <TemplateChanges {...rules} />
-        <AdjustmentsTable adjustments={adjustments} />
+        {/* A family's own text already prints its table (all 16 that have one). */}
+        <AdjustmentsTable adjustments={template.monster_template?.adjustments} />
         {template.sources && template.sources.length > 0 ? (
           <div className="Monster__template-source">
             Source: {template.sources[0].name}
