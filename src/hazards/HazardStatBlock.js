@@ -141,11 +141,12 @@ export default function HazardStatBlock({ data, onRoll = () => {} }) {
 }
 
 // One damage part, worded as the creature Attack words it. The data drops the book's
-// semicolon before "no multiple attack penalty" when that is the part's note (533s).
+// punctuation around a note: a semicolon before "no multiple attack penalty", brackets
+// around any other (533s).
 const damageText = (d) => {
   const text = [d.formula, d.effect, d.persistent && 'persistent', d.splash && 'splash', d.damage_type].filter(Boolean).join(' ')
   if (!d.notes) return text
-  return `${text}${/^no multiple attack penalty/.test(d.notes) ? ';' : ''} ${d.notes}`
+  return /^no multiple attack penalty/.test(d.notes) ? `${text}; ${d.notes}` : `${text} (${d.notes})`
 }
 
 // A hazard strike: hand-rendered rather than reusing the creature Attack leaf, which
