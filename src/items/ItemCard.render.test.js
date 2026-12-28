@@ -367,13 +367,15 @@ describe('ItemCard sections (c6ax)', () => {
     stat_block: {
       text: 'Weapons made from cold iron are deadly.',
       variants: [{ name: 'Cold Iron Chunk', level: 2, text: 'A chunk.' }, { name: 'Cold Iron Ingot', level: 2 }],
-      sections: [{ name: 'Cold Iron Items', text: '| Items | BT |\n| --- | --- |\n| Thin | 10 |', sections: [{ name: 'Material Uses', text: '*Cold Iron Armor*' }] }],
+      sections: [{ name: 'Cold Iron Items', text: '| Items | BT |\n| --- | --- |\n| Thin | 10 |', sections: [{ name: 'Material Uses', text: '*Cold Iron Armor*' }] }, { name: '', text: 'Rules for Special Materials' }],
+      statistics: { abilities: [{ name: 'Activate', effect: 'It glows.' }] },
     },
   }
   const html = (props) => renderToStaticMarkup(<ItemCard data={data} {...props} />)
 
   it('prints them, nested ones too, between the text and the versions', () => {
-    assert.match(html(), /deadly\.[^]*Cold Iron Items[^]*<th>BT<\/th>[^]*Material Uses[^]*Cold Iron Armor[^]*Cold Iron Chunk/)
+    assert.match(html(), /deadly\.[^]*It glows\.[^]*Cold Iron Items[^]*<th>BT<\/th>[^]*Material Uses[^]*Cold Iron Armor[^]*Rules for[^]*Cold Iron Chunk/)
+    assert.strictEqual(html().match(/Monster__section-title/g).length, 2) // none for the nameless one
   })
 
   it('keeps them once a version is chosen', () => {

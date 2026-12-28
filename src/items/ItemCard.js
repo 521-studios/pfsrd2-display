@@ -402,8 +402,6 @@ const Activations = ({ of, lead = false }) => {
 
 Activations.propTypes = { of: PropTypes.object.isRequired, lead: PropTypes.bool }
 
-// Printed between the item's text and its versions: a material's Hardness table, what
-// breaking an oath does (c6ax).
 const ItemSections = ({ sections }) => (sections || []).map((s, i) => (
   <div key={i} data-testid='item-section'>
     {s.name ? <div className='Monster__section-title'>{s.name}</div> : null}
