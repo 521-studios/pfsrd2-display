@@ -133,7 +133,7 @@ function injectEdits(html, edits, changedPaths) {
 export const headTables = (text) =>
   text.replace(/^(\|(?: +\|)+)\n(\|(?: *:?-+:? *\|)+)\n(\|.*)$/gm, (all, blank, rule, row) =>
     row.split('|').length !== blank.split('|').length || /^\|[\s*]*\d+([–-]\d+)?[\s*]*\|/.test(row)
-      ? all : `${row.replace(/\/(?=\w)/g, '/\u200B')}\n${rule}`)
+      ? all : `${row.replace(/([ |*][a-z]+\/)(?=[a-z]+\** *\|)/gi, '$1\u200B')}\n${rule}`)
 
 // Markdown renders GM/creature text. Default is inline (a <span>, paragraph tags
 // stripped) — right for the short flavor strings inside a stat block. Pass

@@ -66,7 +66,13 @@ describe('tables with a blank header row (xaad)', () => {
   })
 
   it('lets a heading break after a slash', () => {
-    assert.match(table('| Level | Healing/Resistance |', '| 1/2 | a/b |'), /<th>Healing\/\u200BResistance<\/th>[^]*<td>1\/2<\/td>\s*<td>a\/b<\/td>/)
+    assert.match(table('| HP/Level | **Fast Healing/Resistance** |', '| 1/2 | a/b |'), /<th>HP\/\u200BLevel<\/th>\s*<th><strong>Fast Healing\/\u200BResistance<\/strong><\/th>[^]*<td>1\/2<\/td>\s*<td>a\/b<\/td>/)
+  })
+
+  it('leaves a link in a heading alone', () => {
+    const html = table('| [Rules](https://example.com/a/b) | [GM](/gm) |', '| 1 | Red |')
+    assert.match(html, /<th><a href="https:\/\/example\.com\/a\/b">Rules<\/a><\/th>\s*<th><a href="\/gm">/)
+    assert.doesNotMatch(table('| https://example.com/a/b | example.com/a |', '| 1 | Red |'), /\u200B/)
   })
 
   it('leaves a first row that is a roll, or has fewer cells, as data', () => {
