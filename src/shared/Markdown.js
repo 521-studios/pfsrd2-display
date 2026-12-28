@@ -127,6 +127,13 @@ function injectEdits(html, edits, changedPaths) {
   })
 }
 
+// Most tables in the data have a blank header row, with the headings as the first body
+// row. Make those the header, unless the row opens with a roll ("1–45"): that's data.
+export const headTables = (text) =>
+  text.replace(/^(\|(?: +\|)+)\n(\|(?: *:?-+:? *\|)+)\n(\|.*)$/gm, (all, blank, rule, row) =>
+    row.split('|').length !== blank.split('|').length || /^\|[\s*]*\d+([–-]\d+)?[\s*]*\|/.test(row)
+      ? all : `${row}\n${rule}`)
+
 // Markdown renders GM/creature text. Default is inline (a <span>, paragraph tags
 // stripped) — right for the short flavor strings inside a stat block. Pass
 // block for multi-paragraph prose (an encounter description): a <div> that keeps
@@ -147,7 +154,8 @@ const Markdown = ({ text, block = false, links, edits = [] }) => {
   const openable = onOpenLink && links ? links.filter(isOpenable) : []
   const marked = [...edits].sort((a, b) => b.start - a.start)
     .reduce((t, { start, end }) => `${t.slice(0, start)}\uE000${t.slice(start, end)}\uE001${t.slice(end)}`, text)
-  let html = joinSigns(block ? markdown(marked) : markdown_inline(marked)) // kmlf
+  const source = headTables(marked)
+  let html = joinSigns(block ? markdown(source) : markdown_inline(source)) // kmlf
   if (edits.length > 0) html = injectEdits(html, [...edits].sort((a, b) => a.start - b.start), changedPaths)
   // Set on the element: in the HTML, opening the editor would replace the button and drop its focus.
   const expand = edits.length > 0 ? (el) => el?.querySelectorAll('[data-edit]').forEach((b) =>

@@ -55,3 +55,17 @@ describe('Markdown action icons', () => {
     assert.strictEqual((html.match(/<img/g) || []).length, 1)
   })
 })
+
+describe('tables with a blank header row (xaad)', () => {
+  const table = (...rows) => renderToStaticMarkup(<Markdown text={['Text.', '', '|  |  |', '| --- | --- |', ...rows].join('\n')} />)
+
+  it('makes the first row the header', () => {
+    const html = table('| **1d8** | Effect |', '| 1 | Red |')
+    assert.match(html, /<thead>\s*<tr>\s*<th><strong>1d8<\/strong><\/th>\s*<th>Effect<\/th>/)
+    assert.strictEqual(html.match(/<tr>/g).length, 2)
+  })
+
+  it('leaves a first row that is a roll, or has fewer cells, as data', () => {
+    for (const row of ['| 1–45 | No mutation |', '| **2–5** | Casts |', '| Thin Items |']) assert.match(table(row), /<td>/)
+  })
+})

@@ -30,3 +30,15 @@ it('an opened template or family prints its table once (3sg)', () => {
   const text = '| Starting Level | HP Increase |\n|---|---|\n| 1 or lower | 10 |'
   assert.strictEqual(tablesOf({ name: 'Ravener', sections: [{ name: 'Creating', text }], monster_family: { adjustments } }), 1)
 })
+
+it("leaves out a step the family's sections already print (xaad)", () => {
+  const lead = 'Increase its level by 1 and change its statistics as follows.'
+  const template = {
+    name: 'Vampire',
+    sections: [{ name: 'Creating', sections: [{ text: `Use these steps.  \n ${lead.replace(' and', '\nand')}` }] }],
+    monster_family: { changes: [{ text: lead }, { text: '- Reduce its HP.' }] },
+  }
+  act(() => root.render(<TemplateStatBlock key="v" template={template} />))
+  act(() => container.querySelector('.Monster__template-title').click())
+  assert.strictEqual(container.querySelector('.Monster__template-changes').textContent.trim(), 'Reduce its HP.')
+})

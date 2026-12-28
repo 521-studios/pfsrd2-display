@@ -53,20 +53,25 @@ const TemplateAbility = ({ ability }) => {
   )
 }
 
+const plain = (text) => text.replace(/^- /, '').replace(/\s+/g, ' ').trim()
+const sectionText = (sections) =>
+  (sections || []).map((s) => `${s.text || ''}\n${sectionText(s.sections)}`).join('\n')
+
 // Partition a template/family rules object for rendering: text-only change
 // lines (concatenated so list items render as one <ul>), changes carrying
 // their own embedded abilities, and the template-level ability pool
 // (Catfolk's Low-Light Vision lives at mt.abilities, granted by a text-only
 // "Add the following abilities." change — it must render even though no
-// change embeds it).
-export const partitionTemplateRules = (mt) => {
+// change embeds it). Text changes that printedText already holds are left out (xaad).
+export const partitionTemplateRules = (mt, printedText = '') => {
+  const printed = plain(printedText)
   const changes = (mt && mt.changes) || []
   const textChanges = []
   const abilityChanges = []
   for (const c of changes) {
     if (c.abilities && c.abilities.length > 0) {
       abilityChanges.push(c)
-    } else if (c.text) {
+    } else if (c.text && !printed.includes(plain(c.text))) {
       textChanges.push(c.text)
     }
   }
@@ -138,7 +143,7 @@ const TemplateStatBlock = ({ template }) => {
   // Families are the remastered rules carrier for several transforms and
   // apply through the same endpoint — render their rules identically.
   const mt = template.monster_template || template.monster_family
-  const rules = partitionTemplateRules(mt)
+  const rules = partitionTemplateRules(mt, sectionText(template.sections))
 
   return (
     <div className="Monster__template">
