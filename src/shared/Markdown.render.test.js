@@ -55,3 +55,27 @@ describe('Markdown action icons', () => {
     assert.strictEqual((html.match(/<img/g) || []).length, 1)
   })
 })
+
+describe('tables with a blank header row (xaad)', () => {
+  const table = (...rows) => renderToStaticMarkup(<Markdown text={['Text.', '', '|  |  |', '| --- | --- |', ...rows].join('\n')} />)
+
+  it('makes the first row the header', () => {
+    const html = table('| **1d8** | Effect |', '| 1 | Red |')
+    assert.match(html, /<thead>\s*<tr>\s*<th><strong>1d8<\/strong><\/th>\s*<th>Effect<\/th>/)
+    assert.strictEqual(html.match(/<tr>/g).length, 2)
+  })
+
+  it('lets a heading break after a slash', () => {
+    assert.match(table('| HP/Level | **Fast Healing/Resistance** |', '| 1/2 | a/b |'), /<th>HP\/\u200BLevel<\/th>\s*<th><strong>Fast Healing\/\u200BResistance<\/strong><\/th>[^]*<td>1\/2<\/td>\s*<td>a\/b<\/td>/)
+  })
+
+  it('leaves a link in a heading alone', () => {
+    const html = table('| [Rules](https://example.com/a/b) | [GM](/gm) |', '| 1 | Red |')
+    assert.match(html, /<th><a href="https:\/\/example\.com\/a\/b">Rules<\/a><\/th>\s*<th><a href="\/gm">/)
+    assert.doesNotMatch(table('| https://example.com/a/b | example.com/a |', '| 1 | Red |'), /\u200B/)
+  })
+
+  it('leaves a first row that is a roll, or has fewer cells, as data', () => {
+    for (const row of ['| 1–45 | No mutation |', '| 1-45 | No mutation |', '| 1 | Red |', '| **2–5** | Casts |', '| Thin Items |']) assert.match(table(row), /<td>/)
+  })
+})
