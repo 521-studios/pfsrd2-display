@@ -79,3 +79,10 @@ describe('tables with a blank header row (xaad)', () => {
     for (const row of ['| 1–45 | No mutation |', '| 1-45 | No mutation |', '| 1 | Red |', '| **2–5** | Casts |', '| Thin Items |']) assert.match(table(row), /<td>/)
   })
 })
+
+it('wraps a table so it can scroll inside the record, in both modes (fppg)', () => {
+  for (const block of [false, true]) {
+    const html = renderToStaticMarkup(<Markdown block={block} text={'Before.\n\n| A |\n| --- |\n| 1 |\n\nAfter.'} />)
+    assert.match(html, /<div class="Markdown__table"><table>[^]*<\/table><\/div>[^]*After\./)
+  }
+})
