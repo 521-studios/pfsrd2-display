@@ -390,14 +390,15 @@
   text-indent: -1.5em;
 }
 
-.Monster__template-section table,
+.Markdown__table table,
 .Monster__template-adjustments {
   border-collapse: collapse;
   margin: 8px 0;
   font-size: 13px;
+  font-style: normal;
 }
 
-.Monster__template-section table th,
+.Markdown__table th,
 .Monster__template-adjustments th {
   background-color: #D9C484;
   color: #1a1a1a;
@@ -406,7 +407,7 @@
   font-weight: bold;
 }
 
-.Monster__template-section table td,
+.Markdown__table td,
 .Monster__template-adjustments td {
   padding: 2px 8px;
   border-bottom: 1px solid #444;
@@ -546,8 +547,10 @@
   overflow-x: auto;
 }
 
-.Markdown th {
-  text-align: left;
+@media print {
+  .Markdown__table {
+    overflow-x: visible;
+  }
 }
 
 .Markdown ul {
