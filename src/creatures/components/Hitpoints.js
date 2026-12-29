@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import InlineAbility from './InlineAbility'
+import RuleHost from '../../shared/RuleHost'
 import Changed from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
 import UMAExpansion from '../../shared/UMAExpansion'
@@ -52,6 +53,7 @@ const Hitpoints = (props) => {
 
   return (
     <div className='Monster__hitpoints'>
+      <RuleHost>
       <div>
         <strong className="Monster__heading">HP</strong>
         {' '}
@@ -90,6 +92,7 @@ const Hitpoints = (props) => {
       {expandedAbilities.map(a => (
         <UMAExpansion uma={a.universal_monster_ability} key={a.name} />
       ))}
+      </RuleHost>
     </div>
   )
 }

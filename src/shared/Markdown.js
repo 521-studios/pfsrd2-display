@@ -1,8 +1,8 @@
-import React from 'react'
+import React, { useEffect, useId } from 'react'
 import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
 import { useDisplay } from '../context/DisplayContext'
-import { escapeHtml, isOpenable, linkPayload, injectLinks } from './links'
+import { escapeHtml, openableFrom, ruleKey, linkPayload, injectLinks } from './links'
 import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
@@ -146,37 +146,56 @@ export const headTables = (text) =>
 // block for multi-paragraph prose (an encounter description): a <div> that keeps
 // paragraphs and headings via the full block renderer.
 //
-// links (the text's own links array): when the consumer passed onOpenLink, the
-// first mention of each condition, spell or skill becomes a button that opens it.
+// links (the text's own links array): when the consumer passed get or onOpenLink,
+// the first mention of each condition, spell or skill becomes a button that opens it.
 //
 // edits ({ path, label, start, end }, offsets into text): those characters become the
 // same edit button as Changed's, with its highlight. Without a label they get only the
 // highlight, if path changed. They must be in range, not overlap,
 // and text must hold no MARKS.
 const Markdown = ({ text, block = false, links, edits = [] }) => {
-  const { onOpenLink, onEdit, editing, changedPaths } = useDisplay()
+  const display = useDisplay()
+  const { onOpenLink, rules, onEdit, editing, changedPaths } = display
+  const id = useId()
+  const openable = text && links ? links.filter(openableFrom(display)) : []
+  let html = ''
+  if (text) {
+    const marked = [...edits].sort((a, b) => b.start - a.start)
+      .reduce((t, { start, end }) => `${t.slice(0, start)}\uE000${t.slice(start, end)}\uE001${t.slice(end)}`, text)
+    const source = headTables(marked)
+    html = joinSigns(block ? markdown(source) : markdown_inline(source)) // kmlf
+    if (edits.length > 0) html = injectEdits(html, [...edits].sort((a, b) => a.start - b.start), changedPaths)
+    if (openable.length > 0) html = injectLinks(html, openable)
+  }
+  const count = openable.length
+  const close = rules?.close
+  const targets = openable.map(ruleKey).join()
+  // New HTML has new buttons, and new links other rules, so the boxes under the old ones go.
+  useEffect(() => () => { for (let i = 0; i < count; i++) close?.(`${id}${i}`) }, [close, id, count, html, targets])
   if (!text) {
     return null
   }
-  const openable = onOpenLink && links ? links.filter(isOpenable) : []
-  const marked = [...edits].sort((a, b) => b.start - a.start)
-    .reduce((t, { start, end }) => `${t.slice(0, start)}\uE000${t.slice(start, end)}\uE001${t.slice(end)}`, text)
-  const source = headTables(marked)
-  let html = joinSigns(block ? markdown(source) : markdown_inline(source)) // kmlf
-  if (edits.length > 0) html = injectEdits(html, [...edits].sort((a, b) => a.start - b.start), changedPaths)
   // Set on the element: in the HTML, opening the editor would replace the button and drop its focus.
-  const expand = edits.length > 0 ? (el) => el?.querySelectorAll('[data-edit]').forEach((b) =>
-    b.setAttribute('aria-expanded', String(editing === b.getAttribute('data-edit')))) : undefined
+  // Not on buttons in a rule's box, which can sit inside this text.
+  const own = (b, el) => b.closest('.Markdown') === el
+  const expand = edits.length > 0 || (rules && count > 0) ? (el) => el?.querySelectorAll('[data-edit], [data-link]').forEach((b) => {
+    if (!own(b, el)) return
+    if (b.hasAttribute('data-edit')) return b.setAttribute('aria-expanded', String(editing === b.getAttribute('data-edit')))
+    if (!rules) return
+    const rule = `${id}${b.getAttribute('data-link')}`
+    b.setAttribute('aria-expanded', String(rules.isOpen(rule)))
+    if (rules.isOpen(rule)) b.setAttribute('aria-controls', `${rule}-rule`)
+    else b.removeAttribute('aria-controls')
+  }) : undefined
   let onClick
-  if (openable.length > 0) {
-    html = injectLinks(html, openable)
-  }
-  if (openable.length > 0 || edits.length > 0) {
+  if (count > 0 || edits.length > 0) {
     onClick = (e) => {
       const b = e.target.closest && e.target.closest('[data-link], [data-edit]')
-      if (!b) return
-      if (b.hasAttribute('data-edit')) onEdit(b.getAttribute('data-edit'))
-      else onOpenLink(linkPayload(openable[Number(b.getAttribute('data-link'))]))
+      if (!b || !own(b, e.currentTarget)) return
+      if (b.hasAttribute('data-edit')) return onEdit(b.getAttribute('data-edit'))
+      const i = b.getAttribute('data-link')
+      if (rules) rules.toggle(`${id}${i}`, openable[Number(i)], b)
+      else onOpenLink(linkPayload(openable[Number(i)]))
     }
   }
   const Tag = block ? 'div' : 'span'

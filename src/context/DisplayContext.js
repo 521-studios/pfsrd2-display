@@ -5,6 +5,10 @@ const DisplayContext = createContext({
   onRoll: null,
   onLoadMonster: null,
   onOpenLink: null,
+  get: null,
+  edition: null,
+  rules: null, // the line's open rules (RuleHost)
+  around: null, // keys of the rules this is drawn inside
   editLabel: null,
   onEdit: null,
   editSpan: null,
@@ -21,6 +25,12 @@ export const DisplayProvider = DisplayContext.Provider
 
 export function useDisplay() {
   return useContext(DisplayContext)
+}
+
+// A rules card's own values. Links in it open only inside a stat block, which passes get on.
+export function useCardDisplay(name) {
+  const { get, edition, around } = useDisplay()
+  return { monsterName: name, onRoll: () => {}, onLoadMonster: () => {}, changedPaths: null, get, edition, around }
 }
 
 /**

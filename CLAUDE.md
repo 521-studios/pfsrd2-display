@@ -65,7 +65,8 @@ import '@521studios/pfsrd2-display/style.css'
   patches={patchGroups}           // optional — from template API, enables highlighting
   onRoll={({ type, label, formula, structuredFormula }) => { /* ... */ }}
   onLoadMonster={(gameId) => { /* ... */ }}
-  onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional: open a condition, spell or skill */ }}
+  get={getRules}                     // optional: conditions, spells and skills open in place
+  onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional, being replaced by get */ }}
   editLabel={(path) => null}         // optional, with onEdit: see "Editing values"
   onEdit={(path) => { /* ... */ }}
   editSpan={(path) => null}          // optional: where an ability's text states the value
@@ -89,16 +90,27 @@ and "Saving Throw". See the harness's Rules mode for the wiring. Classes:
 
 ## Opening conditions, spells and skills
 
-`onOpenLink` is opt-in. Without it a stat block renders exactly as before. With
-it, skills, listed spells, condition immunities, Recall Knowledge skills, and the
-first mention of each Conditions/Spells/Skills link in ability, UMA and section
-text become `<button class="Monster__link">`s. The callback gets
-`{'game-obj', aonid, name}`, plus `entry_id` or `game_id` when the link carries one.
-With neither, the consumer resolves the entry with
-pfsrd2-data-api's `GET /entries/by-aonid/{game-obj}/{aonid}` (`game-obj` exactly
-as the link carries it). One match returns `{entry, versions}`, like
-`/entries/{entry_id}`; a reprint returns `{matches: [...]}`. Then fetch
-`/entries/<entry_id>/full` for the card.
+`get(path) => Promise<json>` is opt-in, on `CreatureStatBlock`, `HazardStatBlock` and
+`AfflictionStatBlock`. It is the same function `listTemplates` takes: a path relative to
+pfsrd2-data-api (`/entries/<id>/full`), rejecting or resolving to null when there's no
+answer. Without it (a print sheet) names are plain text. With it, skills, listed spells,
+condition immunities, Recall Knowledge skills, and the first mention of each
+Conditions/Spells/Skills link in rules text become `<button class="Monster__link">`s
+that open the rule's card under their line and close it again.
+
+- ``const getRules = (path) => fetchJson(`/api/pfsrd2${path}`)``, defined outside the component.
+- The library looks links up (`/entries/by-aonid/{game-obj}/{aonid}`), picks the creature's
+  edition of a reprint or asks, and shows loading and errors. Pass a stable function:
+  answers are kept per function, so reopening is instant.
+- `RuleHost` (`src/shared`) wraps one printed line and draws the open cards after it. A new
+  component that prints an `EntryLink`, or `Markdown` with `links`, needs one around it.
+- In rules text a card goes under its line, list item or table, inserted into the HTML
+  `Markdown` set. A line ends at a `<br>` or with its paragraph.
+- Classes: `.Monster__rule` (the box, also `.Monster__uma-expansion`), `.Monster__rule-button`
+  (Try again, and a choice of printing).
+
+`onOpenLink(link)` is the older way, used when there is no `get`: the app opens the rule
+itself. It goes once Let's Roll passes `get` (bd_521Studios-hvag7.1).
 
 ## Editing values
 
@@ -135,7 +147,7 @@ new one takes it.
   (`…/languages/communication_abilities/0`) are buttons one at a time: return null for those
   your app can't change. An editable sense's name, like an ability's, replaces its rules toggle.
 - Spells are buttons one at a time (`…/offensive_actions/1/spells/spell_list/0/spells/2`), in place of
-  the link that `onOpenLink` opens, so link to the rules in the dialog. Each entry ends in one plus, for all
+  the link that opens the rule, so link to the rules in the dialog. Each entry ends in one plus, for all
   its ranks: `…/offensive_actions/1/spells/spell_list/-`.
 - `editNote(path)` (optional) puts a few muted words after an ability, a Strike, a spells entry, an
   immunity, a resistance or a weakness, such as "check its numbers". They are a button too, which calls

@@ -313,7 +313,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
         <div style={styles.statBlock} data-testid="stat-block">
           <ErrorBoundary>
             {/* Its other-edition link would open the published creature, not this one. */}
-            <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} imageBaseUrl={`${API}/images`} />
+            <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} get={fetchJson} imageBaseUrl={`${API}/images`} />
           </ErrorBoundary>
           <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
         </div>
@@ -813,12 +813,6 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setRolls((prev) => [{ ...rollData, ts: Date.now() }, ...prev].slice(0, 20))
   }, [])
 
-  // onOpenLink (opt-in): a consumer opens the condition, spell or skill, e.g. in a
-  // modal. Links carry {game-obj, aonid, name}; the harness just logs the open.
-  const handleOpenLink = useCallback((link) => {
-    handleRoll({ label: `Open ${link['game-obj']}: ${link.name}`, formula: `aonid ${link.aonid}` })
-  }, [handleRoll])
-
   // Restore a deep-linked template stack once the base creature is loaded:
   // sequential applies, selections included, then a single stack commit.
   useEffect(() => {
@@ -932,7 +926,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
                 appliedTemplates={appliedTemplates}
                 onRoll={handleRoll}
                 onLoadMonster={onLoadMonster}
-                onOpenLink={handleOpenLink}
+                get={fetchJson} // opt-in: linked conditions, spells and skills open in place
                 imageBaseUrl={`${API}/images`}
               />
             </ErrorBoundary>

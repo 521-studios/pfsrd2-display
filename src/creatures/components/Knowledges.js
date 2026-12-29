@@ -1,4 +1,5 @@
 import React from 'react'
+import RuleHost from '../../shared/RuleHost'
 import Changed from '../../shared/Changed'
 import { EntryLink } from '../../shared/links'
 
@@ -9,6 +10,7 @@ const Knowledges = (props) => {
 
   return (
     <div className='Monster__knowledge'>
+      <RuleHost>
       <strong className="Monster__heading">Recall Knowledge</strong>
       &nbsp;{knowledges.map((k, i) => (
         <React.Fragment key={i}>
@@ -22,6 +24,7 @@ const Knowledges = (props) => {
           {' DC '}<Changed path={`/stat_block/creature_type/knowledge/${i}/dc`}>{k.dc}</Changed>
         </React.Fragment>
       ))}
+      </RuleHost>
     </div>
   )
 }

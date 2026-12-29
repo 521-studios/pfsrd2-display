@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react'
 import SpecialSense from './SpecialSense'
 import Modifiers from './Modifiers'
 import RollableText from '../../shared/RollableText'
+import RuleHost from '../../shared/RuleHost'
 import Changed from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
 import UMAExpansion from '../../shared/UMAExpansion'
@@ -28,6 +29,7 @@ const Senses = (props) => {
 
   return (
     <div className='Monster__senses'>
+      <RuleHost>
       <div>
         <span className="Monster__nobreak"><strong className="Monster__heading">Perception</strong>{' '}<Changed path="/stat_block/senses/perception/value">
           <RollableText type="d20" label={`${monsterName} Initiative`} name="Perception" formula={`1d20${decoratedNumber(perception.value)}`}>
@@ -51,6 +53,7 @@ const Senses = (props) => {
       {expandedSenses.map(ss => (
         <UMAExpansion uma={ss.universal_monster_ability} key={ss.name} />
       ))}
+      </RuleHost>
     </div>
   )
 }

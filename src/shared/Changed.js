@@ -11,7 +11,7 @@ export const Editable = ({ path, quiet, children }) => {
   if (!label) return children
   return (
     <button type="button" className={`Monster__edit${quiet ? ' Monster__edit--quiet' : ''}`} data-edit={path} aria-label={label} aria-haspopup="dialog" aria-expanded={display.editing === path} onClick={() => display.onEdit(path)}>
-      <DisplayProvider value={{ ...display, onRoll: null, onOpenLink: null }}>{children}</DisplayProvider>
+      <DisplayProvider value={{ ...display, onRoll: null, onOpenLink: null, rules: null }}>{children}</DisplayProvider>
     </button>
   )
 }

@@ -1,5 +1,6 @@
 import React from 'react'
 import Spell from './Spell'
+import RuleHost from '../../shared/RuleHost'
 import Changed from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 
@@ -24,6 +25,7 @@ const SpellList = (props) => {
 
   return (
     <span>
+      <RuleHost>
       {list_title}{' '}
       {list.map((s, i) => {
         const path = basePath ? `${basePath}/spells/${i}` : null
@@ -45,6 +47,7 @@ const SpellList = (props) => {
           </Changed>
         )
       })}
+      </RuleHost>
     </span>
   )
 }

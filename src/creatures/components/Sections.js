@@ -1,5 +1,6 @@
 import React from 'react'
 import Markdown from '../../shared/Markdown'
+import RuleHost from '../../shared/RuleHost'
 import Collapsible from '../../shared/Collapsible'
 import { sectionParts } from '../sectionParts'
 import Ability from './Ability'
@@ -20,7 +21,7 @@ const Sidebar = ({ section, inSidebar }) => {
         bodyClassName="Monster__sidebar-body"
         defaultOpen={inSidebar}
       >
-        {section.text ? <Markdown text={section.text} links={section.links} /> : null}
+        {section.text ? <RuleHost><Markdown text={section.text} links={section.links} /></RuleHost> : null}
         <SectionSpells section={section} />
         <Sections sections={section.sections} inSidebar />
         {sectionEnd?.(section)}
@@ -48,7 +49,7 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
         </div>
       ) : (
         <div className={inSidebar ? undefined : 'Monster__section-text'} key={i}>
-          <Markdown text={text} links={section.links} />
+          <RuleHost><Markdown text={text} links={section.links} /></RuleHost>
         </div>
       )))}
       <SectionSpells section={section} />

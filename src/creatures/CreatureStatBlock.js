@@ -11,7 +11,7 @@ import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 const rendererFor = ({ schema_version }) =>
   parseFloat(schema_version) >= 1.3 ? CreatureStatBlockV1_3 : CreatureStatBlockV1_2
 
-const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, imageBaseUrl }) => {
+const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, get, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, imageBaseUrl }) => {
   if (!data) { return null }
 
   const changedPaths = useMemo(() => buildChangedPaths(patches, data), [patches, data])
@@ -20,6 +20,8 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     onRoll: onRoll || null,
     onLoadMonster: onLoadMonster || null,
     onOpenLink: onOpenLink || null,
+    get: get || null,
+    edition: data.edition || null,
     editLabel: editLabel || null,
     onEdit: onEdit || null,
     editSpan: editSpan || null,
@@ -49,7 +51,8 @@ CreatureStatBlock.propTypes = {
   appliedTemplates: PropTypes.array,
   onRoll: PropTypes.func, // ({ type, label, ... }) => void; presence makes numbers roll buttons
   onLoadMonster: PropTypes.func, // (gameId) => void
-  onOpenLink: PropTypes.func, // (link) => void
+  onOpenLink: PropTypes.func, // (link) => void; not used when get is passed
+  get: PropTypes.func, // (path) => Promise<json>, from pfsrd2-data-api; linked rules open in place
   editLabel: PropTypes.func, // (path) => string | null; a label makes the value editable
   onEdit: PropTypes.func, // (path) => void
   editSpan: PropTypes.func, // (path) => { field, start, end } | null
