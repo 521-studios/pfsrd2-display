@@ -6,7 +6,7 @@ import Markdown from '../shared/Markdown'
 import Changed from '../shared/Changed'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
-import { itemPrice } from '../shared/pf2e'
+import { itemPrice, priceText } from '../shared/pf2e'
 import { entryKey } from '../shared/entryKey'
 
 // Renders any item/equipment JSON handed to it: a pristine pfsrd2-data
@@ -109,8 +109,8 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
     ? (chosen.level !== undefined && chosen.level !== null ? `Item ${chosen.level}` : null)
     : (familyLevel !== undefined && familyLevel !== null ? `Item ${familyLevel}${hasVariants ? '+' : ''}` : null)
   // Same base-or-chosen-variant price selection, via the shared accessor (index
-  // selector). Kept as the price object so we still render its `.text`.
-  const shownPrice = itemPrice(data, locked ? variant : -1)
+  // selector).
+  const shownPrice = priceText(itemPrice(data, locked ? variant : -1))
 
   return (
     <DisplayProvider value={{ changedPaths, monsterName: headerName, onRoll: null }}>
@@ -178,10 +178,10 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
         </div>
       ) : null}
 
-      {shownPrice && shownPrice.text ? (
+      {shownPrice ? (
         <div className='Monster__price'>
           <strong className="Monster__heading">Price </strong>
-          <Changed path='/stat_block/price'>{shownPrice.text}</Changed>
+          <Changed path='/stat_block/price'>{shownPrice}</Changed>
         </div>
       ) : null}
 
@@ -367,9 +367,9 @@ const VariantList = ({ variants, selected, onRove, onCommit, autoFocus }) => {
                   <span className='Monster__variant-level'>Item {v.level}</span>
                 ) : null}
               </div>
-              {v.price && v.price.text ? (
+              {priceText(v.price) ? (
                 <div className='Monster__variant-price'>
-                  <strong className='Monster__heading'>Price </strong>{v.price.text}
+                  <strong className='Monster__heading'>Price </strong>{priceText(v.price)}
                 </div>
               ) : null}
               <Activations of={v} lead />

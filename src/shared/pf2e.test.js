@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import {
   itemPrice,
   itemPriceCp,
+  priceText,
   packSize,
   priceToCp,
   coinsToCp,
@@ -53,6 +54,27 @@ describe('itemPrice', () => {
     assert.strictEqual(itemPrice({ price: { value: 3, currency: 'gp' } }).value, 3)
     assert.strictEqual(itemPrice({}), null)
     assert.strictEqual(itemPrice(null), null)
+  })
+})
+
+describe('priceText', () => {
+  const price = (text, ...notes) => ({ text, modifiers: notes.map((name) => ({ name })) })
+  it('prints the note after the price, as the books do', () => {
+    assert.strictEqual(priceText(price('1 sp', 'price for 10')), '1 sp (price for 10)')
+    assert.strictEqual(priceText(price('1,600 gp', '+160 gp per Bulk')), '1,600 gp (+160 gp per Bulk)')
+    assert.strictEqual(priceText(price('2,000 gp', '+ 200 gp per bulk')), '2,000 gp (+ 200 gp per bulk)')
+    assert.strictEqual(priceText(price('3 cp', 'per day')), '3 cp (per day)')
+  })
+  it('leaves out notes the data cut short', () => {
+    for (const note of ['(200 gp when nonmagical', '+', '+ per pound', '-5 gp, see text', '']) assert.strictEqual(priceText(price('5 sp', note)), '5 sp', note)
+  })
+  it('a price that varies says so instead of "-" or "0"', () => {
+    assert.strictEqual(priceText(price('-', 'Varies')), 'Varies')
+    assert.strictEqual(priceText(price('0', 'varies')), 'Varies')
+  })
+  it('is the bare text without notes, and empty without text', () => {
+    assert.strictEqual(priceText({ text: '4 gp' }), '4 gp')
+    for (const p of [null, undefined, {}, price('', 'per day')]) assert.strictEqual(priceText(p), '')
   })
 })
 
