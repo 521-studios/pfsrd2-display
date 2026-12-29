@@ -36,6 +36,7 @@ export {
   COIN_TO_CP,
   itemPrice,
   itemPriceCp,
+  packSize,
   priceToCp,
   coinsToCp,
   formatGp,

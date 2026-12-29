@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import {
   itemPrice,
   itemPriceCp,
+  packSize,
   priceToCp,
   coinsToCp,
   formatGp,
@@ -88,6 +89,25 @@ describe('priceToCp / itemPriceCp', () => {
     // But "no variant requested" still means the base price.
     assert.strictEqual(itemPriceCp(wingsuit, -1), 62500)
     assert.strictEqual(itemPriceCp(wingsuit, ''), 62500)
+  })
+  it('itemPriceCp is the price of one piece when the listed price buys a pack', () => {
+    const item = (value, currency, name) => ({ stat_block: { price: { value, currency, modifiers: [{ name }] } } })
+    const arrows = item(1, 'sp', 'price for 10')
+    assert.strictEqual(packSize(arrows), 10)
+    assert.strictEqual(itemPriceCp(arrows), 1)
+    assert.strictEqual(itemPriceCp(item(1, 'cp', 'price for 10')), 0.1) // sling bullets
+    assert.strictEqual(itemPriceCp(item(1, 'sp', 'price for 5')), 2)
+    // One magazine that holds 5 bolts, not a pack of 5.
+    const magazine = item(9, 'sp', 'price for 5 bolts')
+    assert.strictEqual(packSize(magazine), 1)
+    assert.strictEqual(itemPriceCp(magazine), 90)
+    assert.strictEqual(itemPriceCp(item(1, 'sp', 'price for 0')), 10)
+    assert.strictEqual(itemPriceCp(item(null, 'sp', 'price for 10')), null)
+    assert.strictEqual(packSize(rope), 1)
+    assert.strictEqual(packSize({ price: { modifiers: [{ name: 'per day' }, { name: 'price for 10' }] } }), 10)
+    // A variant's own price decides.
+    const variants = { stat_block: { ...arrows.stat_block, variants: [{ name: 'Silver', price: { value: 2, currency: 'gp' } }] } }
+    assert.strictEqual(itemPriceCp(variants, 'Silver'), 200)
   })
 })
 

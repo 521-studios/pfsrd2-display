@@ -199,6 +199,9 @@ import { CreatureSearch, ItemSearch } from '@521studios/pfsrd2-display'
   CreatureSearch and ItemSearch.
 - `search` must resolve to an array (`[]` for no matches). If it rejects, or resolves
   to anything else (`null` included), the list says the search didn't load.
+- **`itemPriceCp(entry, variant)` is the price of one piece** and can be a fraction of a copper (a sling
+  bullet is 0.1 cp): round after multiplying by the quantity. `packSize(entry, variant)` is how many
+  pieces the listed price buys (10 arrows).
 - **Open a pick by `entryKey(row)`**, not `row.game_id`: two entries can share a game_id
   (the Phantasmal Minion monster and spell). `entryKey` gives the entry id, or the
   game_id when there is none, from a row, a ContentRef or an entry's JSON.
