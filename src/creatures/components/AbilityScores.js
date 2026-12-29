@@ -15,7 +15,9 @@ const AbilityScores = (props) => {
   const ability_scores = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(as => [
     as,
     stats[as],
-  ])
+  ]).filter(([, value]) => value != null)
+
+  if (!ability_scores.length) { return null }
 
   return (
     <div className='Monster__abilityScores'>

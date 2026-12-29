@@ -9,15 +9,16 @@ const Defense = (props) => {
   const { defense } = props
 
   if (!defense) { return null }
-  const hp = defense.hitpoints[0]
+  const hitpoints = defense.hitpoints || []
+  const hp = hitpoints[0]
 
   return (
     <div className='Monster__defense'>
       <div>
-        <AC ac={defense.ac} />{'; '}
+        <AC ac={defense.ac} />{defense.ac && defense.saves ? '; ' : null}
         <Saves saves={defense.saves} />
       </div>
-      {defense.hitpoints.map((hp, i) => {
+      {hitpoints.map((hp, i) => {
         return (
           <Hitpoints hp={hp} hpIndex={i} key={i} />
         )
