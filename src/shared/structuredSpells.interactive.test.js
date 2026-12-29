@@ -88,6 +88,13 @@ describe('a section’s structured spells', () => {
     assert.match(shown(<Sections sections={[{ name: 'Visitant', spells: [varies] }]} />), /DC varies, attack varies; Rituals/)
   })
 
+  it('prints what the books put in parentheses after a DC', () => {
+    const saving_throw = { dc: 24, modifiers: [{ name: 'DC 18 bosun' }] }
+    const line = (b) => shown(<Sections sections={[{ name: 'Shipboard', spells: [{ ...block, saving_throw, ...b }] }]} />).replace(/\u00a0/g, ' ')
+    assert.match(line({}), /DC 24 \(DC 18 bosun\), attack \+20; 1st/)
+    assert.match(line({ spell_attack: undefined }), /DC 24 \(DC 18 bosun\); 1st/)
+  })
+
   it('prints the attack that varies after a DC, alone, and never beside a number', () => {
     const line = (b) => shown(<Sections sections={[{ name: 'Visitant', spells: [{ name: 'Innate', ...b }] }]} />)
     assert.match(line({ spell_attack_text: 'varies', spell_list: [] }), /Innate attack varies ?$/)

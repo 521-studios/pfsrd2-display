@@ -53,8 +53,21 @@ export function priceToCp(price) {
   return Math.round(price.value * mult)
 }
 
-// itemPriceCp is the summable copper value of an item's (variant's) price, or
-// null when it can't be valued. A requested variant (non-empty name, or a >=0
+// packSize is how many pieces an item's (variant's) price buys: 10 for arrows, whose
+// price is modified 'price for 10', else 1. A magazine's 'price for 5 bolts' is one
+// magazine, so only a bare number counts.
+export function packSize(entry, variant) {
+  const price = itemPrice(entry, variant)
+  for (const m of (price && price.modifiers) || []) {
+    const n = Number(/^price for (\d+)$/.exec((m && m.name) || '')?.[1])
+    if (n > 0) return n
+  }
+  return 1
+}
+
+// itemPriceCp is the summable copper value of ONE piece of an item (or its variant).
+// Not always whole: a sling bullet is 0.1 cp, so round after multiplying by the
+// quantity, never before. It is null when it can't be valued. A requested variant (non-empty name, or a >=0
 // index) that doesn't resolve — e.g. a saved TreasureLine.variant renamed or
 // removed in the data — returns null rather than silently repricing to the base
 // item (a wrong sum); "no variant requested" (-1 / '' / undefined) still means
@@ -65,7 +78,8 @@ export function itemPriceCp(entry, variant) {
     const variants = Array.isArray(sb.variants) ? sb.variants : []
     if (!resolveVariant(variants, variant)) return null
   }
-  return priceToCp(itemPrice(entry, variant))
+  const cp = priceToCp(itemPrice(entry, variant))
+  return cp === null ? null : cp / packSize(entry, variant)
 }
 
 // variantRequested separates "the caller asked for a specific variant" (a
