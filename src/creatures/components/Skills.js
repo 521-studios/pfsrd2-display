@@ -1,5 +1,6 @@
 import React from 'react'
 import Skill from './Skill'
+import RuleHost from '../../shared/RuleHost'
 import { comma } from '../../shared/utils'
 
 const Skills = (props) => {
@@ -9,6 +10,7 @@ const Skills = (props) => {
 
   return (
     <div className='Monster__skills'>
+      <RuleHost>
       <strong className="Monster__heading">Skills </strong>
       {skills.map((s, i) => {
         return (
@@ -17,6 +19,7 @@ const Skills = (props) => {
           </React.Fragment>
         )
       })}
+      </RuleHost>
     </div>
   )
 }

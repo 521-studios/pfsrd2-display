@@ -4,8 +4,9 @@ import Traits from '../creatures/components/Traits'
 import Action from '../creatures/components/Action'
 import Sections from '../creatures/components/Sections'
 import Markdown from '../shared/Markdown'
+import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
-import { DisplayProvider } from '../context/DisplayContext'
+import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
 import { SAVE_NAMES } from '../shared/pf2e'
 import { Line, Degrees } from './parts'
@@ -27,6 +28,7 @@ const ACCESS = {
 // puts its actions by the name and calls its save "Defense"; a legacy spell has a
 // Cast line (actions and components) and calls it "Saving Throw".
 export default function SpellCard({ data }) {
+  const display = useCardDisplay(data?.name)
   if (!data) return null
   const s = data.spell || {}
   const remastered = data.edition !== 'legacy'
@@ -51,7 +53,7 @@ export default function SpellCard({ data }) {
   const isTradition = ([label]) => label.startsWith('Tradition')
 
   return (
-    <DisplayProvider value={{ monsterName: data.name, onRoll: () => {}, onLoadMonster: () => {}, changedPaths: null }}>
+    <DisplayProvider value={display}>
       <div className="Monster" data-testid="spell-card">
         <div className="Monster__header">
           <div className="Monster__name">
@@ -69,15 +71,15 @@ export default function SpellCard({ data }) {
         <Line parts={[[remastered ? 'Defense' : 'Saving Throw', defense], ['Duration', s.duration]]} />
         {access.filter((a) => !isTradition(a)).map(([label, names]) => <Line key={label} parts={[[label, names]]} />)}
         <hr />
-        <Markdown text={s.text} block />
+        <RuleHost><Markdown text={s.text} links={s.links} block /></RuleHost>
         <Degrees of={def} />
         {(s.deity_forms || []).map((f, i) => (
-          <Line key={i} parts={[[f.name, f.text]]} />
+          <Line key={i} parts={[[f.name, f.text]]} links={f.links} />
         ))}
         <Line parts={[['Catalysts', s.catalysts]]} />
         {s.heightened && s.heightened.length > 0 ? <hr /> : null}
         {(s.heightened || []).map((h, i) => (
-          <Line key={i} parts={[[heightenedLabel(h), h.text]]} />
+          <Line key={i} parts={[[heightenedLabel(h), h.text]]} links={h.links} />
         ))}
         <Sections sections={data.sections} />
         <SourceLines sources={data.sources} />

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useId } from 'react'
 import PropTypes from 'prop-types'
 import { useDisplay } from '../context/DisplayContext'
 
@@ -6,6 +6,13 @@ import { useDisplay } from '../context/DisplayContext'
 const OPENABLE = new Set(['Conditions', 'Spells', 'Skills'])
 
 export const isOpenable = (link) => !!link && OPENABLE.has(link['game-obj'])
+
+export const ruleKey = (link) => `${link['game-obj']}:${link.aonid ?? link.name}`
+
+// The links that open from here. One to a rule already open around this text doesn't, or
+// Diplomacy, which names itself, would open forever.
+export const openableFrom = ({ rules, onOpenLink, around }) => (link) =>
+  !!(rules || onOpenLink) && isOpenable(link) && !around?.includes(ruleKey(link))
 
 // What onOpenLink receives. Links carry an aonid; an
 // entry_id or game_id only if the data has one.
@@ -16,16 +23,24 @@ export function linkPayload(link) {
   return p
 }
 
-// Wraps children in a button that opens the link, only when the consumer passed
-// onOpenLink and the link is a condition, spell or skill; otherwise plain children.
+// Wraps children in a button that opens the link, only when the link is a condition,
+// spell or skill and the consumer passed get (it opens in place, see RuleHost) or
+// onOpenLink; otherwise plain children.
 // `after` is punctuation that follows the link (0m3x): a button is an atomic inline
 // and Chrome will break a line right after one, even before a ',' (a word joiner
 // doesn't stop it), so the two share a nowrap span.
 export function EntryLink({ link, after, children }) {
-  const { onOpenLink } = useDisplay()
-  if (!onOpenLink || !isOpenable(link)) return <>{children}{after}</>
+  const display = useDisplay()
+  const { onOpenLink, rules } = display
+  const id = useId()
+  const key = link ? ruleKey(link) : null
+  const close = rules?.close
+  useEffect(() => () => close?.(id), [close, id, key]) // the name went, or now names another rule
+  if (!openableFrom(display)(link)) return <>{children}{after}</>
   const button = (
-    <button type="button" className="Monster__link" onClick={() => onOpenLink(linkPayload(link))}>
+    <button type="button" className="Monster__link" aria-expanded={rules ? rules.isOpen(id) : undefined}
+      aria-controls={rules?.isOpen(id) ? `${id}-rule` : undefined}
+      onClick={(e) => (rules ? rules.toggle(id, link, e.currentTarget) : onOpenLink(linkPayload(link)))}>
       {children}
     </button>
   )

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import Action from './Action'
 import Modifiers from './Modifiers'
+import RuleHost from '../../shared/RuleHost'
 import Changed, { EditNote, Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
@@ -199,9 +200,11 @@ const Ability = (props) => {
   const renderSuccess = (success, name) => {
     if (!success) { return null }
     return (
-      <div className='Monster__ability_success'>
-        <strong className="Monster__ability-label">{name}</strong>
-        {' '}<Markdown text={success} links={ability.links} edits={highlights(success)} />
+      <div className='Monster__ability_success' key={name}>
+        <RuleHost>
+          <strong className="Monster__ability-label">{name}</strong>
+          {' '}<Markdown text={success} links={ability.links} edits={highlights(success)} />
+        </RuleHost>
       </div>
     )
   }
@@ -242,6 +245,14 @@ const Ability = (props) => {
   const period = show.area || show.range || show.save || show.damage ? '.'
     : isActivation && segments.length > 0 ? ';' : ''
 
+  const degrees = [
+    renderSuccess(ability.critical_success, 'Critical Success'),
+    renderSuccess(ability.success, 'Success'),
+    renderSuccess(ability.failure, 'Failure'),
+    renderSuccess(ability.critical_failure, 'Critical Failure'),
+  ].filter(Boolean)
+  const note = <EditNote path={basePath} />
+
   const name = ability.activation_name ? `${ability.name}—${ability.activation_name}` : ability.name
   const hasUMA = !!ability.universal_monster_ability
   // An editor's button replaces the toggle: its dialog can show the rules.
@@ -267,6 +278,7 @@ const Ability = (props) => {
   return (
     <Changed path={basePath} block added key={i}>
     <div>
+      <RuleHost>
       {nameEl}{
         renderAction(ability)
       }{
@@ -283,16 +295,10 @@ const Ability = (props) => {
         renderDamage(ability)
       }{period}{
         segments
-      }{
-        renderSuccess(ability.critical_success, "Critical Success")
-      }{
-        renderSuccess(ability.success, "Success")
-      }{
-        renderSuccess(ability.failure, "Failure")
-      }{
-        renderSuccess(ability.critical_failure, "Critical Failure")
-      }<EditNote path={basePath} />
+      }{degrees.length ? null : note}
       {umaExpanded ? <UMAExpansion uma={ability.universal_monster_ability} /> : null}
+      </RuleHost>
+      {degrees}{degrees.length ? note : null}
     </div>
     </Changed>
   )
