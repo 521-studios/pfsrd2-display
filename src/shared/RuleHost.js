@@ -44,9 +44,10 @@ const Rule = ({ link, onPick }) => {
   const Card = cardFor(link)
   return (
     <>
-      {data || failed ? null : <strong className="Monster__ability-name">{link.name}</strong>}{' '}
       {/* One element throughout: screen readers announce a live region's changes, not its arrival. */}
-      <span role="status">{failed || data ? '' : need ? 'Loading…' : 'is printed in more than one book:'}</span>
+      <span role="status">
+        {failed || data ? null : <><strong className="Monster__ability-name">{link.name}</strong> {need ? 'Loading…' : 'is printed in more than one book:'}</>}
+      </span>
       {failed ? (
         <>
           <span role="alert">Couldn’t load {link.name}.</span>{' '}
@@ -84,7 +85,7 @@ function placeInText(button) {
   if (br) return { parent: br.parentNode, before: br.nextSibling }
   if (!block) return null
   return block.tagName === 'LI'
-    ? { parent: block, before: [...block.children].find((c) => c.ruleButton || /^[OU]L$/.test(c.tagName)) || null }
+    ? { parent: block, before: [...block.children].find((c) => (c.ruleButton && printedBefore(button, c)) || /^[OU]L$/.test(c.tagName)) || null }
     : { parent: block.parentNode, before: block.nextSibling }
 }
 

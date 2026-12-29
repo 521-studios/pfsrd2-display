@@ -137,10 +137,13 @@ describe('get: linked rules open in place', () => {
     assert.match(cards()[0].textContent, /You slow time/)
     await click(names('slow')[0])
     await at(undefined)
+    const status = cards()[0].querySelector('[role="status"]')
+    assert.equal(status.textContent, 'slow is printed in more than one book:')
     const [old, player] = cards()[0].querySelectorAll('.Monster__rule-button')
     assert.deepEqual([old.textContent, player.textContent], ['Core Rulebook, legacy', 'Player Core, remastered'])
     await click(player)
     assert.match(cards()[0].textContent, /You dilate time/)
+    assert.equal(status.textContent, '')
     assert.equal(document.activeElement, names('slow')[0])
   })
 
@@ -152,6 +155,7 @@ describe('get: linked rules open in place', () => {
     await show(<CreatureStatBlock data={creature()} get={flaky} />)
     await click(names('fear')[0])
     assert.equal(box.querySelector('[role="alert"]').textContent, 'Couldn’t load fear.')
+    assert.equal(cards()[0].textContent, 'Couldn’t load fear. Try again')
     up = true
     await click(box.querySelector('.Monster__rule-button'))
     assert.match(cards()[0].textContent, /You plant fear/)
@@ -196,6 +200,33 @@ describe('get: linked rules open in place', () => {
         assert.ok(!found.includes(-1))
         assert.deepEqual(found, [...found].sort((x, y) => x - y), `${at.className} ${text}`)
       }
+      await show(null)
+    }
+  })
+
+  it('a table or a heading ends the line, whatever breaks follow it', async () => {
+    for (const [text, next] of [['| A |\n|---|\n| fear |\n\nOther.  \nMore.', 'Other'], ['## On fear\n\nBody.  \nMore.', 'Body']]) {
+      await show(<CreatureStatBlock data={{ ...creature(), sections: [{ name: 'Witch', text, links: [link('Spells', 'fear', 1)] }] }} get={get} />)
+      const prose = box.querySelector('.Monster__section-text')
+      await click(names('fear', prose)[0])
+      const at = ['fear', 'You plant fear', next].map((x) => prose.textContent.indexOf(x))
+      assert.ok(!at.includes(-1))
+      assert.deepEqual(at, [...at].sort((x, y) => x - y), text)
+      await show(null)
+    }
+  })
+
+  it("in a card's list item, each name opens under its own line, in any order", async () => {
+    const text = '- Cast fear.\n  Then blinded, Society.\n  - sub\n- other'
+    const own = { ...routes, '/entries/e-fr/full': { ...card('Conditions', 'Frightened', text), links: [link('Spells', 'fear', 1), link('Conditions', 'blinded', 7), link('Skills', 'Society', 9)] } }
+    for (const pressed of [['fear', 'blinded', 'Society'], ['Society', 'blinded', 'fear']]) {
+      await show(<CreatureStatBlock data={creature()} get={async (p) => own[p]} />)
+      await click(names('frightened')[0])
+      for (const n of pressed) await click(names(n, cards()[0])[0])
+      const read = cards()[0].textContent
+      const at = ['Cast', 'You plant fear', 'Then', 'You cannot see', 'You know people', 'sub', 'other'].map((x) => read.indexOf(x))
+      assert.ok(!at.includes(-1))
+      assert.deepEqual(at, [...at].sort((x, y) => x - y), pressed.join())
       await show(null)
     }
   })
