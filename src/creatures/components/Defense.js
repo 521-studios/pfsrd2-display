@@ -15,7 +15,7 @@ const Defense = (props) => {
   return (
     <div className='Monster__defense'>
       <div>
-        <AC ac={defense.ac} />{'; '}
+        <AC ac={defense.ac} />{defense.ac && defense.saves ? '; ' : null}
         <Saves saves={defense.saves} />
       </div>
       {hitpoints.map((hp, i) => {

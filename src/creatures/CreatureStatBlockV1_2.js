@@ -22,7 +22,6 @@ import { useDisplay } from '../context/DisplayContext'
 const CreatureStatBlockV1_2 = ({ data }) => {
   const { appliedTemplates } = useDisplay()
   const stat_block = data.stat_block
-  // A GM's own block may lack any part.
   const creature_type = stat_block.creature_type || {}
   const stats = stat_block.statistics
 

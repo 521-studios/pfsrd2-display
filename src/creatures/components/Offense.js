@@ -46,6 +46,7 @@ const OFFENSIVE_ACTIONS = {
 
 const Offense = (props) => {
   const { offense } = props
+
   if (!offense) { return null }
 
   return (

@@ -24,7 +24,6 @@ import { capitalize } from '../shared/utils'
 const CreatureStatBlockV1_3 = ({ data }) => {
   const { onLoadMonster, appliedTemplates } = useDisplay()
   const stat_block = data.stat_block
-  // A GM's own block may lack any part.
   const creature_type = stat_block.creature_type || {}
   const stats = stat_block.statistics
 

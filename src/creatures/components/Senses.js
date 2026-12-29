@@ -19,7 +19,7 @@ const Senses = (props) => {
   }, [])
 
   if (!senses) { return null }
-  const perception = senses.perception
+  const perception = typeof senses.perception?.value === 'number' ? senses.perception : null
   const special_senses = senses.special_senses
 
   if (!perception && !special_senses?.length) { return null }

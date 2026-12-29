@@ -315,12 +315,13 @@ describe('a block with a part missing', () => {
     delete keys.reduce((o, k) => o[k], data.stat_block)[last]
     return renderToStaticMarkup(<CreatureStatBlock data={data} />)
   }
-  for (const path of ['creature_type', 'senses', 'senses.perception', 'statistics', 'defense', 'defense.ac', 'defense.saves', 'defense.hitpoints', 'offense', 'offense.speed']) {
+  for (const path of ['creature_type', 'senses', 'senses.perception', 'senses.perception.value', 'statistics', 'statistics.str', 'defense', 'defense.ac', 'defense.saves', 'defense.hitpoints', 'offense', 'offense.speed']) {
     it(`draws the rest without ${path}`, () => {
       for (const version of [1.2, 1.4]) {
         const html = without(path, version)
         assert.match(html, /Test Wolf/)
         if (path !== 'offense') assert.match(html, /Melee/)
+        assert.doesNotMatch(html, /undefined|<div>; |; <\/div>/)
       }
     })
   }
