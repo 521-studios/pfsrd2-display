@@ -268,6 +268,18 @@ describe('ItemCard "Varies" price (render)', () => {
   })
 })
 
+describe('ItemCard price notes (render)', () => {
+  const price = (text, note) => ({ text, modifiers: [{ name: note }] })
+  const strip = (h) => h.replace(/<[^>]+>/g, '')
+  it('prints the note on the price line and on each version', () => {
+    assert.match(strip(renderToStaticMarkup(<ItemCard data={{ name: 'Arrows', stat_block: { price: price('1 sp', 'price for 10') } }} />)), /Price 1 sp \(price for 10\)/)
+    const variants = [{ name: 'Floor Space', price: price('3 cp', 'per day') }, { name: 'Suite', price: price('1 gp', 'per day') }]
+    const lodging = { name: 'Lodging', stat_block: { variants } }
+    assert.match(strip(renderToStaticMarkup(<ItemCard data={lodging} />)), /Price 3 cp \(per day\).*Price 1 gp \(per day\)/)
+    assert.match(strip(renderToStaticMarkup(<ItemCard data={lodging} variant={1} />)), /Price 1 gp \(per day\)/)
+  })
+})
+
 // sxgp: a weapon card prints the book's lines (pfsrd2-data weapons/player_core).
 describe('ItemCard weapon lines', () => {
   const html = (sb) => renderToStaticMarkup(<ItemCard data={{ name: 'W', stat_block: sb }} />)

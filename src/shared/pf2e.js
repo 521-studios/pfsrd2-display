@@ -31,6 +31,17 @@ export function itemPrice(entry, variant) {
   return (chosen && chosen.price) || sb.price || null
 }
 
+// priceText is a price as the books print it, its note in parentheses: "1 sp (price
+// for 10)", "5 sp (50 ft.)". A note of "varies" replaces the text, which is then only
+// "-" or "0". Notes cut short in the data ("(200 gp when nonmagical", "+", "+ per
+// pound", "-5 gp, see text") are left out. '' when there is no text to print.
+export function priceText(price) {
+  if (!price || !price.text) return ''
+  const notes = (price.modifiers || []).map((m) => (m && m.name) || '').filter((n) => n && !/^([(-]|\+\s*(per\b|$))/.test(n))
+  if (notes.some((n) => n.toLowerCase() === 'varies')) return 'Varies'
+  return notes.length ? `${price.text} (${notes.join('; ')})` : price.text
+}
+
 // priceToCp converts a price object to integer copper, or null when it can't be
 // valued: no FIXED price (missing, or value null/undefined — e.g. "Varies"), or
 // an unknown/missing currency. Returning null rather than guessing gp keeps a
