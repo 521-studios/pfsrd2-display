@@ -360,3 +360,29 @@ describe('ItemCard activations', () => {
     assert.doesNotMatch(card({ statistics: { abilities: [act({ effect: 'Secret.' })] } }, { masked: true }), /Activate|Secret/)
   })
 })
+
+describe('ItemCard sections (c6ax)', () => {
+  const data = {
+    name: 'Cold Iron',
+    stat_block: {
+      text: 'Weapons made from cold iron are deadly.',
+      variants: [{ name: 'Cold Iron Chunk', level: 2, text: 'A chunk.' }, { name: 'Cold Iron Ingot', level: 2 }],
+      sections: [{ name: 'Cold Iron Items', text: '| Items | BT |\n| --- | --- |\n| Thin | 10 |', sections: [{ name: 'Material Uses', text: '*Cold Iron Armor*' }] }, { name: '', text: 'Rules for Special Materials' }],
+      statistics: { abilities: [{ name: 'Activate', effect: 'It glows.' }] },
+    },
+  }
+  const html = (props) => renderToStaticMarkup(<ItemCard data={data} {...props} />)
+
+  it('prints them, nested ones too, between the text and the versions', () => {
+    assert.match(html(), /deadly\.[^]*It glows\.[^]*Cold Iron Items[^]*<th>BT<\/th>[^]*Material Uses[^]*Cold Iron Armor[^]*Rules for[^]*Cold Iron Chunk/)
+    assert.strictEqual(html().match(/Monster__section-title/g).length, 2) // none for the nameless one
+  })
+
+  it('keeps them once a version is chosen', () => {
+    assert.match(html({ variant: 0 }), /Material Uses[^]*A chunk\./)
+  })
+
+  it('shows none on a masked item', () => {
+    assert.doesNotMatch(html({ masked: true }), /Cold Iron|Material Uses/)
+  })
+})

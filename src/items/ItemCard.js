@@ -200,6 +200,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
       ) : null}
       <Activations of={stat_block} />
       <SlotSpells of={stat_block} />
+      <ItemSections sections={stat_block.sections} />
 
       {/* the chosen version's own rules text, when it has any */}
       {locked ? <Activations of={chosen} lead /> : null}
@@ -401,6 +402,16 @@ const Activations = ({ of, lead = false }) => {
 }
 
 Activations.propTypes = { of: PropTypes.object.isRequired, lead: PropTypes.bool }
+
+const ItemSections = ({ sections }) => (sections || []).map((s, i) => (
+  <div key={i} data-testid='item-section'>
+    {s.name ? <div className='Monster__section-title'>{s.name}</div> : null}
+    {s.text ? <div className='Monster__section-text'><Markdown text={s.text} /></div> : null}
+    <ItemSections sections={s.sections} />
+  </div>
+))
+
+ItemSections.propTypes = { sections: PropTypes.array }
 
 // The spells a staff holds, by rank (spell_slots.entries). Data published before the lists
 // left `text` has them there too, as "* 1st fear" bullets, and then the text shows them.
