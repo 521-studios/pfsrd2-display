@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react'
 import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
 import { useDisplay } from '../context/DisplayContext'
-import { escapeHtml, openableFrom, linkPayload, injectLinks } from './links'
+import { escapeHtml, openableFrom, ruleKey, linkPayload, injectLinks } from './links'
 import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
@@ -21,6 +21,7 @@ function markdown_inline(text) {
   if (text) {
     let configured_md = configure()
 
+    const defaultSoftBreak = configured_md.renderer.rules.hardbreak
     configured_md.renderer.rules.paragraph_open = function (
       tokens,
       idx,
@@ -30,13 +31,15 @@ function markdown_inline(text) {
     ) {
       return ''
     }
-    configured_md.renderer.rules.paragraph_close = () => '<br data-paragraph>\n' // not every <br>: a paragraph can hold some
+    configured_md.renderer.rules.paragraph_close = defaultSoftBreak
     let space = ''
     if (text.startsWith(' ')) {
       space = ' '
     }
     let markdown_text = configured_md.render(text).trimEnd()
-    markdown_text = markdown_text.replace(/<br(?: data-paragraph)?>$/, '')
+    if (markdown_text.endsWith('<br>')) {
+      markdown_text = markdown_text.substring(0, markdown_text.length - 4)
+    }
     markdown_text = space + markdown_text
     return markdown_text
   }
@@ -166,8 +169,9 @@ const Markdown = ({ text, block = false, links, edits = [] }) => {
   }
   const count = openable.length
   const close = rules?.close
-  // New HTML has new buttons, so the boxes under the old ones go.
-  useEffect(() => () => { for (let i = 0; i < count; i++) close?.(`${id}${i}`) }, [close, id, count, html])
+  const targets = openable.map(ruleKey).join()
+  // New HTML has new buttons, and new links other rules, so the boxes under the old ones go.
+  useEffect(() => () => { for (let i = 0; i < count; i++) close?.(`${id}${i}`) }, [close, id, count, html, targets])
   if (!text) {
     return null
   }

@@ -110,7 +110,7 @@ describe('get: linked rules open in place', () => {
     assert.equal(second.getAttribute('aria-controls'), cards()[0].id)
   })
 
-  it('in rules text, opens under its paragraph, list item or table, in printed order', async () => {
+  it('in rules text, opens under its line, list item or table, in printed order', async () => {
     const links = [link('Spells', 'fear', 1), link('Conditions', 'blinded', 7), link('Conditions', 'frightened', 4), link('Skills', 'Arcana', 8), link('Skills', 'Society', 9)]
     const text = 'See fear and blinded.\nStill the first.\n\nSecond.\n\n- frightened\n- plain\n\n| A |\n|---|\n| Arcana |\n\nLast, Society.'
     await show(<CreatureStatBlock data={{ ...creature(), sections: [{ name: 'Witch', text, links }] }} get={get} />)
@@ -118,7 +118,7 @@ describe('get: linked rules open in place', () => {
     const before = prose.querySelector('.Markdown').textContent
     for (const n of ['Society', 'Arcana', 'frightened', 'blinded', 'fear']) await click(names(n, prose)[0])
     const read = prose.textContent
-    const at = ['Still the first.', 'You plant fear.', 'You cannot see.', 'Second.', 'You are gripped', 'plain', 'You know magic.', 'Last,', 'You know people.'].map((x) => read.indexOf(x))
+    const at = ['See fear', 'You plant fear.', 'You cannot see.', 'Still the first.', 'Second.', 'You are gripped', 'plain', 'You know magic.', 'Last,', 'You know people.'].map((x) => read.indexOf(x))
     assert.ok(!at.includes(-1))
     assert.deepEqual(at, [...at].sort((x, y) => x - y))
     assert.equal(cards(prose)[2].closest('li').textContent.startsWith('frightened'), true)
@@ -162,10 +162,107 @@ describe('get: linked rules open in place', () => {
     assert.equal(asked.length, sofar)
   })
 
+  it('cards stack in printed order, whichever name was pressed first', async () => {
+    const two = [link('Spells', 'fear', 1), link('Conditions', 'blinded', 7)]
+    const order = (within) => cards(within).map((c) => (/You plant fear/.test(c.textContent) ? 'fear' : 'blinded'))
+    for (const text of ['See fear and blinded.\n\nLast.', '- fear and blinded\n- other', '- fear and blinded\n  - sub\n- other']) {
+      for (const pressed of [['fear', 'blinded'], ['blinded', 'fear']]) {
+        await show(<CreatureStatBlock data={{ ...creature(), sections: [{ name: 'Witch', text, links: two }] }} get={get} />)
+        const prose = box.querySelector('.Monster__section-text')
+        for (const n of pressed) await click(names(n, prose)[0])
+        assert.deepEqual(order(prose), ['fear', 'blinded'], `${text} ${pressed}`)
+        const sub = prose.querySelector('li ul')
+        if (sub) assert.ok(cards(prose)[1].compareDocumentPosition(sub) & 4)
+        await show(null)
+      }
+    }
+    await show(<CreatureStatBlock data={{ ...creature(), edition: 'legacy' }} get={get} />)
+    const rank = box.querySelector('.Monster__spells')
+    await click(names('slow', rank)[0])
+    await click(names('fear', rank)[0])
+    assert.ok(rank.textContent.indexOf('You plant fear') < rank.textContent.indexOf('You slow time'))
+  })
+
+  it('a line break inside a paragraph, list item or ability ends the line', async () => {
+    const links = [link('Spells', 'fear', 1), link('Conditions', 'blinded', 7)]
+    for (const text of ['Cast fear.  \nThen blinded.  \nMore.\n\nLast.', '- Cast fear.  \n  Then blinded.  \n  More.\n  - sub\n- Last.']) {
+      const data = { ...creature(), sections: [{ name: 'Witch', text, links }] }
+      Object.assign(data.stat_block.offense.offensive_actions[1].ability, { text, links })
+      await show(<CreatureStatBlock data={data} get={get} />)
+      const hex = [...box.querySelectorAll('strong')].find((b) => b.textContent === 'Hex').closest('div')
+      for (const at of [box.querySelector('.Monster__section-text'), hex]) {
+        for (const n of ['blinded', 'fear']) await click(names(n, at)[0])
+        const found = ['Cast', 'You plant fear', 'Then', 'You cannot see', 'More', 'Last'].map((x) => at.textContent.indexOf(x))
+        assert.ok(!found.includes(-1))
+        assert.deepEqual(found, [...found].sort((x, y) => x - y), `${at.className} ${text}`)
+      }
+      await show(null)
+    }
+  })
+
+  it('degrees of success, and an open universal ability, open their links', async () => {
+    const data = creature()
+    data.stat_block.offense.offensive_actions[1].ability = {
+      name: 'Grab', failure: 'The target is frightened.', links: [link('Conditions', 'frightened', 4)],
+      universal_monster_ability: { name: 'Grab', text: 'It is blinded.', links: [link('Conditions', 'blinded', 7)] },
+    }
+    await show(<CreatureStatBlock data={data} get={get} />)
+    await click(names('frightened')[0])
+    assert.match(cards()[0].textContent, /You are gripped/)
+    await click(box.querySelector('.Monster__uma-toggle'))
+    const uma = box.querySelector('.Monster__uma-expansion:not(.Monster__rule)')
+    await click(names('blinded', uma)[0])
+    assert.match(cards(uma)[0].textContent, /You cannot see/)
+  })
+
+  it('cards pass on the links of their degrees, heightened lines, text and actions', async () => {
+    const bl = [link('Conditions', 'blinded', 7)]
+    const own = {
+      ...routes,
+      '/entries/e-fear/full': { name: 'Fear', 'game-obj': 'Spells', spell: { text: 'x', defense: { failure: 'It is blinded.', links: bl }, heightened: [{ level: 3, text: 'All are blinded.', links: bl }] } },
+      '/entries/e-ar/full': { name: 'Arcana', 'game-obj': 'Skills', skill: { text: 'Not while blinded.', links: bl, actions: [{ name: 'Decipher', text: 'Nor blinded.', links: bl }] } },
+    }
+    await show(<CreatureStatBlock data={creature()} get={async (p) => own[p]} />)
+    await click(names('fear')[0])
+    assert.equal(names('blinded', cards()[0]).length, 2)
+    await click(names('fear')[0])
+    await click(names('Arcana')[0])
+    await click(cards()[0].querySelector('.Monster__collapsible'))
+    assert.equal(names('blinded', cards()[0]).length, 2)
+  })
+
+  it('a bad answer is an error, and is asked for again', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    const at = '/entries/by-aonid/Spells/1'
+    let answer
+    await show(<CreatureStatBlock data={creature()} get={(p) => answer(p)} />)
+    await click(names('fear')[0])
+    for (const bad of [async () => null, async () => ({ matches: [] }), () => Promise.reject(), async (p) => (p === at ? routes[p] : { message: 'down' })]) {
+      answer = bad
+      await click(names('fear')[0])
+      await click(names('fear')[0])
+      assert.match(box.querySelector('[role="alert"]').textContent, /Couldn’t load fear/)
+    }
+    answer = get
+    await click(box.querySelector('.Monster__rule-button'))
+    assert.match(cards()[0].textContent, /You plant fear/)
+  })
+
+  it('a link to another rule under the same words closes the box', async () => {
+    const at = (aonid) => ({ ...creature(), sections: [{ name: 'Witch', text: 'Some cast fear.', links: [link('Spells', 'fear', aonid)] }] })
+    await show(<CreatureStatBlock data={at(1)} get={get} />)
+    await click(names('fear', box.querySelector('.Monster__section-text'))[0])
+    await show(<CreatureStatBlock data={at(2)} get={get} />)
+    assert.equal(cards().length, 0)
+  })
+
   it('works when the app passes a new get each render', async () => {
     let calls = 0
     await show(<CreatureStatBlock data={creature()} get={(p) => { calls++; return get(p) }} />)
     await click(names('fear')[0])
+    assert.match(cards()[0].textContent, /You plant fear/)
+    assert.equal(calls, 2)
+    await show(<CreatureStatBlock data={creature()} get={(p) => { calls++; return get(p) }} />)
     assert.match(cards()[0].textContent, /You plant fear/)
     assert.equal(calls, 2)
   })

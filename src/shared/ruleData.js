@@ -32,6 +32,6 @@ export async function fetchRule(get, path) {
   if (path.startsWith('/entries/by-aonid/')) {
     const entries = found.matches ? found.matches.map((m) => m.entry) : [found.entry]
     if (!entries.length || !entries.every(entryKey)) throw new Error(`no entry in the answer for ${path}`)
-  }
+  } else if (!found.name) throw new Error(`no entry in the answer for ${path}`)
   kept(get).set(path, found)
 }

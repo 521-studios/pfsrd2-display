@@ -1287,9 +1287,9 @@
 :is(.Monster__link, .Monster__uma-toggle)[aria-expanded="true"] { text-decoration-style: solid; }
 /* A linked rule open under its line (RuleHost), in the ability box's style. */
 .Monster__rule { font-weight: normal; font-style: normal; }
-.Monster__rule .Monster { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+.Monster__rule .Monster { overflow: visible; margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
 .Monster__rule .Monster > hr { display: none; }
-.Monster__rule :is(.Monster__name, .Monster__level) { font-size: 13px; }
+.Monster__rule :is(.Monster__name, .Monster__level, .Monster__section-title) { font-size: 13px; }
 .Monster__rule .Monster__rule { margin: 4px 0; padding: 6px 0 6px 8px; } /* a nested box narrows only on the left */
 .Monster__rule-button {
   padding: 2px 10px;

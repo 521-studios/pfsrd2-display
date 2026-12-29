@@ -28,70 +28,65 @@ const Rule = ({ link, onPick }) => {
   const display = useDisplay()
   const [get] = useState(() => display.get) // answers are kept per function, and an app may pass a new one each render
   const [picked, setPicked] = useState(null)
-  const [error, setError] = useState(null)
+  const [failed, setFailed] = useState(false)
   const [, setLoaded] = useState(0)
   const { data, choices, need } = ruleState(get, link, { edition: display.edition, picked })
   useEffect(() => {
-    if (!need || error) return undefined
+    if (!need || failed) return undefined
     let live = true
     fetchRule(get, need).then(() => live && setLoaded((n) => n + 1), (e) => {
       console.error(`Couldn't load ${link.name}:`, e)
-      if (live) setError(e)
+      if (live) setFailed(true)
     })
     return () => { live = false }
-  }, [get, need, error, link.name])
+  }, [get, need, failed, link.name])
 
-  if (data) {
-    const Card = cardFor(link)
-    return (
-      <DisplayProvider value={{ ...display, around: [...(display.around || []), ruleKey(link)] }}>
-        <CardBoundary name={link.name}><Card data={data} /></CardBoundary>
-      </DisplayProvider>
-    )
-  }
-  if (error) {
-    return (
-      <>
-        <span role="alert">Couldn’t load {link.name}.</span>{' '}
-        <button type="button" className="Monster__rule-button" onClick={() => { setError(null); onPick() }}>Try again</button>
-      </>
-    )
-  }
-  if (choices) {
-    return (
-      <>
-        <div><strong className="Monster__ability-name">{link.name}</strong> is printed in more than one book:</div>
-        {choices.map((e) => (
-          <div key={entryKey(e)}>
-            <button type="button" className="Monster__rule-button" onClick={() => { setPicked(entryKey(e)); onPick() }}>
-              {[e.source, e.edition].filter(Boolean).join(', ') || e.name}
-            </button>
-          </div>
-        ))}
-      </>
-    )
-  }
-  return <><strong className="Monster__ability-name">{link.name}</strong> <span role="status">Loading…</span></>
-}
-
-// Where the box of a name in rules text goes: under its table, list item or paragraph,
-// as { parent, before }. null for the last paragraph and any other line: the host draws it.
-function placeInText(button) {
-  const text = button.closest('.Markdown')
-  const block = button.closest('.Markdown__table') || button.closest('li, p, h1, h2, h3, h4, h5, h6')
-  if (!text) return null
-  if (block && text.contains(block)) {
-    return block.tagName === 'LI'
-      ? { parent: block, before: [...block.children].find((c) => /^[OU]L$/.test(c.tagName)) || null }
-      : { parent: block.parentNode, before: block.nextSibling }
-  }
-  let node = button
-  while (node.parentNode !== text) node = node.parentNode
-  while (node && !node.matches?.('[data-paragraph]')) node = node.nextSibling
-  return node && { parent: text, before: node.nextSibling }
+  const Card = cardFor(link)
+  return (
+    <>
+      {data || failed ? null : <strong className="Monster__ability-name">{link.name}</strong>}{' '}
+      {/* One element throughout: screen readers announce a live region's changes, not its arrival. */}
+      <span role="status">{failed || data ? '' : need ? 'Loading…' : 'is printed in more than one book:'}</span>
+      {failed ? (
+        <>
+          <span role="alert">Couldn’t load {link.name}.</span>{' '}
+          <button type="button" className="Monster__rule-button" onClick={() => { setFailed(false); onPick() }}>Try again</button>
+        </>
+      ) : data ? (
+        <DisplayProvider value={{ ...display, around: [...(display.around || []), ruleKey(link)] }}>
+          <CardBoundary name={link.name}><Card data={data} /></CardBoundary>
+        </DisplayProvider>
+      ) : choices?.map((e) => (
+        <div key={entryKey(e)}>
+          <button type="button" className="Monster__rule-button" onClick={() => { setPicked(entryKey(e)); onPick() }}>
+            {[e.source, e.edition].filter(Boolean).join(', ') || e.name}
+          </button>
+        </div>
+      ))}
+    </>
+  )
 }
 
 const printedBefore = (a, b) => !!(a.compareDocumentPosition(b) & 4) // Node.DOCUMENT_POSITION_FOLLOWING
+
+// Where the box of a name in rules text goes, as { parent, before }: under its table, or
+// its line up to a <br>, or its list item or paragraph. null when the text ends first, and
+// for any other line: the host draws it.
+function placeInText(button) {
+  const text = button.closest('.Markdown')
+  if (!text) return null
+  const inside = (el) => (el && text.contains(el) ? el : null)
+  const table = inside(button.closest('.Markdown__table'))
+  if (table) return { parent: table.parentNode, before: table.nextSibling }
+  const blockOf = (el) => inside(el.closest('li, p, h1, h2, h3, h4, h5, h6'))
+  const block = blockOf(button)
+  const br = [...text.querySelectorAll('br')].find((b) => printedBefore(button, b) && b.closest('.Markdown') === text && (!block || blockOf(b) === block))
+  if (br) return { parent: br.parentNode, before: br.nextSibling }
+  if (!block) return null
+  return block.tagName === 'LI'
+    ? { parent: block, before: [...block.children].find((c) => c.ruleButton || /^[OU]L$/.test(c.tagName)) || null }
+    : { parent: block.parentNode, before: block.nextSibling }
+}
 
 // A box inside text that Markdown set as HTML. React leaves that HTML alone until the
 // text changes, and Markdown closes its boxes then.

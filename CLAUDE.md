@@ -65,7 +65,7 @@ import '@521studios/pfsrd2-display/style.css'
   patches={patchGroups}           // optional — from template API, enables highlighting
   onRoll={({ type, label, formula, structuredFormula }) => { /* ... */ }}
   onLoadMonster={(gameId) => { /* ... */ }}
-  get={(path) => fetchJson(`/api/pfsrd2${path}`)}  // optional: conditions, spells and skills open in place
+  get={getRules}                     // optional: conditions, spells and skills open in place
   onOpenLink={({ 'game-obj': obj, aonid, name }) => { /* optional, being replaced by get */ }}
   editLabel={(path) => null}         // optional, with onEdit: see "Editing values"
   onEdit={(path) => { /* ... */ }}
@@ -98,13 +98,14 @@ condition immunities, Recall Knowledge skills, and the first mention of each
 Conditions/Spells/Skills link in rules text become `<button class="Monster__link">`s
 that open the rule's card under their line and close it again.
 
+- ``const getRules = (path) => fetchJson(`/api/pfsrd2${path}`)``, defined outside the component.
 - The library looks links up (`/entries/by-aonid/{game-obj}/{aonid}`), picks the creature's
   edition of a reprint or asks, and shows loading and errors. Pass a stable function:
   answers are kept per function, so reopening is instant.
 - `RuleHost` (`src/shared`) wraps one printed line and draws the open cards after it. A new
   component that prints an `EntryLink`, or `Markdown` with `links`, needs one around it.
-- In rules text a card goes under its paragraph, list item or table, inserted into the HTML
-  `Markdown` set. `<br data-paragraph>` marks where an inline paragraph ends.
+- In rules text a card goes under its line, list item or table, inserted into the HTML
+  `Markdown` set. A line ends at a `<br>` or with its paragraph.
 - Classes: `.Monster__rule` (the box, also `.Monster__uma-expansion`), `.Monster__rule-button`
   (Try again, and a choice of printing).
 
