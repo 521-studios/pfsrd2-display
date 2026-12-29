@@ -1,5 +1,6 @@
 import React from 'react'
 import SpellList from './SpellList'
+import Modifiers from './Modifiers'
 import RollableText from '../../shared/RollableText'
 import Changed, { EditNote, Editable } from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
@@ -31,7 +32,8 @@ const Spells = (props) => {
       items.push(
         <Changed path={basePath ? `${basePath}/saving_throw/dc` : null} key="dc">
           <span> DC {dc}</span>
-        </Changed>
+        </Changed>,
+        <Modifiers modifiers={spells.saving_throw.modifiers} key="dc-modifiers" />
       )
     }
     if (spells.focus_points) {
