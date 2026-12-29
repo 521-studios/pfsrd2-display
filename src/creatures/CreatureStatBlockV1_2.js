@@ -22,7 +22,8 @@ import { useDisplay } from '../context/DisplayContext'
 const CreatureStatBlockV1_2 = ({ data }) => {
   const { appliedTemplates } = useDisplay()
   const stat_block = data.stat_block
-  const creature_type = stat_block.creature_type
+  // A GM's own block may lack any part.
+  const creature_type = stat_block.creature_type || {}
   const stats = stat_block.statistics
 
   return (
@@ -40,8 +41,8 @@ const CreatureStatBlockV1_2 = ({ data }) => {
       <Knowledges knowledges={creature_type.knowledge} />
       <hr />
       <Senses senses={stat_block.senses} />
-      <Languages languages={stats.languages} />
-      <Skills skills={stats.skills} />
+      <Languages languages={stats?.languages} />
+      <Skills skills={stats?.skills} />
       <AbilityScores stats={stats} />
       <Gear gear={stat_block.gear} />
       {stat_block.interaction_abilities ? (
@@ -54,7 +55,7 @@ const CreatureStatBlockV1_2 = ({ data }) => {
           })}
         </div>
       ) : null}
-      <AddBar abilities="/stat_block/interaction_abilities" lists={[['/stat_block/statistics/languages/languages', 'Language', languageParts(stats.languages)], ['/stat_block/gear', 'Item', stat_block.gear]]} />
+      <AddBar abilities="/stat_block/interaction_abilities" lists={[['/stat_block/statistics/languages/languages', 'Language', languageParts(stats?.languages)], ['/stat_block/gear', 'Item', stat_block.gear]]} />
       <hr />
       <Defense defense={stat_block.defense} />
       <hr />

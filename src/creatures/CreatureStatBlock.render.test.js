@@ -305,3 +305,31 @@ describe('section abilities (974z)', () => {
     assert.strictEqual(count(out, 'Monster__uma-toggle'), 1)
   })
 })
+
+// Encounter Builder draws blocks that a GM wrote or pasted, which may lack any part.
+describe('a block with a part missing', () => {
+  const without = (path, schema_version) => {
+    const data = { ...structuredClone(creature()), schema_version }
+    const keys = path.split('.')
+    const last = keys.pop()
+    delete keys.reduce((o, k) => o[k], data.stat_block)[last]
+    return renderToStaticMarkup(<CreatureStatBlock data={data} />)
+  }
+  for (const path of ['creature_type', 'senses', 'senses.perception', 'statistics', 'defense', 'defense.ac', 'defense.saves', 'defense.hitpoints', 'offense', 'offense.speed']) {
+    it(`draws the rest without ${path}`, () => {
+      for (const version of [1.2, 1.4]) {
+        const html = without(path, version)
+        assert.match(html, /Test Wolf/)
+        if (path !== 'offense') assert.match(html, /Melee/)
+      }
+    })
+  }
+  it('keeps the special senses, without a Perception, and no empty line', () => {
+    const data = creature()
+    data.stat_block.senses = { special_senses: [{ name: 'darkvision' }] }
+    const html = renderToStaticMarkup(<CreatureStatBlock data={data} />)
+    assert.match(html, /darkvision/)
+    assert.doesNotMatch(html, /Perception/)
+    assert.doesNotMatch(without('senses.perception', 1.4), /Monster__senses/)
+  })
+})
