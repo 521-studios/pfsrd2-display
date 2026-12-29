@@ -104,6 +104,7 @@ describe('priceToCp / itemPriceCp', () => {
     assert.strictEqual(itemPriceCp(item(1, 'sp', 'price for 0')), 10)
     assert.strictEqual(itemPriceCp(item(null, 'sp', 'price for 10')), null)
     assert.strictEqual(packSize(rope), 1)
+    assert.strictEqual(packSize({ price: { modifiers: [{ name: 'per day' }, { name: 'price for 10' }] } }), 10)
     // A variant's own price decides.
     const variants = { stat_block: { ...arrows.stat_block, variants: [{ name: 'Silver', price: { value: 2, currency: 'gp' } }] } }
     assert.strictEqual(itemPriceCp(variants, 'Silver'), 200)
