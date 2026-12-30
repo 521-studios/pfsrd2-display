@@ -2,10 +2,12 @@ import React from 'react'
 import PropTypes from 'prop-types'
 import Traits from '../creatures/components/Traits'
 import Ability from '../creatures/components/Ability'
+import Action from '../creatures/components/Action'
 import Save from '../creatures/components/Save'
 import Protection from '../creatures/components/Protection'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
+import { inlineTraits } from '../shared/utils'
 import { DisplayProvider } from '../context/DisplayContext'
 
 // Renders a hazard (or weather hazard) from its JSON. Hazards are flat under a
@@ -35,8 +37,19 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
   const weaknesses = protections(h.weaknesses)
   const resistances = protections(h.resistances)
   const attacks = Array.isArray(h.attacks) ? h.attacks : []
-  const abilities = Array.isArray(h.abilities) ? h.abilities : []
-  const hasDefense = h.ac != null || saves.length > 0 || h.hardness != null || h.hp != null
+  const abilities = (Array.isArray(h.abilities) ? h.abilities : []).map((a) => asPrinted(a, h))
+  // The books print what sets the hazard off before its Routine, and the rest after its strikes (ojsas).
+  const opens = (a, i) => a.action_type?.name === 'Reaction' || (i === 0 && !!a.trigger)
+  const opening = abilities.filter(opens)
+  const others = abilities.filter((a, i) => !opens(a, i))
+  const parts = Array.isArray(h.components) ? h.components : []
+  const hitpoints = [
+    ...hardness(h),
+    ...parts.filter((p) => p.hp == null).flatMap((p) => [...hardness(p, p.name), ...partImmunities(p)]),
+    ...hp(h),
+    ...parts.filter((p) => p.hp != null).flatMap((p) => [...hardness(p, p.name), ...hp(p, p.name), ...partImmunities(p)]),
+  ]
+  const results = DEGREES.filter(([key]) => h.routine_results?.[key])
 
   return (
     <DisplayProvider value={provider}>
@@ -48,7 +61,7 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
         <hr />
         <Traits traits={h.traits} />
 
-        {stealthText ? (
+        {stealthText || stealth?.note ? (
           <div className="Monster__hazard-stealth">
             <strong className="Monster__heading">Stealth </strong>
             {stealthText}
@@ -57,64 +70,21 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
           </div>
         ) : null}
 
-        {h.description ? (
-          <div className="Monster__section-text">
-            <RuleHost><Markdown text={h.description} links={h.links} /></RuleHost>
-          </div>
-        ) : null}
+        <TextLine label="Description" text={h.description} links={h.links} />
+        {h.disable ? <hr /> : null}
+        <TextLine label="Disable" text={h.disable} links={h.links} />
+        <TextLine label="Bypass" text={h.bypass} links={h.links} />
 
-        {h.disable ? (
-          <div className="Monster__hazard-disable">
-            <RuleHost>
-              <strong className="Monster__heading">Disable </strong>
-              <Markdown text={h.disable} links={h.links} />
-            </RuleHost>
-          </div>
-        ) : null}
-        {h.reset ? (
-          <div className="Monster__hazard-reset">
-            <RuleHost>
-              <strong className="Monster__heading">Reset </strong>
-              <Markdown text={h.reset} links={h.links} />
-            </RuleHost>
-          </div>
-        ) : null}
-
-        {hasDefense ? (
-          <div className="Monster__hazard-defense">
-            {h.ac != null ? (
-              <span className="Monster__ac">
-                <strong className="Monster__heading">AC </strong>
-                {h.ac}
-                {saves.length ? '; ' : ''}
-              </span>
-            ) : null}
-            {saves.map((s, i) => (
+        <Defenses ac={h.ac} saves={saves} />
+        {parts.map((p, i) => <Defenses key={i} name={p.name} ac={p.ac} saves={p.saves || []} />)}
+        {hitpoints.length ? (
+          <div className="Monster__hitpoints">
+            {hitpoints.map((el, i) => (
               <React.Fragment key={i}>
-                {i > 0 ? ', ' : ''}
-                <Save save={s} />
+                {i > 0 ? (parts.length ? '; ' : ', ') : ''}
+                {el}
               </React.Fragment>
             ))}
-            {h.hardness != null || h.hp != null ? (
-              <div className="Monster__hitpoints">
-                {h.hardness != null ? (
-                  <span>
-                    <strong className="Monster__heading">Hardness </strong>
-                    {h.hardness}
-                    {h.hardness_note ? ` ${h.hardness_note}` : ''}
-                    {h.hp != null ? ', ' : ''}
-                  </span>
-                ) : null}
-                {h.hp != null ? (
-                  <span>
-                    <strong className="Monster__heading">HP </strong>
-                    {h.hp}
-                    {h.hp_note ? ` ${h.hp_note}` : ''}
-                    {h.bt != null ? ` (BT ${h.bt})` : ''}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
           </div>
         ) : null}
 
@@ -122,14 +92,20 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
         <ProtectionLine label="Weaknesses" items={weaknesses} />
         <ProtectionLine label="Resistances" items={resistances} />
 
-        {h.routine ? (
-          <div className="Monster__hazard-routine">
+        <Abilities abilities={opening} />
+        <TextLine text={h.text} links={h.links} />
+
+        {h.routine ? <hr /> : null}
+        <TextLine label="Routine" text={h.routine} links={h.links} />
+        {results.map(([key, label]) => (
+          <div className="Monster__ability_success" key={key}>
             <RuleHost>
-              <strong className="Monster__heading">Routine </strong>
-              <Markdown text={h.routine} links={h.links} />
+              <strong className="Monster__ability-label">{label}</strong>{' '}
+              <Markdown text={h.routine_results[key]} links={h.links} />
             </RuleHost>
           </div>
-        ) : null}
+        ))}
+        <TextLine label="Speed" text={h.speed} links={h.links} />
 
         {attacks.length ? (
           <div className="Monster__offense">
@@ -137,13 +113,82 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
           </div>
         ) : null}
 
-        {abilities.length ? (
-          <div className="Monster__abilities">
-            {abilities.map((a, i) => <Ability key={i} ability={a} i={i} />)}
-          </div>
-        ) : null}
+        <Abilities abilities={others} />
+
+        {h.reset ? <hr /> : null}
+        <TextLine label="Reset" text={h.reset} links={h.links} />
+        <TextLine label="Special" text={h.special} links={h.links} />
       </div>
     </DisplayProvider>
+  )
+}
+
+const DEGREES = [
+  ['critical_success', 'Critical Success'], ['success', 'Success'],
+  ['failure', 'Failure'], ['critical_failure', 'Critical Failure'],
+]
+
+// The data keeps a hazard's poison or disease in pieces: its save and maximum duration
+// are the hazard's, and a "(poison)" printed after a name is the ability's text.
+const asPrinted = (ability, h) => {
+  const traits = !ability.traits && /^\s*\(([^()]*)\)\s*$/.exec(ability.text || '')
+  return {
+    ...ability,
+    ...(traits ? { text: null, traits: traits[1].split(', ').map((name) => ({ name })) } : {}),
+    ...(ability.ability_type === 'affliction' ? {
+      saving_throw: ability.saving_throw || h.saving_throw,
+      maximum_duration: ability.maximum_duration || h.maximum_duration,
+    } : {}),
+  }
+}
+
+// A part's name goes in front of each of its own labels: "Pillar Hardness 12; Pillar HP 48".
+const heading = (label, name) => <strong className="Monster__heading">{name ? `${name} ` : ''}{label} </strong>
+const hardness = (o, name) => (o.hardness == null ? [] : [
+  <span>{heading('Hardness', name)}{o.hardness}{o.hardness_note ? ` ${o.hardness_note}` : ''}</span>,
+])
+const hp = (o, name) => (o.hp == null ? [] : [
+  <span>{heading('HP', name)}{o.hp}{o.bt != null ? ` (BT ${o.bt})` : ''}{o.hp_note ? ` ${o.hp_note}` : ''}</span>,
+])
+const partImmunities = (p) => (protections(p.immunities).length ? [
+  <span>{heading('Immunities', p.name)}<Protections items={p.immunities} /></span>,
+] : [])
+
+function TextLine({ label, text, links }) {
+  if (!text) return null
+  return (
+    <div className="Monster__hazard-text">
+      <RuleHost>
+        {label ? heading(label) : null}
+        <Markdown text={text} links={links} />
+      </RuleHost>
+    </div>
+  )
+}
+
+function Defenses({ name, ac, saves }) {
+  if (ac == null && !saves.length) return null
+  return (
+    <div className="Monster__hazard-defense">
+      {ac != null ? (
+        <span className="Monster__ac">{heading('AC', name)}{ac}{saves.length ? '; ' : ''}</span>
+      ) : name ? heading('', name) : null}
+      {saves.map((s, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? ', ' : ''}
+          <Save save={s} />
+        </React.Fragment>
+      ))}
+    </div>
+  )
+}
+
+function Abilities({ abilities }) {
+  if (!abilities.length) return null
+  return (
+    <div className="Monster__abilities">
+      {abilities.map((a, i) => <Ability key={i} ability={a} i={i} />)}
+    </div>
   )
 }
 
@@ -167,19 +212,28 @@ function HazardAttack({ attack }) {
   return (
     <div className="Monster__hazard-attack">
       <strong className="Monster__heading">{capitalize(attack.attack_type || attack.name || 'Attack')} </strong>
+      {attack.action_type ? <Action name={attack.action_type.name} /> : null}
       {weapon}
       {bonuses.length ? signed(bonuses[0]) : ''}
-      {traits.length ? ` (${traits.map((t) => (t.value ? `${t.name} ${t.value}` : t.name)).join(', ')})` : ''}
+      {traits.length ? ` (${inlineTraits(traits)})` : ''}
       {damage.length ? (
         <>
-          {' '}
+          {', '}
           <strong className="Monster__heading">Damage </strong>
           {damage.map(damageText).join(' plus ')}
         </>
       ) : null}
+      {attack.note ? ` (${attack.note})` : ''}
     </div>
   )
 }
+
+const Protections = ({ items }) => items.map((p, i) => (
+  <React.Fragment key={i}>
+    {i > 0 ? ', ' : ''}
+    <Protection protection={p} />
+  </React.Fragment>
+))
 
 function ProtectionLine({ label, items }) {
   if (!items.length) return null
@@ -187,12 +241,7 @@ function ProtectionLine({ label, items }) {
     <div className="Monster__protections">
       <RuleHost>
         <strong className="Monster__heading">{label} </strong>
-        {items.map((p, i) => (
-          <React.Fragment key={i}>
-            {i > 0 ? ', ' : ''}
-            <Protection protection={p} />
-          </React.Fragment>
-        ))}
+        <Protections items={items} />
       </RuleHost>
     </div>
   )

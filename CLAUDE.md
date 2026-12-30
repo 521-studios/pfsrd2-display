@@ -319,6 +319,7 @@ All visual elements use BEM-style class names under `.Monster__*`. Override in y
 | `.Monster__offense > div` | Offense entries (hanging indent) |
 | `.Monster__ability_success` | Success/failure outcome indentation |
 | `.Monster__hitpoints` | HP line |
+| `.Monster__hazard-text` | A hazard's labelled text line (Description, Disable, Routine, Reset…) |
 | `.Monster__ac` | AC value |
 | `.Monster__saves` | Saving throws |
 | `.Monster__skills` | Skills list |
