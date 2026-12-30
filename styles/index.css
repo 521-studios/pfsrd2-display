@@ -581,13 +581,17 @@
   }
 }
 
+.Markdown :is(ul, ol) {
+  text-indent: 0; /* an ability's hanging indent would draw the marker over the text */
+}
+
 .Markdown ul {
   list-style: disc outside;
   padding-left: 1.25em;
 }
 
 .Markdown ol {
-  list-style-position: outside;
+  list-style: decimal outside;
   padding-left: 2em; /* .Monster clips a two-digit number in less */
 }
 
