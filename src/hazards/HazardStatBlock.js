@@ -53,7 +53,7 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
             <strong className="Monster__heading">Stealth </strong>
             {stealthText}
             {stealth.proficiency ? ` (${stealth.proficiency})` : ''}
-            {stealth.note ? ` ${stealth.note}` : ''}
+            {stealth.note ? <RuleHost> <Markdown text={stealth.note} links={stealth.links} /></RuleHost> : null}
           </div>
         ) : null}
 
