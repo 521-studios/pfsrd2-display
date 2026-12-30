@@ -582,8 +582,13 @@
 }
 
 .Markdown ul {
-  list-style-type: disc;
-  list-style-position: inside;
+  list-style: disc outside;
+  padding-left: 1.25em;
+}
+
+.Markdown ol {
+  list-style-position: outside;
+  padding-left: 2em; /* .Monster clips a two-digit number in less */
 }
 
 /* CreatureSearch / ItemSearch — library type-aheads (both render via TypeAhead,
