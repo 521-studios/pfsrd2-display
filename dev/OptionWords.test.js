@@ -29,12 +29,13 @@ const item = {
   subtype: 'ability', name: 'Shatter', action_type: { name: 'Reaction' }, frequency: 'once per day', trigger: 'It falls', requirement: 'It has bones',
   text: 'It hurts.', effect: 'Bones fly.', range: { text: '15 feet' }, traits: [{ name: 'Void' }],
   critical_success: 'Luck.', success: 'Nothing.', failure: 'It hurts more.', critical_failure: 'It dies.',
-  damage: [{ formula: '1d6' }], saving_throw: [{ dc: 99 }],
+  damage: [{ formula: '1d6' }], saving_throw: [{ dc: 99 }], universal_monster_ability: { name: 'Rule', text: 'It leaps.' },
 }
 
 test("an ability can be read before it's picked, without the numbers its level has yet to set", async () => {
   const box = await show({ name: 'Bony', effects: [{ item }], note: 'The book gives no distance.' })
-  const read = box.querySelector('button')
+  const [read, ...others] = box.querySelectorAll('button')
+  assert.equal(others.length, 0, 'the shared rule opens on the stat block, not here')
   const words = box.querySelector('.option-words')
   assert.deepStrictEqual([read.textContent, read.getAttribute('aria-label'), read.getAttribute('aria-controls')], ['Read', 'Read Bony', words.id])
   for (const open of [false, true, false]) {
