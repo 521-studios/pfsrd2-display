@@ -26,6 +26,7 @@ import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
+import { togglePick, howMany, isFull } from './picks.js'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
@@ -1327,15 +1328,12 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
     return choices
   }
 
-  const toggle = (id, idx, max) => {
+  const toggle = (id, idx, rule) => {
     if (frozen) return
-    const cur = new Set(picks[id] || [])
-    if (cur.has(idx)) cur.delete(idx)
-    else {
-      if (max && cur.size >= max) return
-      cur.add(idx)
-    }
-    const next = { ...picks, [id]: cur }
+    const cur = picks[id] || new Set()
+    const now = togglePick(cur, idx, rule)
+    if (now === cur) return
+    const next = { ...picks, [id]: now }
     setPicks(next)
     onApplySelections(buildChoicesFrom(next, swaps, skills))
   }
@@ -1367,14 +1365,16 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
       {selections.map((sel) => {
         const opts = sel.selection?.options || []
         const max = sel.selection?.max
-        const min = sel.selection?.min
+        const many = howMany(sel.selection)
+        const picked = picks[sel.id] || new Set()
+        const full = isFull(picked, sel.selection)
         return (
           <div key={sel.id} style={styles.selectionBlock}>
             <div style={styles.selectionDesc}>
               <Markdown text={[
                 sel.selection?.description || sel.selection?.action || sel.change_category,
                 sel.selection?.constraint ? `— ${sel.selection.constraint}` : '',
-                min || max ? `*(choose ${min === max ? min : `${min || 0}–${max}`})*` : '',
+                many ? `*(${many})*` : '',
               ].filter(Boolean).join(' ')} />
             </div>
             {sel.selection?.action === 'choose_skill' ? (
@@ -1385,16 +1385,27 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
                 onCommit={(v) => commitSkill(sel.id, v)}
               />
             ) : opts.length > 0 ? (
-              opts.map((opt, i) => (
-                <label key={i} style={styles.selectionOption}>
-                  <input
-                    type="checkbox"
-                    checked={(picks[sel.id] || new Set()).has(i)}
-                    onChange={() => toggle(sel.id, i, max)}
-                  />{' '}
-                  {opt.name || (opt.item && opt.item.name) || (opt.effects && opt.effects[0]?.item?.name) || `Option ${i + 1}`}
-                </label>
-              ))
+              <>
+                {opts.map((opt, i) => {
+                  const off = full && !picked.has(i)
+                  return (
+                    <label key={i} className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
+                      <input
+                        type="checkbox"
+                        checked={picked.has(i)}
+                        disabled={off}
+                        onChange={() => toggle(sel.id, i, sel.selection)}
+                      />
+                      {opt.name || (opt.item && opt.item.name) || (opt.effects && opt.effects[0]?.item?.name) || `Option ${i + 1}`}
+                    </label>
+                  )
+                })}
+                {max > 1 ? (
+                  <div role="status" style={full ? styles.selectionNote : undefined}>
+                    {full ? `${picked.size} of ${max} picked: untick one to pick another.` : ''}
+                  </div>
+                ) : null}
+              </>
             ) : (
               <>
                 <SpellSwapBuilder
@@ -1832,7 +1843,8 @@ const styles = {
   },
   selectionBlock: { margin: '8px 0' },
   selectionDesc: { color: '#caa', marginBottom: 4 },
-  selectionOption: { display: 'block', margin: '2px 0 2px 12px', cursor: 'pointer' },
+  selectionOption: { display: 'flex', alignItems: 'center', gap: 8, margin: '2px 0 2px 12px', cursor: 'pointer' },
+  selectionOff: { color: '#998', cursor: 'default' },
   selectionNote: { color: '#998', margin: '4px 0 4px 12px' },
   spellSwap: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '4px 0 4px 12px' },
   comboWrap: { position: 'relative', display: 'inline-block' },

@@ -1,0 +1,20 @@
+// How a template's choice list behaves; Monster Lab's lists do the same (tj3pb).
+
+// The picks (option indices) after pressing option i. Where one is allowed, another takes its place;
+// where exactly one is needed, it can't be cleared. A full list of several ignores a new one.
+export function togglePick(picks, i, { min = 0, max } = {}) {
+  if (picks.has(i)) return min === 1 && max === 1 ? picks : new Set([...picks].filter((p) => p !== i))
+  if (max === 1) return new Set([i])
+  return max && picks.size >= max ? picks : new Set([...picks, i])
+}
+
+export function howMany({ min = 0, max, options = [] } = {}) {
+  if (!max) return min ? `choose at least ${min}` : ''
+  if (min === max) return `choose ${min}`
+  if (min) return `choose ${min} to ${max}`
+  if (max > 1) return `choose up to ${max}, or none`
+  return options.length === 1 ? 'optional' : 'choose 1, or none'
+}
+
+// Several are allowed and that many are picked, so the rest are off.
+export const isFull = (picks, { max, options = [] } = {}) => max > 1 && picks.size >= max && max < options.length

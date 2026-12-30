@@ -87,6 +87,20 @@ test('a collapsible header opens and closes from the keyboard', async ({ page })
   await expect(page.locator(`[id="${bodyId}"]`)).toHaveCount(0)
 })
 
+// tj3pb: pressing a second choice used to do nothing until the first was unticked.
+test('in a list that allows one, another choice takes the place of the first', async ({ page }) => {
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' }) // Ancient Horned Dragon
+  await applyTemplate(page, /^Dragon, Horned/)
+  const [spores, horn] = ['Invigorating Spores', 'Horn Projectile'].map((name) => page.getByRole('checkbox', { name, exact: true }))
+  await spores.click()
+  await expect(spores).toBeChecked()
+  await horn.click()
+  await expect(horn).toBeChecked()
+  await expect(spores).not.toBeChecked()
+  await horn.click()
+  await expect(horn).not.toBeChecked()
+})
+
 // The entry of this type, name and edition, from the search API.
 const findEntry = async (page, type, name, edition) => {
   const res = await page.request.get(`/api/pfsrd2/search?${new URLSearchParams({ type, q: name, edition, limit: '50' })}`)
