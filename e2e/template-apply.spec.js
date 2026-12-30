@@ -101,6 +101,43 @@ test('in a list that allows one, another choice takes the place of the first', a
   await expect(horn).not.toBeChecked()
 })
 
+// No list in the data allows several but not all, so the API's answer is edited to allow two,
+// or to need exactly one.
+const withRule = (page, min, max) => page.route('**/templates/apply', async (route) => {
+  const res = await route.fetch()
+  const body = (await res.text()).replace(/"min":\s*0\b/g, `"min":${min}`).replace(/"max":\s*1\b/g, `"max":${max}`)
+  await route.fulfill({ status: res.status(), headers: { 'content-type': res.headers()['content-type'] }, body })
+})
+
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' })) // an apply may still be on its way
+
+test('a full list of several turns the rest off and says why', async ({ page }) => {
+  await withRule(page, 0, 2)
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Dragon, Horned/)
+  const box = (name) => page.getByRole('checkbox', { name, exact: true })
+  await box('Invigorating Spores').click()
+  await expect(box('Apex Dominance')).toBeEnabled()
+  await box('Horn Projectile').click()
+  await expect(box('Apex Dominance')).toBeDisabled()
+  await expect(page.getByText('2 of 2 picked: untick one to pick another.')).toBeVisible()
+  await box('Horn Projectile').click()
+  await expect(box('Apex Dominance')).toBeEnabled()
+  await expect(page.getByText(/of 2 picked/)).toHaveCount(0)
+})
+
+test('a list that needs exactly one uses radio buttons', async ({ page }) => {
+  await withRule(page, 1, 1)
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Dragon, Horned/)
+  const [spores, horn] = ['Invigorating Spores', 'Horn Projectile'].map((name) => page.getByRole('radio', { name, exact: true }))
+  await spores.click()
+  await expect(spores).toBeChecked()
+  await horn.click()
+  await expect(horn).toBeChecked()
+  await expect(spores).not.toBeChecked()
+})
+
 // The entry of this type, name and edition, from the search API.
 const findEntry = async (page, type, name, edition) => {
   const res = await page.request.get(`/api/pfsrd2/search?${new URLSearchParams({ type, q: name, edition, limit: '50' })}`)

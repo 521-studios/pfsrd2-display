@@ -1,9 +1,13 @@
 // How a template's choice list behaves; Monster Lab's lists do the same (tj3pb).
 
+// Exactly one is needed: radio buttons, as it can't be cleared.
+export const onlyOne = ({ min, max } = {}) => min === 1 && max === 1
+
 // The picks (option indices) after pressing option i. Where one is allowed, another takes its place;
 // where exactly one is needed, it can't be cleared. A full list of several ignores a new one.
-export function togglePick(picks, i, { min = 0, max } = {}) {
-  if (picks.has(i)) return min === 1 && max === 1 ? picks : new Set([...picks].filter((p) => p !== i))
+export function togglePick(picks, i, rule = {}) {
+  const { max } = rule
+  if (picks.has(i)) return onlyOne(rule) ? picks : new Set([...picks].filter((p) => p !== i))
   if (max === 1) return new Set([i])
   return max && picks.size >= max ? picks : new Set([...picks, i])
 }

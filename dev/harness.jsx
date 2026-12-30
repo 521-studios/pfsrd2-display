@@ -26,7 +26,7 @@ import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
-import { togglePick, howMany, isFull } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne } from './picks.js'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
@@ -1391,7 +1391,8 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
                   return (
                     <label key={i} className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
                       <input
-                        type="checkbox"
+                        type={onlyOne(sel.selection) ? 'radio' : 'checkbox'}
+                        name={sel.id}
                         checked={picked.has(i)}
                         disabled={off}
                         onChange={() => toggle(sel.id, i, sel.selection)}
