@@ -1,0 +1,37 @@
+import { test } from 'node:test'
+import assert from 'node:assert'
+import { togglePick, howMany, isFull, onlyOne } from './picks.js'
+
+const press = (rule, ...presses) => [...presses.reduce((picks, i) => togglePick(picks, i, rule), new Set())]
+const options = [{}, {}, {}]
+
+test('where one is allowed or none, another takes its place and the same one again clears it', () => {
+  assert.deepStrictEqual(press({ min: 0, max: 1 }, 0, 1), [1])
+  assert.deepStrictEqual(press({ max: 1 }, 0, 0), [])
+})
+
+test('where exactly one is needed, another takes its place and the same one again keeps it', () => {
+  assert.deepStrictEqual(press({ min: 1, max: 1 }, 0, 1, 1), [1])
+  assert.deepStrictEqual([{ min: 1, max: 1 }, { min: 1, max: 3 }, { max: 1 }, undefined].map(onlyOne), [true, false, false, false])
+})
+
+test('a full list of several ignores a new one until one is unticked', () => {
+  assert.deepStrictEqual(press({ max: 2 }, 0, 1, 2), [0, 1])
+  assert.deepStrictEqual(press({ max: 2 }, 0, 1, 0, 2), [1, 2])
+  assert.deepStrictEqual(press({}, 0, 1, 2), [0, 1, 2])
+})
+
+test('only a full list of several, with more to pick, is full', () => {
+  assert.equal(isFull(new Set([0, 1]), { max: 2, options }), true)
+  assert.equal(isFull(new Set([0]), { max: 2, options }), false)
+  assert.equal(isFull(new Set([0]), { max: 1, options }), false)
+  assert.equal(isFull(new Set([0, 1, 2]), { max: 3, options }), false)
+  assert.equal(isFull(new Set([0]), { options }), false)
+})
+
+test('a list says how many to choose', () => {
+  assert.deepStrictEqual(
+    [{ max: 1, options }, { max: 1, options: [{}] }, { max: 2 }, { min: 1, max: 1 }, { min: 1, max: 3 }, { min: 2 }, {}, undefined].map(howMany),
+    ['choose 1, or none', 'optional', 'choose up to 2, or none', 'choose 1', 'choose 1 to 3', 'choose at least 2', '', ''],
+  )
+})

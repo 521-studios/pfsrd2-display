@@ -140,9 +140,10 @@
       }
       .detail-panel { overflow-y: visible; }
     }
-    /* gb8z: mode tabs, the Filters toggle and Customize are 44px touch targets. */
+    .selection-option { min-height: 22px; } /* 24px apart with its margin */
+    /* gb8z: mode tabs, the Filters toggle, Customize and template choices are 44px touch targets. */
     @media (pointer: coarse) {
-      .mode-btn, .filters-toggle, .share-copy, .format-select, .report-toggle { min-height: 44px; }
+      .mode-btn, .filters-toggle, .share-copy, .format-select, .report-toggle, .selection-option { min-height: 44px; }
     }
   </style>
 </head>
