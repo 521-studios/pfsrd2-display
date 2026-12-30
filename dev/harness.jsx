@@ -1369,8 +1369,8 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
         const picked = picks[sel.id] || new Set()
         const full = isFull(picked, sel.selection)
         return (
-          <div key={sel.id} style={styles.selectionBlock}>
-            <div style={styles.selectionDesc}>
+          <div key={sel.id} role="group" aria-labelledby={`pick-${sel.id}`} style={styles.selectionBlock}>
+            <div id={`pick-${sel.id}`} style={styles.selectionDesc}>
               <Markdown text={[
                 sel.selection?.description || sel.selection?.action || sel.change_category,
                 sel.selection?.constraint ? `— ${sel.selection.constraint}` : '',

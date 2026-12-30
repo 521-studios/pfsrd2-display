@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { togglePick, howMany, isFull } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne } from './picks.js'
 
 const press = (rule, ...presses) => [...presses.reduce((picks, i) => togglePick(picks, i, rule), new Set())]
 const options = [{}, {}, {}]
@@ -12,6 +12,7 @@ test('where one is allowed or none, another takes its place and the same one aga
 
 test('where exactly one is needed, another takes its place and the same one again keeps it', () => {
   assert.deepStrictEqual(press({ min: 1, max: 1 }, 0, 1, 1), [1])
+  assert.deepStrictEqual([{ min: 1, max: 1 }, { min: 1, max: 3 }, { max: 1 }, undefined].map(onlyOne), [true, false, false, false])
 })
 
 test('a full list of several ignores a new one until one is unticked', () => {
