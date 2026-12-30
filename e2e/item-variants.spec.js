@@ -59,3 +59,22 @@ test('versions: stacked choice → lock in collapses to one → change reopens',
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
 })
+
+// Barding's table is wider than a phone; a host may lay cards out in an auto grid column.
+test('a wide table scrolls itself inside a grid host, not the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('mode-items').click()
+  await page.getByTestId('item-search').fill('barding')
+  await page.locator('[data-testid="item-search-result"][data-name="Barding"]').first().click()
+  const table = page.getByTestId('item-detail').locator('.Markdown__table').first()
+  await expect(table).toBeVisible()
+  await page.getByTestId('item-detail').evaluate((el) => {
+    const grid = document.createElement('div')
+    grid.style.display = 'grid'
+    el.before(grid)
+    grid.appendChild(document.createElement('div')).append(el)
+  })
+  expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
