@@ -1241,9 +1241,7 @@
 /* Hazard + affliction stat blocks — flat-doc entities rendered via the shared
    Monster__ conventions, with a few labelled lines of their own. */
 .Monster__hazard-stealth,
-.Monster__hazard-disable,
-.Monster__hazard-reset,
-.Monster__hazard-routine,
+.Monster__hazard-text,
 .Monster__hazard-defense,
 .Monster__affliction-line,
 .Monster__entry-line {

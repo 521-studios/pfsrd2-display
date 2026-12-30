@@ -213,7 +213,7 @@ const Ability = (props) => {
   // trigger lead, the text sits where an unlabelled Effect would, then effect,
   // onset, duration, stages and Special (lcyx). A section is joined to the one
   // before it with "; " unless that one already ends a sentence; the first gets " ".
-  const segments = [
+  const sections = [
     { label: null, content: ability.context },
     { label: 'Cost', content: ability.cost },
     { label: 'Prerequisite', content: ability.prerequisite },
@@ -232,18 +232,20 @@ const Ability = (props) => {
     .filter((seg) => seg.content)
     .concat((ability.stages || []).map((s, j) => ({ label: s.name || `Stage ${j + 1}`, content: s.text })))
     .concat(ability.special ? [{ label: 'Special', content: ability.special }] : [])
-    .map((seg, k, all) => (
-      <span key={k}>
-        {k === 0 || /[.!?]\s*$/.test(all[k - 1].content) ? ' ' : '; '}
-        {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
-        <Markdown text={seg.content} links={ability.links} edits={highlights(seg.content, inProse.filter((e) => seg.field && e.field === seg.field))} />
-      </span>
-    ))
+  const segments = sections.map((seg, k) => (
+    <span key={k}>
+      {k === 0 || /[.!?]\s*$/.test(sections[k - 1].content) ? ' ' : '; '}
+      {seg.label ? <><strong className="Monster__ability-label">{seg.label}</strong>{' '}</> : null}
+      <Markdown text={seg.content} links={ability.links} edits={highlights(seg.content, inProse.filter((e) => seg.field && e.field === seg.field))} />
+    </span>
+  ))
 
   // A trailing "." goes before the ability text iff a stat line rendered (2ne). The books
-  // put ";" between an item activation's cost and what follows (lh6d).
-  const period = show.area || show.range || show.save || show.damage ? '.'
-    : isActivation && segments.length > 0 ? ';' : ''
+  // put ";" between an item activation's cost and what follows (lh6d), and after a
+  // poison's or disease's save when a labelled section is next (ojsas).
+  const period = show.save && ability.ability_type === 'affliction' && sections[0]?.label ? ';'
+    : show.area || show.range || show.save || show.damage ? '.'
+      : isActivation && segments.length > 0 ? ';' : ''
 
   const degrees = [
     renderSuccess(ability.critical_success, 'Critical Success'),

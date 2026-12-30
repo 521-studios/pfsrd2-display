@@ -32,6 +32,7 @@ describe('HazardStatBlock', () => {
     const hazard = { name: 'Dragon Pillar', level: 6, stealth: { value: 0, note: 'or *detect magic*' }, links: [{ 'game-obj': 'Spells', aonid: 66, name: 'detect magic' }] }
     const draw = (props) => renderToStaticMarkup(React.createElement(HazardStatBlock, { data: { hazard }, ...props }))
     assert.match(draw().replace(/<(?!\/?em)[^>]*>/g, ''), /Stealth \+0 or <em>detect magic<\/em>/)
+    assert.match(renderToStaticMarkup(<HazardStatBlock data={{ hazard: { name: 'Bomb', stealth: { note: 'as Oggvurm' } } }} />), /Stealth <\/strong>.*as Oggvurm/)
     assert.match(draw({ get: async () => ({}) }), /<em>.*<button[^>]*class="Monster__link"[^>]*>detect magic<\/button>/)
   })
 
@@ -73,6 +74,46 @@ describe('HazardStatBlock', () => {
     assert.equal(line({ formula: '1d4', damage_type: 'cold', persistent: true, notes: 'no multiple attack penalty' }), '1d4 persistent cold; no multiple attack penalty')
     assert.equal(line({ formula: '1d8+3' }, { effect: 'flesset poison; no multiple attack penalty' }), '1d8+3 plus flesset poison; no multiple attack penalty')
     assert.equal(line({ formula: '2', damage_type: 'acid', splash: true }), '2 splash acid')
+  })
+
+  // ojsas: 521-Design's order, from the printed books.
+  const said = (hazard) => renderToStaticMarkup(<HazardStatBlock data={{ hazard: { name: 'X', level: 1, ...hazard } }} />)
+    .replace(/<hr\/?>/g, '|').replace(/<\/div>/g, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ')
+
+  it('prints every section in the books\u2019 order, with a rule before Disable, Routine and Reset (ojsas)', () => {
+    const text = said({
+      stealth: { dc: 20 }, description: 'Desc.', disable: 'Dis.', bypass: 'Byp.', ac: 9, hp: 5, immunities: [{ name: 'fire' }],
+      abilities: [
+        { name: 'First', trigger: 'T1', action_type: { name: 'Free Action' } }, { name: 'Later', text: 'L.' },
+        { name: 'React', effect: 'R.', action_type: { name: 'Reaction' } }, { name: 'Second', trigger: 'T2' },
+      ],
+      text: 'Loose.', routine: 'Rout.', routine_results: { success: 'Suc.', critical_failure: 'Crit.' }, speed: '10 feet',
+      attacks: [{ attack_type: 'melee', weapon: 'saw', action_type: { name: 'One Action' }, bonus: { bonuses: [9] }, note: 'any target' }],
+      reset: 'Res.', special: 'Spec.',
+    })
+    const order = ['Stealth DC 20', 'Description Desc.', '|Disable Dis.', 'Bypass Byp.', 'AC 9', 'HP 5', 'Immunities fire', 'First', 'React', '\nLoose.',
+      '|Routine Rout.', 'Success Suc.', 'Critical Failure Crit.', 'Speed 10 feet', 'Melee A saw +9 (any target)', 'Later', 'Second', '|Reset Res.', 'Special Spec.']
+    const at = order.map((o) => text.indexOf(o))
+    assert.ok(at.every((x, i) => x > (i ? at[i - 1] : -1)), `${JSON.stringify(at)}\n${text}`)
+  })
+
+  it('names each part before its own numbers (ojsas)', () => {
+    const immunities = [{ name: 'fire' }, { name: 'cold' }]
+    const line = (h) => said(h).split('\n').find((l) => /HP/.test(l)).replace('|', '').trim()
+    assert.equal(line({ components: [{ name: 'Pillar', hardness: 12, hp: 48, bt: 24, immunities }, { name: 'Panel', hardness: 5, hp: 20, hp_note: 'each' }] }),
+      'Pillar Hardness 12; Pillar HP 48 (BT 24); Pillar Immunities fire, cold; Panel Hardness 5; Panel HP 20 each')
+    assert.equal(line({ hp: 94, bt: 47, hp_note: 'to stop it', components: [{ name: 'Rope', hp: 1 }, { name: 'Forge', hardness: 24 }] }), 'Forge Hardness 24; HP 94 (BT 47) to stop it; Rope HP 1')
+    assert.equal(line({ hardness: 3, hp: 12 }), 'Hardness 3, HP 12')
+    assert.match(said({ ac: 21, components: [{ name: 'Reflection', ac: 24, saves: [{ name: 'Fort', value: 11 }, { name: 'Ref', value: 17 }] }] }), /AC 21\s*\n\s*Reflection AC 24; Fort \+11, Ref \+17/)
+  })
+
+  it('gives a poison the hazard\u2019s save and maximum duration (ojsas)', () => {
+    const text = said({
+      saving_throw: { dc: 22, save_type: 'Fort' }, maximum_duration: '6 rounds',
+      abilities: [{ name: 'Volley', text: 'Not this one.' }, { name: 'Flesset Poison', ability_type: 'affliction', text: '(poison)', stages: [{ name: 'Stage 1', text: '1d6 poison' }] }],
+    })
+    assert.match(text, /Volley Not this one\.\n/)
+    assert.match(text, /Flesset Poison \(poison\) Saving Throw DC 22 Fortitude; Maximum Duration 6 rounds; Stage 1 1d6 poison/)
   })
 
   it('accepts a top-level (unwrapped) hazard and returns null for no data', () => {
