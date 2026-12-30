@@ -26,7 +26,8 @@ import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
-import { togglePick, howMany, isFull, onlyOne } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne, optionName } from './picks.js'
+import OptionWords from './OptionWords.jsx'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
@@ -1388,8 +1389,10 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
               <>
                 {opts.map((opt, i) => {
                   const off = full && !picked.has(i)
+                  const name = optionName(opt, i)
                   return (
-                    <label key={i} className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
+                    <OptionWords key={i} option={opt} name={name}>
+                    <label className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
                       <input
                         type={onlyOne(sel.selection) ? 'radio' : 'checkbox'}
                         name={sel.id}
@@ -1397,8 +1400,9 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
                         disabled={off}
                         onChange={() => toggle(sel.id, i, sel.selection)}
                       />
-                      {opt.name || (opt.item && opt.item.name) || (opt.effects && opt.effects[0]?.item?.name) || `Option ${i + 1}`}
+                      {name}
                     </label>
+                    </OptionWords>
                   )
                 })}
                 {max > 1 ? (

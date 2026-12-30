@@ -16,9 +16,20 @@ export function howMany({ min = 0, max, options = [] } = {}) {
   if (!max) return min ? `choose at least ${min}` : ''
   if (min === max) return `choose ${min}`
   if (min) return `choose ${min} to ${max}`
+  if (max > 1 && max === options.length) return 'choose any number, or none'
   if (max > 1) return `choose up to ${max}, or none`
   return options.length === 1 ? 'optional' : 'choose 1, or none'
 }
 
 // Several are allowed and that many are picked, so the rest are off.
 export const isFull = (picks, { max, options = [] } = {}) => max > 1 && picks.size >= max && max < options.length
+
+export const optionName = (o, i) => o.name || o.item?.name || o.effects?.[0]?.item?.name || `Option ${i + 1}`
+
+// The abilities an option adds that have words to read. One with no words has those of the rule it names.
+const said = (a) => a.text || a.effect || a.trigger
+export const readable = (option) => (option.effects || [])
+  .map((e) => e.item)
+  .filter((a) => a?.subtype === 'ability')
+  .map((a) => (said(a) ? a : { ...a.universal_monster_ability, ...a }))
+  .filter(said)
