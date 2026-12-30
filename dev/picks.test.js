@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { togglePick, howMany, isFull, onlyOne } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne, optionName, readable } from './picks.js'
 
 const press = (rule, ...presses) => [...presses.reduce((picks, i) => togglePick(picks, i, rule), new Set())]
 const options = [{}, {}, {}]
@@ -31,7 +31,20 @@ test('only a full list of several, with more to pick, is full', () => {
 
 test('a list says how many to choose', () => {
   assert.deepStrictEqual(
-    [{ max: 1, options }, { max: 1, options: [{}] }, { max: 2 }, { min: 1, max: 1 }, { min: 1, max: 3 }, { min: 2 }, {}, undefined].map(howMany),
-    ['choose 1, or none', 'optional', 'choose up to 2, or none', 'choose 1', 'choose 1 to 3', 'choose at least 2', '', ''],
+    [{ max: 1, options }, { max: 1, options: [{}] }, { max: 2, options }, { max: 3, options }, { max: 2 }, { min: 1, max: 1 }, { min: 1, max: 3 }, { min: 2 }, {}, undefined].map(howMany),
+    ['choose 1, or none', 'optional', 'choose up to 2, or none', 'choose any number, or none', 'choose up to 2, or none', 'choose 1', 'choose 1 to 3', 'choose at least 2', '', ''],
   )
+})
+
+test('an option is named for itself, or for what it adds', () => {
+  assert.deepStrictEqual([{ name: 'A', item: { name: 'B' } }, { item: { name: 'B' } }, { effects: [{ item: { name: 'C' } }] }, {}].map(optionName), ['A', 'B', 'C', 'Option 4'])
+})
+
+test("an ability with no words of its own has those of the rule it names; what isn't an ability has none", () => {
+  const item = (more) => ({ item: { subtype: 'ability', name: 'Mine', ...more } })
+  const rule = { name: 'Rule', effect: 'It leaps.', requirement: 'Water.' }
+  const [a, b, ...rest] = readable({ effects: [item({ universal_monster_ability: rule }), item({ text: 'Own.', universal_monster_ability: rule }), item(), { item: { subtype: 'trait', text: 'Holy.' } }, { operation: 'fill' }] })
+  assert.deepStrictEqual([a.name, a.effect, a.requirement], ['Mine', 'It leaps.', 'Water.'])
+  assert.deepStrictEqual([b.text, b.effect, rest.length], ['Own.', undefined, 0])
+  assert.deepStrictEqual(readable({ item: { subtype: 'ability', text: 'x' } }), [])
 })

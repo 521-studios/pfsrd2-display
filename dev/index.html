@@ -141,9 +141,15 @@
       .detail-panel { overflow-y: visible; }
     }
     .selection-option { min-height: 22px; } /* 24px apart with its margin */
+    .option-row { display: flex; align-items: center; gap: 12px; }
+    .option-read { flex: none; min-height: 24px; padding: 0 4px; border: none; background: none; color: #9cc3f0; font: inherit; text-decoration: underline; cursor: pointer; }
+    .option-words { margin: 2px 0 12px 40px; max-width: 70ch; overflow-wrap: anywhere; }
+    .option-words > * + * { margin: 8px 0 0; }
+    .option-words > .option-note { color: #aaa; }
+    .option-words > .option-note:first-child { margin: 0; }
     /* gb8z: mode tabs, the Filters toggle, Customize and template choices are 44px touch targets. */
     @media (pointer: coarse) {
-      .mode-btn, .filters-toggle, .share-copy, .format-select, .report-toggle, .selection-option { min-height: 44px; }
+      .mode-btn, .filters-toggle, .share-copy, .format-select, .report-toggle, .selection-option, .option-read { min-height: 44px; }
     }
   </style>
 </head>
