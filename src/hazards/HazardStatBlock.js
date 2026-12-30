@@ -7,6 +7,7 @@ import Save from '../creatures/components/Save'
 import Protection from '../creatures/components/Protection'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
+import { inlineTraits } from '../shared/utils'
 import { DisplayProvider } from '../context/DisplayContext'
 
 // Renders a hazard (or weather hazard) from its JSON. Hazards are flat under a
@@ -214,10 +215,10 @@ function HazardAttack({ attack }) {
       {attack.action_type ? <Action name={attack.action_type.name} /> : null}
       {weapon}
       {bonuses.length ? signed(bonuses[0]) : ''}
-      {traits.length ? ` (${traits.map((t) => (t.value ? `${t.name} ${t.value}` : t.name)).join(', ')})` : ''}
+      {traits.length ? ` (${inlineTraits(traits)})` : ''}
       {damage.length ? (
         <>
-          {' '}
+          {', '}
           <strong className="Monster__heading">Damage </strong>
           {damage.map(damageText).join(' plus ')}
         </>
