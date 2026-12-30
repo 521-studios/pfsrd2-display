@@ -28,9 +28,11 @@ describe('HazardStatBlock', () => {
     assert.doesNotMatch(html, /Monster__hazard-defense/)
   })
 
-  it('sets a spell in the stealth note in italics (d0gtr)', () => {
-    const html = renderToStaticMarkup(React.createElement(HazardStatBlock, { data: { hazard: { name: 'Dragon Pillar', level: 6, stealth: { value: 0, note: 'or *detect magic*' } } } }))
-    assert.match(html.replace(/<(?!\/?em)[^>]*>/g, ''), /Stealth \+0 or <em>detect magic<\/em>/)
+  it('sets a spell in the stealth note in italics, and opens it (d0gtr)', () => {
+    const hazard = { name: 'Dragon Pillar', level: 6, stealth: { value: 0, note: 'or *detect magic*' }, links: [{ 'game-obj': 'Spells', aonid: 66, name: 'detect magic' }] }
+    const draw = (props) => renderToStaticMarkup(React.createElement(HazardStatBlock, { data: { hazard }, ...props }))
+    assert.match(draw().replace(/<(?!\/?em)[^>]*>/g, ''), /Stealth \+0 or <em>detect magic<\/em>/)
+    assert.match(draw({ get: async () => ({}) }), /<em>.*<button[^>]*class="Monster__link"[^>]*>detect magic<\/button>/)
   })
 
   it('renders a simple trap with a stealth DC, AC/HP/hardness/BT, and an attack', () => {
