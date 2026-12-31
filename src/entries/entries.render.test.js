@@ -143,16 +143,16 @@ describe('EntryCard (rkqgy)', () => {
       feat: {
         level: 14, action_type: { name: 'Two Actions' }, traits: [{ name: 'Rare' }, { name: 'Gunslinger' }],
         archetype: [{ name: 'Bullet Dancer', note: 'at a different level' }, { name: 'Pistol Phenom' }],
-        archetype_level: 16, archetype_levels: [16],
+        archetype_level: 14, archetype_levels: [14, 16],
         prerequisite: '*Pistol Twirl*; master in *Deception*', frequency: 'once per day', trigger: 'You Feint.', requirement: 'You hold a gun.',
         text: 'Your twirling weapons distract.', success: 'It is off-guard.', critical_success: 'It is stunned.', special: 'You can take this twice.',
-        abilities: [{ name: 'Acrid Barrage', action_type: { name: 'Reaction' }, effect: 'Acid flies.' }],
+        abilities: [{ name: 'Acrid Barrage', action_type: { name: 'Reaction' }, effect: 'Acid flies.', sections: [{ name: 'Barrage Specifics', text: 'More.' }] }],
       },
       sections: [{ name: 'Showstopper Leads To...', text: '*Grand Finale*' }],
     })
     assert.match(html, /aria-label="Two Actions"/)
     assert.match(html, /Monster__trait--rare/)
-    assert.match(text(html), /Showstopper .*Feat 14.*RareGunslinger.*Archetypes Bullet Dancer \(level 16\), Pistol Phenom.*Prerequisites Pistol Twirl; master in Deception.*Frequency once per day.*Trigger You Feint\..*Requirements You hold a gun\..*Your twirling weapons distract\..*Critical Success It is stunned\..*Success It is off-guard\..*Special You can take this twice\..*Acrid Barrage.*Acid flies\..*Showstopper Leads To.*Source: Guns & Gears|Source: Guns &amp; Gears/)
+    assert.match(text(html), /Showstopper .*Feat 14.*RareGunslinger.*Archetypes Bullet Dancer \(level 16\), Pistol Phenom.*Prerequisites Pistol Twirl; master in Deception.*Frequency once per day.*Trigger You Feint\..*Requirements You hold a gun\..*Your twirling weapons distract\..*Critical Success It is stunned\..*Success It is off-guard\..*Special You can take this twice\..*Acrid Barrage.*Acid flies\..*Barrage Specifics.*Showstopper Leads To.*Source: Guns &amp; Gears, pg\. 141/)
   })
 
   it('renders an action with its skill, and one that is a small affliction', () => {
@@ -163,6 +163,7 @@ describe('EntryCard (rkqgy)', () => {
     assert.match(action('Disarm', { checks: [{ name: 'Athletics', trained: true }] }), /Skill Athletics \(trained\)/)
     const envenom = action('Envenom', { saving_throw: [{ text: 'Fortitude' }], maximum_duration: '6 rounds', stages: [{ name: 'Stage 1', text: '1d4 poison' }, { name: 'Stage 2', text: '2d4 poison' }] })
     assert.match(envenom, /Saving Throw Fortitude; Maximum Duration 6 rounds.*Stage 1 1d4 poison; Stage 2 2d4 poison/)
+    assert.match(render(EntryCard, { name: 'x', 'game-obj': 'Actions', action: { action_type: { name: 'Free Action or Single Action' } } }), /F<\/span> or <span class="Monster__actionIcon">A</)
     assert.match(action('Elemental Blast', { action_type: { name: 'One or Two Actions' }, heightened: [{ increment: 4, text: 'One more die.' }] }), /Heightened \(\+4\) One more die/)
   })
 

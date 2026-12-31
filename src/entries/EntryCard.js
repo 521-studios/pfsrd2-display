@@ -27,10 +27,10 @@ export default function EntryCard({ data }) {
   const [kind, body] = KINDS[data['game-obj']] || ['']
   const e = data[body] || data
   const links = e.links
-  const archetypes = (e.archetype || []).map((a) => (
-    // Some archetypes give the feat at another level than its own.
-    a.note && e.archetype_levels ? `${a.name} (level ${e.archetype_levels.join(' or ')})` : a.name
-  ))
+  // An archetype with a note gives the feat at another level than its own. The data lists
+  // those levels for all its archetypes together, so with two it's one or the other.
+  const otherLevels = (e.archetype_levels || []).filter((n) => n !== e.level).join(' or ')
+  const archetypes = (e.archetype || []).map((a) => (a.note && otherLevels ? `${a.name} (level ${otherLevels})` : a.name))
   const checks = (e.checks || []).map((c) => `${c.name}${c.trained ? ' (trained)' : ''}`)
 
   return (
@@ -61,7 +61,10 @@ export default function EntryCard({ data }) {
         <Line parts={[['Special', e.special]]} links={links} />
         <Heightened of={e} />
         {(e.abilities || []).map((a, i) => (
-          <div className="Monster__abilities" key={i}><Ability ability={a} i={i} /></div>
+          <React.Fragment key={i}>
+            <div className="Monster__abilities"><Ability ability={a} i={i} /></div>
+            <Sections sections={a.sections} />
+          </React.Fragment>
         ))}
         <Sections sections={e.sections} />
         {e === data ? null : <Sections sections={data.sections} />}
