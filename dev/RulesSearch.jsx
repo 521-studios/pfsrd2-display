@@ -80,7 +80,9 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const counts = crossed ? null : found.asked ? found.counts : idle
 
   useEffect(() => {
-    fetchPage('', EMPTY, { limit: 1, offset: 0, counts: true }).then((r) => setIdle(r.counts), (e) => console.error('No counts:', e))
+    let live = true
+    fetchPage('', EMPTY, { limit: 1, offset: 0, counts: true }).then((r) => live && setIdle(r.counts), (e) => console.error('No counts:', e))
+    return () => { live = false }
   }, [groups, fetchPage])
   useEffect(() => {
     fetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
@@ -105,15 +107,15 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const searched = writeAddress('', { ...filters, q: found.query })
   useEffect(() => {
     list.current.scrollTop = 0
-    if (isPhone()) window.scrollTo(0, 0)
+    list.current.parentElement.scrollTop = 0 // a phone's page scrolls whole
   }, [searched])
 
-  // A phone's types are one line that scrolls: one that's pressed is in sight. The counts move them.
+  // A phone's types are one line that scrolls: one that's pressed is in sight. The first counts move them.
   useEffect(() => {
     const row = typeRow.current.getBoundingClientRect()
     const pressed = [...typeRow.current.querySelectorAll('[aria-pressed=true]')].map((b) => b.getBoundingClientRect())
     if (pressed.length && !pressed.some((b) => b.left >= row.left && b.right <= row.right)) typeRow.current.scrollLeft += pressed[0].left - row.left - 12
-  }, [filters.types, lab, counts])
+  }, [filters.types, lab, !!counts]) // eslint-disable-line react-hooks/exhaustive-deps -- not at each answer: the row may have been scrolled
 
   const openNow = useRef(open)
   openNow.current = open

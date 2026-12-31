@@ -113,6 +113,14 @@ test("a customized item is still customized after following a link in it, and af
   await expect(page.getByTestId('item-detail').locator('.Monster__name').first()).toContainText('Biter')
   await page.reload()
   await expect(page.getByTestId('item-detail').locator('.Monster__name').first()).toContainText('Biter')
+  // A trait keeps the item open in a new step. A change made there is still on after Back.
+  await page.getByTestId('item-detail').locator('button.Monster__trait').first().click()
+  await expect(page).toHaveURL(/trait=/)
+  await name.fill('Gnasher')
+  await page.goBack()
+  await expect(page).not.toHaveURL(/trait=/)
+  await page.reload()
+  await expect(page.getByTestId('item-detail').locator('.Monster__name').first()).toContainText('Gnasher')
 })
 
 test('a level that is no whole number is said, and the results stay', async ({ page }) => {
@@ -148,6 +156,15 @@ test("Monster Lab doesn't change the words' numbers", async ({ page }) => {
 
 test.describe('on touch', () => {
   test.use({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+  test('a new search starts at its top', async ({ page }) => {
+    await page.goto('/?q=shield', { waitUntil: 'domcontentloaded' })
+    await rows(page).nth(40).scrollIntoViewIfNeeded()
+    await expect(rows(page).first()).not.toBeInViewport()
+    await box(page).fill('dragon')
+    await expect(rows(page).first()).toHaveAttribute('data-name', /dragon/i)
+    await expect(rows(page).first()).toBeInViewport()
+  })
+
   test('several counterparts are a named line each, one is the edge of its row', async ({ page }) => {
     await page.goto('/?q=wish', { waitUntil: 'domcontentloaded' })
     const wish = page.locator('.result.has-many').first()

@@ -288,14 +288,21 @@ function ItemDetail({ item }) {
   }, [item])
 
   useEffect(() => {
-    if (kept.stack?.length) startCustomize()
+    if (kept.stack?.length || kept.name) startCustomize()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const { custom: _, ...state } = window.history.state || {}
-    try {
-      window.history.replaceState(variant >= 0 || stack.length || name ? { ...state, custom: { variant, stack, name } } : state, '')
-    } catch (e) { console.warn('Not kept for Back:', e) } // too big for the browser
-  }, [variant, stack, name])
+    const keep = () => {
+      const { custom: _, ...state } = window.history.state || {}
+      try {
+        window.history.replaceState(variant >= 0 || stack.length || name ? { ...state, custom: { variant, stack, name } } : state, '')
+      } catch (e) { console.warn('Not kept for Back:', e) } // too big for the browser
+    }
+    keep()
+    // Back to a step from before the last change, with this item still open: it's still on.
+    const back = () => { if (new URLSearchParams(window.location.search).get('entry') === entryKey(item)) keep() }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [variant, stack, name, item])
 
   // Chain one effect onto the current item state (base item, or the last result).
   const applyEffect = useCallback(
