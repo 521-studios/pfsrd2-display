@@ -88,6 +88,16 @@ sent them. The host keeps the setting; `besideEdition` puts a node on the toggle
 `onSelect` gets the picked half, with the other as its `alternate`.
 `leadWith(row, edition)` is the same swap for a host that draws its own rows.
 
+## The search state (rkqgy)
+
+`useRulesSearch` is what every rules search runs on: the wait after typing, dropping late
+answers, filters, the next page and the leading edition. `TypeAhead` (so `CreatureSearch`
+and `ItemSearch`) uses it; a page that shows cards uses it directly. `search(query, filters)`
+may return an array. With `limit` it gets `{ limit, offset, counts }` as well and may return
+`{ results, total, counts }`; `loadMore()` adds the next page. Key a row by `found[i]`, not
+by the half on top: one legacy entry can lead two results. Pairs come as `alternate`
+(suggest) or `alternates` (`/search?pairs=true`). Contract: 521-architect rules-search.md.
+
 ## Rules cards
 
 `ConditionCard`, `SpellCard` and `SkillCard` render a condition, spell or skill
