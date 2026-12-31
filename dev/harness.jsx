@@ -727,6 +727,21 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // push computed from the pre-pick base (and diverge from deep-link replay).
   const [tmplBusy, setTmplBusy] = useState(false)
   const unsettled = draft?.busy ? draft.picks : {}
+  // Applies picks to a stack, from the lowest one up.
+  const applyPicks = useCallback(async (stack, picks) => {
+    const seq = startChange({ picks, busy: true })
+    const from = Math.min(...Object.keys(picks))
+    try {
+      const next = await replay(originalCreature, stack.slice(0, from), withPicks(stack, picks).slice(from), applyEntry)
+      if (seq !== stackSeq.current) return
+      setTemplateStack(next)
+      setDraft(null)
+    } catch (e) {
+      console.error('Apply selections failed:', e)
+      if (seq === stackSeq.current) setDraft({ picks, error: String(e.message || e) })
+    }
+  }, [originalCreature, startChange])
+
   const handleApplyTemplate = useCallback(async (template) => {
     if (!baseLoaded.current) return
     const picks = unsettled
@@ -742,27 +757,12 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       setTemplateStack(next)
       setDraft(null)
     } catch (e) {
-      if (seq === stackSeq.current && Object.keys(picks).length) setDraft({ picks, error: String(e.message || e) })
+      if (seq === stackSeq.current && Object.keys(picks).length) applyPicks(templateStack, picks) // without the add
       throw e
     } finally {
       setTmplBusy(false)
     }
-  }, [originalCreature, templateStack, draft, startChange])
-
-  // Applies picks to a stack, from the lowest one up.
-  const applyPicks = useCallback(async (stack, picks) => {
-    const seq = startChange({ picks, busy: true })
-    const from = Math.min(...Object.keys(picks))
-    try {
-      const next = await replay(originalCreature, stack.slice(0, from), withPicks(stack, picks).slice(from), applyEntry)
-      if (seq !== stackSeq.current) return
-      setTemplateStack(next)
-      setDraft(null)
-    } catch (e) {
-      console.error('Apply selections failed:', e)
-      if (seq === stackSeq.current) setDraft({ picks, error: String(e.message || e) })
-    }
-  }, [originalCreature, startChange])
+  }, [originalCreature, templateStack, draft, startChange, applyPicks])
 
   const handleRemoveLast = useCallback(() => {
     const kept = templateStack.slice(0, -1)

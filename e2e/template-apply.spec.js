@@ -203,6 +203,32 @@ for (const [what, change, left] of [
   await expect(page.getByTestId('stat-block')).toContainText('Invigorating Spores')
 })
 
+test('a pick still being applied is kept when adding a template fails', async ({ page }) => {
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Dragon, Horned/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(1)
+  const weak = await findEntry(page, 'monster_templates', 'Weak', 'remastered')
+  let finish
+  const late = new Promise((resolve) => (finish = resolve))
+  await page.route('**/templates/apply', async (route) => {
+    await late
+    return route.request().postDataJSON().template_game_id === weak.entry_id
+      ? route.fulfill({ status: 500, json: { error: 'no' } })
+      : route.continue()
+  })
+  const asked = page.waitForRequest('**/templates/apply')
+  const spores = page.getByRole('checkbox', { name: 'Invigorating Spores', exact: true })
+  await spores.click()
+  await asked
+  await applyTemplate(page, /^Weak$/)
+  finish()
+  // The link has what's on the stat block.
+  await expect.poll(() => JSON.parse(Buffer.from(new URL(page.url()).searchParams.get('stack'), 'base64url').toString())[0].s?.length).toBe(1)
+  await expect(spores).toBeChecked()
+  await expect(page.getByText('Failed:')).toHaveCount(0)
+  expect(await tags(page)).toEqual(['Dragon, Horned'])
+})
+
 test("a restored Elite whose own entry didn't load still goes last", async ({ page }) => {
   const elite = await findEntry(page, 'monster_templates', 'Elite', 'remastered')
   const stack = Buffer.from(JSON.stringify([{ g: elite.entry_id }])).toString('base64url')
