@@ -41,7 +41,7 @@ describe('partitionTemplateRules', () => {
 
   it('handles family rules objects and empty input', () => {
     assert.deepStrictEqual(partitionTemplateRules(null), {
-      combinedText: '',
+      combinedText: '', links: [],
       abilityChanges: [],
       poolAbilities: [],
     })

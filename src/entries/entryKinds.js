@@ -1,7 +1,7 @@
 import React from 'react'
 import Ability from '../creatures/components/Ability'
 import Sections from '../creatures/components/Sections'
-import { AdjustmentsTable, TemplateChanges, TemplateSections, partitionTemplateRules, sectionText } from '../creatures/components/TemplateStatBlock'
+import { AdjustmentsTable, TemplateChanges, TemplateSections, partitionTemplateRules, printedText } from '../creatures/components/TemplateStatBlock'
 import Markdown from '../shared/Markdown'
 import SourceLines from '../shared/SourceLines'
 import { capitalize } from '../shared/utils'
@@ -69,6 +69,30 @@ function Intercession({ of: d }) {
   )
 }
 
+// An affliction's save, durations and stages.
+export const AfflictionLines = ({ of: e }) => (
+  <>
+    <Line parts={[['Saving Throw', (e.saving_throw || []).map((s) => s.text).join(', ')], ['Maximum Duration', e.maximum_duration], ['Duration', e.duration]]} />
+    <Line parts={(e.stages || []).map((s) => [s.name, s.text])} links={e.links} />
+  </>
+)
+
+// An action an ability grants, printed in full under it: Vishkanya's Envenom has its own stages.
+const EntryAction = ({ of: a }) => (
+  <>
+    <div className="Monster__abilities"><Ability ability={{ ...a, saving_throw: undefined, stages: undefined, maximum_duration: undefined }} /></div>
+    <AfflictionLines of={a} />
+  </>
+)
+
+export const Abilities = ({ of }) => (of.abilities || []).map((a, i) => (
+  <React.Fragment key={i}>
+    <div className="Monster__abilities"><Ability ability={a} i={i} /></div>
+    <Sections sections={a.sections} />
+    {(a.abilities || []).map((inner, j) => <EntryAction key={j} of={inner} />)}
+  </React.Fragment>
+))
+
 // What an ancestry, a versatile heritage or a class is like, around its text. Aiuvarin's text
 // starts with its summary.
 const Summary = ({ of: p }) => (p.text?.startsWith(p.summary) ? null : <Prose of={{ text: p.summary, links: p.links }} />)
@@ -110,6 +134,7 @@ function AncestryStats({ of: a }) {
       <List label="Languages" of={a.languages?.granted} />
       <Prose of={a.languages?.additional} />
       {senses.map((n, i) => <Line key={i} parts={[[n.name, n.text || ' ']]} links={n.links} />)}
+      <Abilities of={a} />
     </>
   )
 }
@@ -129,8 +154,8 @@ function ClassRules({ of: c }) {
     <>
       <Line parts={[['Key Attribute', c.key_attribute?.text]]} />
       <Line parts={[['Hit Points', c.hit_points && `${c.hit_points.value} plus your Constitution modifier. ${c.hit_points.text}`]]} />
-      <Outlook of={c} />
       {(c.roleplaying || []).map((r, i) => <Line key={i} parts={[[r.name, r.text]]} links={r.links} />)}
+      <Outlook of={c} />
       <Heading>Initial Proficiencies</Heading>
       <Prose of={c.proficiencies} />
       {PROFICIENCIES.map(([key, label]) => (
@@ -180,7 +205,7 @@ function Machine({ of: e }) {
         ['HP', hp.hp != null && withNote(String(hp.hp), hp.break_threshold && `BT ${hp.break_threshold}`)],
         ['Immunities', names(hp.immunities || d.immunities)],
         ['Weaknesses', (d.weaknesses || []).map((w) => withNote([w.name, w.value].filter((x) => x != null).join(' '), names(w.modifiers))).join(', ')],
-      ]} />
+      ]} links={(d.weaknesses || []).flatMap((w) => [w.link, ...(w.modifiers || []).flatMap((m) => m.links || [])].filter(Boolean))} />
       <hr />
       <Line parts={[['Speed', names((o.speed || d.speed)?.movement)]]} />
       <Line parts={[['Collision', o.collision]]} />
@@ -201,7 +226,7 @@ const machine = (label) => ({
 })
 
 // The rules a template or a family changes a creature by. Changes that its sections print aren't repeated.
-const TemplateRules = ({ of, data }) => <TemplateChanges {...partitionTemplateRules(of, sectionText(data.sections))} AbilityView={CardAbility} />
+const TemplateRules = ({ of, data }) => <TemplateChanges {...partitionTemplateRules(of, printedText(data))} AbilityView={CardAbility} />
 
 const subclass = {
   label: (e) => e.kind,
@@ -258,6 +283,7 @@ export const KINDS = {
   Ancestries: {
     label: 'Ancestry',
     body: 'ancestry',
+    abilitiesFirst: true, // with its numbers, as in the book's sidebar
     before: (e) => <><AncestryStats of={e} /><hr /><Summary of={e} /></>,
     after: (e) => <Outlook of={e} />,
   },

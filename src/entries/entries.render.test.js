@@ -230,6 +230,11 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
       edicts: 'cast dream', anathema: 'cast nightmare', links: [link('dream'), link('nightmare')],
       devotee_benefits: { divine_font: [link('heal')], favored_weapon: [link('fist')], cleric_spells: [{ level: 1, spell: link('sleep') }] },
     } }), ['dream', 'nightmare', 'heal', 'fist', 'sleep'])
+    assert.deepEqual(opens(EntryCard, { name: 'T', 'game-obj': 'MonsterTemplates', monster_template: { changes: [
+      { text: '- It casts fly.', links: [link('fly')] }, { text: '- It gains sleep.', links: [link('sleep')], abilities: [{ name: 'A' }] },
+    ] } }), ['fly', 'sleep'])
+    assert.deepEqual(opens(EntryCard, { name: 'V', 'game-obj': 'Vehicles', stat_block: { defense: { weaknesses: [
+      { name: 'fire', value: 5, modifiers: [{ name: 'until broken', links: [link('broken', 'Conditions')] }] }] } } }), ['broken'])
     assert.deepEqual(opens(SpellCard, { name: 'R', 'game-obj': 'Rituals', ritual: {
       primary_check: { text: 'Arcana', links: [link('Arcana', 'Skills')] }, secondary_checks: { text: 'Nature', links: [link('Nature', 'Skills')] },
     } }), ['Arcana', 'Nature'])
@@ -239,25 +244,26 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
     const doc = { summary: 'Of shadow.', text: 'They are pale.', hit_points: 8, sizes: ['Medium', 'Small'], speed: { movement: [{ name: '25 feet' }] },
       attribute_boosts: { attributes: ['Dexterity'], free: 1 }, attribute_flaws: ['Wisdom'],
       languages: { granted: [{ name: 'Common' }], additional: { text: 'Choose from Aklo.' } },
-      senses: [{ name: 'Darkvision', text: 'You see in the dark.' }], you_might: ['Hide.'], others_probably: ['Stare.'] }
+      senses: [{ name: 'Darkvision', text: 'You see in the dark.' }], you_might: ['Hide.'], others_probably: ['Stare.'], abilities: [{ name: 'Hydration', text: 'Stay wet.' }] }
     assert.match(card('Ancestries', 'Fetchling', { ancestry: doc }),
-      /Ancestry.*Hit Points 8.*Size Medium or Small; Speed 25 feet.*Attribute Boosts Dexterity, Free; Attribute Flaw Wisdom.*Languages Common.*Choose from Aklo\..*Darkvision You see in the dark\..*Of shadow\..*They are pale\..*You Might\.\.\..*Hide\..*Others Probably\.\.\..*Stare\./)
+      /Ancestry.*Hit Points 8.*Size Medium or Small; Speed 25 feet.*Attribute Boosts Dexterity, Free; Attribute Flaw Wisdom.*Languages Common.*Choose from Aklo\..*Darkvision You see in the dark\..*Hydration.*Stay wet\..*Of shadow\..*They are pale\..*You Might\.\.\..*Hide\..*Others Probably\.\.\..*Stare\./)
     assert.match(card('Ancestries', 'Awakened Animal', { ancestry: { ...doc, hit_points: undefined, size_note: 'Choose one', hit_points_by_size: [{ hit_points: 6, sizes: ['Tiny', 'Small'] }, { hit_points: 8, sizes: ['Medium'] }] } }),
       /Hit Points 6 \(Tiny or Small\), 8 \(Medium\).*Size Medium or Small \(Choose one\)/)
   })
 
   it('a class prints its proficiencies, both tables, and when each feature comes', () => {
     const t = card('Classes', 'Wizard', { class: { text: 'Books.', key_attribute: { text: 'A boost to Intelligence.' }, hit_points: { value: 6, text: 'Every level.' },
+      roleplaying: [{ name: 'In Downtime...', text: 'You learn.' }], you_might: ['Read.'],
       proficiencies: { text: 'Trained as listed.', saving_throws: [{ name: 'Will', rank: 'expert' }, { name: 'Reflex', rank: 'trained' }] },
       advancement: { levels: [{ level: 1, features: ['Arcane school', 'arcane bond'] }] },
       spell_slots: { footnote: '* One slot.', rows: [{ level: 1, cantrips: '5', slots: { 1: '2', 10: '—', 2: '3' } }] },
       features: [{ name: 'Reflex Expertise', level: 5, text: 'x' }], key_terms: { name: 'Key Terms', text: 'x' } } })
-    assert.match(t, /Key Attribute A boost.*Hit Points 6 plus your Constitution modifier\. Every level\..*Trained as listed\..*Saving Throws Expert in Will; Trained in Reflex.*Arcane school, arcane bond/)
+    assert.match(t, /Key Attribute A boost.*Hit Points 6 plus your Constitution modifier\. Every level\..*In Downtime\.\.\. You learn\..*You Might.*Read\..*Trained as listed\..*Saving Throws Expert in Will; Trained in Reflex.*Arcane school, arcane bond/)
     assert.match(t, /Level\s*Cantrips\s*1st\s*2nd\s*10th\s*1\s*5\s*2\s*3\s*—.*\* One slot\..*Key Terms.*Reflex Expertise \(level 5\)/)
   })
 
   it('a subclass says what kind it is, and of which class', () => {
-    assert.match(card('Ways', 'Way of the Drifter', { subclass: { class: 'Gunslinger', kind: 'Way', text: 'You roam.' } }), /Way of the Drifter\s*Way\s*Class Gunslinger.*You roam\./)
+    assert.match(card('Ways', 'Way of the Drifter', { subclass: { class: 'Gunslinger', kind: 'Way', text: 'You roam.', sections: [{ name: 'Advanced Deed', level: 9, text: 'x' }] } }), /Way of the Drifter\s*Way\s*Class Gunslinger.*You roam\..*Advanced Deed \(level 9\)/)
   })
 
   it('a siege weapon prints its defenses and its plain-worded attack', () => {
@@ -272,11 +278,18 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
       monster_template: { adjustments: [{ level: '3 or lower', hp_decrease: '6' }], changes: [{ text: '- Add the air trait.' }, { text: '- Add this.', abilities: [{ name: 'Stalk', requirement: 'It is hidden', effect: 'It Strides.' }] }] } })
     assert.match(t, /Template.*Rumored\..*Adjustments.*Do this\..*Add this\..*Stalk.*Requirements? It is hidden.*Effect It Strides\..*HP Decrease.*3 or lower\s*6/)
     assert.equal(t.match(/Add the air trait/g).length, 1)
+    const warden = card('MonsterFamilies', 'Warden', { text: 'All share it.\n\n**Voice of Nature** It sings.', sections: [{ name: 'S', subtype: 'sidebar', text: 'To cast, swap.' }],
+      monster_family: { abilities: [{ name: 'Voice of Nature', text: 'It sings.' }, { name: 'Crown', text: 'It rules.' }], changes: [{ text: 'To cast, swap.\nWardens know these.' }] } })
+    assert.equal(warden.match(/It sings/g).length, 1)
+    assert.match(warden, /Wardens know these\..*Crown.*It rules/)
+    assert.doesNotMatch(warden, /To cast, swap\./) // folded in its section, not again in the changes
     assert.match(card('MonsterFamilies', 'Ghoul', { text: 'Hungry.', monster_family: { changes: [{ text: '- Add the ghoul trait.' }] } }), /Family.*Hungry\..*Add the ghoul trait/)
   })
 
   it('an action an ability grants prints its own save and stages', () => {
-    assert.match(card('Ancestries', 'Vishkanya', { ancestry: { abilities: [{ name: 'Innate Venom', text: 'You have venom.', abilities: [{ name: 'Envenom', text: 'You coat.', saving_throw: [{ text: 'Fortitude' }], maximum_duration: '6 rounds', stages: [{ name: 'Stage 1', text: '1d4 poison' }] }] }] } }),
+    const vishkanya = card('Ancestries', 'Vishkanya', { ancestry: { abilities: [{ name: 'Innate Venom', text: 'You have venom.', abilities: [{ name: 'Envenom', text: 'You coat.', saving_throw: [{ text: 'Fortitude' }], maximum_duration: '6 rounds', stages: [{ name: 'Stage 1', text: '1d4 poison' }] }] }] } })
+    assert.equal(vishkanya.match(/1d4 poison|Fortitude/g).length, 2)
+    assert.match(vishkanya,
       /Innate Venom.*You have venom\..*Envenom.*You coat\..*Saving Throw Fortitude; Maximum Duration 6 rounds.*Stage 1 1d4 poison/)
   })
 

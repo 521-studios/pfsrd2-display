@@ -7,7 +7,7 @@ import Sections from '../creatures/components/Sections'
 import SourceLines from '../shared/SourceLines'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { Line, Degrees, Heightened, Prose, sampleTasks } from './parts'
-import { KINDS, levelled } from './entryKinds'
+import { Abilities, AfflictionLines, KINDS, levelled } from './entryKinds'
 
 // A plain card for rules entries that need no stat block of their own (rkqgy): feats,
 // actions, deities, backgrounds and the rest of KINDS. A book-order list of labelled lines,
@@ -15,7 +15,7 @@ import { KINDS, levelled } from './entryKinds'
 export default function EntryCard({ data }) {
   const display = useCardDisplay(data?.name)
   if (!data) return null
-  const { label, body, traits, before, after, end, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || {}
+  const { label, body, traits, abilitiesFirst, before, after, end, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || {}
   const e = data[body] || data
   const kind = typeof label === 'function' ? label(e) : label
   const links = e.links
@@ -53,13 +53,7 @@ export default function EntryCard({ data }) {
         <Degrees of={e} />
         <Line parts={[['Special', e.special]]} links={links} />
         <Heightened of={e} />
-        {(e.abilities || []).map((a, i) => (
-          <React.Fragment key={i}>
-            <div className="Monster__abilities"><Ability ability={a} i={i} /></div>
-            <Sections sections={a.sections} />
-            {(a.abilities || []).map((inner, j) => <EntryAction key={j} of={inner} />)}
-          </React.Fragment>
-        ))}
+        {abilitiesFirst ? null : <Abilities of={e} />}
         {e === data ? null : <Sections sections={levelled(e.sections)} />}
         <DocumentSections sections={data.sections} />
         {end?.(e, data)}
@@ -68,21 +62,6 @@ export default function EntryCard({ data }) {
     </DisplayProvider>
   )
 }
-
-const AfflictionLines = ({ of: e }) => (
-  <>
-    <Line parts={[['Saving Throw', (e.saving_throw || []).map((s) => s.text).join(', ')], ['Maximum Duration', e.maximum_duration], ['Duration', e.duration]]} />
-    <Line parts={(e.stages || []).map((s) => [s.name, s.text])} links={e.links} />
-  </>
-)
-
-// An action an ability grants, printed in full under it: Vishkanya's Envenom has its own stages.
-const EntryAction = ({ of: a }) => (
-  <>
-    <div className="Monster__abilities"><Ability ability={{ ...a, saving_throw: undefined, stages: undefined, maximum_duration: undefined }} /></div>
-    <AfflictionLines of={a} />
-  </>
-)
 
 // The game-objs it draws.
 export const ENTRY_KINDS = Object.keys(KINDS)
