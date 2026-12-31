@@ -1183,7 +1183,7 @@
   border-radius: 3px;
   color: #e0e0e0;
 }
-.ItemSlotPicker__spell-note {
+.ItemSlotPicker__spell-note:not(:empty) {
   flex-basis: 100%;
 }
 .ItemSlotPicker__spell-results {

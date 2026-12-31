@@ -45,7 +45,8 @@ it('2sbrn: the spell search asks again when a tradition is picked, and drops the
   assert.deepStrictEqual([names(), el('spell-search').value, el('spell-tradition').value], [[], '', 'divine'])
   assert.strictEqual(document.activeElement, el('item-slot-picker'))
   await set('spell-search', 'hea')
-  const note = () => [...document.querySelectorAll('[role=status], [role=alert]')].map((e) => [e.getAttribute('role'), e.textContent])
+  assert.ok(document.querySelector('[role=status]')) // before it has anything to say
+  const note = () => [...document.querySelectorAll('[role=status], [role=alert]')].filter((e) => e.textContent).map((e) => [e.getAttribute('role'), e.textContent])
   assert.deepStrictEqual(note(), []) // still searching
   await act(async () => answers[2].reject(new Error('503')))
   assert.deepStrictEqual([names(), note()], [[], [['alert', "Couldn't search the spells. Try again."]]])

@@ -327,7 +327,9 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
             <option value="">Any tradition</option>
             {['Arcane', 'Divine', 'Occult', 'Primal'].map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
           </select>
-          {note && <p role={note.role} className="ItemSlotPicker__empty ItemSlotPicker__spell-note">{note.text}</p>}
+          {/* Always there: a screen reader may miss a status that arrives with its text. */}
+          <p role="status" className="ItemSlotPicker__empty ItemSlotPicker__spell-note">{note?.role === 'status' ? note.text : null}</p>
+          {note?.role === 'alert' && <p role="alert" className="ItemSlotPicker__empty ItemSlotPicker__spell-note">{note.text}</p>}
           {results.length > 0 && (
             <ul className="ItemSlotPicker__spell-results">
               {results.map((s) => (
