@@ -920,6 +920,17 @@
   margin-left: 4px;
 }
 
+.TemplatePicker__error {
+  margin-top: 6px;
+  color: #f88;
+}
+
+@media (pointer: coarse) {
+  .TemplatePicker__tag { padding-block: 0; }
+  .TemplatePicker__remove,
+  .TemplatePicker__clear { min-width: 44px; min-height: 44px; }
+}
+
 /* ItemCard versions — an item with variants (a rune's Striking / Greater / Major,
    Armor Potency +1/+2/+3) reads like the book: every version stacked, each with
    its own level, price, and text. Selectable rows form a radiogroup when the

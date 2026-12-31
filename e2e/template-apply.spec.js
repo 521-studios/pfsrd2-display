@@ -140,6 +140,7 @@ test('a list that needs exactly one uses radio buttons', async ({ page }) => {
 })
 
 const tags = (page) => page.getByTestId('template-tag').evaluateAll((els) => els.map((e) => e.firstChild.textContent.trim()))
+const remove = (page, name) => page.getByRole('button', { name: `Remove ${name}`, exact: true }).click()
 const statText = (page) => page.getByTestId('stat-block').innerText()
 
 // n84cq: added on top of Elite, a template's DCs and damage missed Elite's change.
@@ -174,17 +175,81 @@ test('a template added after Elite goes under it, with the same numbers, and its
   await expect(spores).toBeChecked()
 })
 
+// 7s0i7, 5mr4g
+test('a template is taken off from under others, or put back if that fails, and the menu stays where it was', async ({ page }) => {
+  const dragon = '/?creature=47f53dede945fa6055ffe427092bb39e'
+  const menu = page.getByTestId('template-select')
+  const top = async () => (await menu.boundingBox()).y
+  const add = async (name, count) => {
+    await applyTemplate(page, name)
+    await expect(page.getByTestId('template-tag')).toHaveCount(count)
+  }
+  const spores = page.getByRole('checkbox', { name: 'Invigorating Spores', exact: true })
+  const pick = async () => {
+    await spores.click()
+    await expect(page.getByTestId('stat-block')).toContainText('Invigorating Spores')
+    await expect(page.getByText('Applying…')).toHaveCount(0)
+  }
+  await page.goto(dragon, { waitUntil: 'domcontentloaded' })
+  await add(/^Dragon, Horned/, 1)
+  await pick()
+  await add(/^Elite$/, 2)
+  const [wanted, link] = [await statText(page), page.url()]
+
+  await page.goto(dragon, { waitUntil: 'domcontentloaded' })
+  await expect(menu).toBeVisible()
+  const before = await top()
+  await add(/^Air$/, 1)
+  await add(/^Dragon, Horned/, 2)
+  await pick()
+  await add(/^Elite$/, 3)
+  expect(await top()).toBe(before)
+  const [withAir, airLink] = [await statText(page), page.url()]
+  expect(withAir).not.toBe(wanted)
+
+  await page.route('**/templates/apply', (route) => route.fulfill({ status: 500, json: { error: 'no' } }))
+  await remove(page, 'Air')
+  const alert = page.locator('.TemplatePicker').getByRole('alert')
+  await expect(alert).toHaveText('Could not remove the template. Try again.')
+  expect(await tags(page)).toEqual(['Air', 'Dragon, Horned', 'Elite'])
+  expect(await statText(page)).toBe(withAir)
+  expect(page.url()).toBe(airLink)
+  await page.unroute('**/templates/apply')
+
+  await remove(page, 'Air')
+  await expect(alert).toHaveCount(0)
+  await expect.poll(() => statText(page)).toBe(wanted)
+  expect(await tags(page)).toEqual(['Dragon, Horned', 'Elite'])
+  await expect(spores).toBeChecked()
+  expect(page.url()).toBe(link)
+})
+
+test.describe('on touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test('the buttons that take templates off are 44px tall', async ({ page }) => {
+    await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+    await applyTemplate(page, /^Air$/)
+    await expect(page.getByTestId('template-tag')).toHaveCount(1)
+    await applyTemplate(page, /^Elite$/)
+    await expect(page.getByTestId('template-tag')).toHaveCount(2)
+    const heights = await page.locator('.TemplatePicker__stack button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+    expect(heights.length).toBe(3)
+    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44)
+  })
+})
+
 // Each change below comes while a pick in the lower template is still being applied.
-for (const [what, change, left] of [
+for (const [what, change, left, first] of [
   ['another template is added', (page) => applyTemplate(page, /^Weak$/), ['Dragon, Horned', 'Elite', 'Weak']],
-  ['the last template is removed', (page) => page.getByTestId('template-remove').click(), ['Dragon, Horned']],
+  ['the last template is removed', (page) => remove(page, 'Elite'), ['Dragon, Horned']],
+  ['the first of three is removed', (page) => remove(page, 'Air'), ['Dragon, Horned', 'Elite'], /^Air$/],
   ['a second pick is made', (page) => page.getByRole('checkbox', { name: 'Change Shape', exact: true }).click(), ['Dragon, Horned', 'Elite']],
 ]) test(`a pick still being applied is kept when ${what}`, async ({ page }) => {
   await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
-  await applyTemplate(page, /^Dragon, Horned/)
-  await expect(page.getByTestId('template-tag')).toHaveCount(1)
-  await applyTemplate(page, /^Elite$/)
-  await expect(page.getByTestId('template-tag')).toHaveCount(2)
+  for (const [n, name] of [first, /^Dragon, Horned/, /^Elite$/].filter(Boolean).entries()) {
+    await applyTemplate(page, name)
+    await expect(page.getByTestId('template-tag')).toHaveCount(n + 1)
+  }
   let finish
   const late = new Promise((resolve) => (finish = resolve))
   await page.route('**/templates/apply', async (route) => {
@@ -203,7 +268,7 @@ for (const [what, change, left] of [
   await expect(page.getByTestId('stat-block')).toContainText('Invigorating Spores')
 })
 
-test('a pick still being applied is kept when adding a template fails', async ({ page }) => {
+test('a pick still being applied is kept when adding a template fails, which is said', async ({ page }) => {
   await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
   await applyTemplate(page, /^Dragon, Horned/)
   await expect(page.getByTestId('template-tag')).toHaveCount(1)
@@ -227,6 +292,11 @@ test('a pick still being applied is kept when adding a template fails', async ({
   await expect(spores).toBeChecked()
   await expect(page.getByText('Failed:')).toHaveCount(0)
   expect(await tags(page)).toEqual(['Dragon, Horned'])
+  const alert = page.locator('.TemplatePicker').getByRole('alert')
+  await expect(alert).toHaveText('Could not add the Weak template. Try again.')
+  await applyTemplate(page, /^Elite$/)
+  await expect.poll(() => tags(page)).toEqual(['Dragon, Horned', 'Elite'])
+  await expect(alert).toHaveCount(0)
 })
 
 test("a restored Elite whose own entry didn't load still goes last", async ({ page }) => {
