@@ -7,7 +7,7 @@ import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
 // No images: a creature another user wrote could make the reader's browser fetch from
-// any site (4bwx). The action icons are their own rule.
+// any site (4bwx). The action marks are their own rule, and text.
 const configure = () => MarkdownIt({ breaks: true }).disable('image').use(actions_plugin).use(scroll_tables_plugin)
 
 function markdown(text) {
@@ -50,11 +50,11 @@ function pathfinder_actions(state, silent) {
     return false
   }
   const actions = {
-    '[#]': 'One Action',
-    '[##]': 'Two Actions',
-    '[###]': 'Three Actions',
-    '[@]': 'Reaction',
-    '[-]': 'Free Action',
+    '[#]': ['A', 'One Action'],
+    '[##]': ['D', 'Two Actions'],
+    '[###]': ['T', 'Three Actions'],
+    '[@]': ['R', 'Reaction'],
+    '[-]': ['F', 'Free Action'],
   }
   var endPos = state.pos
   var tag = null
@@ -74,12 +74,7 @@ function pathfinder_actions(state, silent) {
     }
   }
   if (!silent) {
-    const token = state.push('action', 'img', 0)
-    token.attrs = [
-      ['src', get_action_image(tag)],
-      ['alt', tag],
-      ['height', 15],
-    ]
+    state.push('action', '', 0).meta = tag
   }
   state.pos = endPos + 1
   return true // without it markdown-it adds the next character, "undefined" at the text's end
@@ -87,28 +82,17 @@ function pathfinder_actions(state, silent) {
 
 function actions_plugin(md, scheme) {
   md.inline.ruler.after('entity', 'pathfinder_actions', pathfinder_actions)
+  // The action font, as the stat block's own marks (Action.js), so they take the text's colour (37xg).
+  md.renderer.rules.action = (tokens, i) => {
+    const [glyph, name] = tokens[i].meta
+    return `<span class="Monster__actionIcon" role="img" aria-label="${name}" title="${name}">${glyph}</span>`
+  }
 }
 
 // Focusable itself: Chrome won't scroll one by keyboard if it holds a link or button.
 function scroll_tables_plugin(md) {
   md.renderer.rules.table_open = () => '<div class="Markdown__table" tabindex="0" role="group" aria-label="Table"><table>\n'
   md.renderer.rules.table_close = () => '</table></div>\n'
-}
-
-function get_action_image(action_name) {
-  let images = {
-    'Free Action':
-      'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLSBDcmVhdGVkIHdpdGggSW5rc2NhcGUgKGh0dHA6Ly93d3cuaW5rc2NhcGUub3JnLykgLS0+Cjxzdmcgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAxMy4yMjkgMTMuMjI5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoLTQ1KSIgZD0ibTQuNjc3MiA0LjY3NzItOS4zNTQ0LTJlLTcgLTJlLTcgOS4zNTQ0aDkuMzU0NHptLTAuOTM1NDQgMC45MzU0NC0xZS03IDcuNDgzNWgtNy40ODM1bDFlLTcgLTMuNzQxOCAzLjc0MTggMWUtNyA2LjUzMDZlLTggLTMuNzQxOHoiIGZpbGw9IiNmZmYiIHN0cm9rZS13aWR0aD0iMCIvPgo8L3N2Zz4K',
-    Reaction:
-      'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB3aWR0aD0iNTAiIGhlaWdodD0iNTAiIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDUwIDUwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogPGcgY2xhc3M9IiIgdHJhbnNmb3JtPSJtYXRyaXgoMCAuMTAyNDIgLS4xMDIxNCAwIDUxLjQ1NSAtMi4wOTMpIiBmaWxsPSIjZmZmIiBzdHJva2U9IiNmZmYiPgogIDxwYXRoIGQ9Im0yMzcuMTMgMTguMjgzYy01MS43NDggMC05OS4xODMgMjcuNTgtMTM2LjA3IDczLjM5NSAxMS45NDYtNi45NyAyNC41MjYtMTEuOTAzIDM3LjUxLTE0Ljc2IDguOTUyLTEuOTcgMTguMDYyLTIuOTYgMjcuMjUtMyAyNy41NjItMC4xMjMgNTUuODI0IDguMjgzIDgyLjYzNiAyNC4zMTggNzAuODI4IDQyLjM2MiAxMzIuNTggMTM3LjQ1IDE1My43IDI3NS4xOGwtNDkuNDQgMTIuNjM3IDc0LjMzIDEwOS43NCA3NC4zMjctMTQ3LjczLTUxLjg0IDEzLjI1YzAuNTY0LTguNTM0IDAuOS0xNy4xNiAwLjktMjUuOTA1IDAtMTc1LjA5LTk1Ljg0Ny0zMTcuMTItMjEzLjMxLTMxNy4xMmgtMmUtM3ptLTcxLjE2NSA3NC4zMDVjLTcuOTI0IDAuMDQtMTUuNzM0IDAuOS0yMy4zNzUgMi41ODItMzAuNDcgNi43MDUtNTguNzg1IDI2LjQ4LTgxLjM1NiA2MS44OS0yMy4yMzggNTAuODItMzYuODM0IDExMi4yMi0zNi44MzQgMTc4LjM0IDAgMTUuOTgzIDEuMzUgMzEuMzc4IDIuODgzIDQ2LjczIDE0LjM4Ny0xMzUuMSA5Mi43MDItMjM4LjYyIDE4Ny4zNi0yMzguNjIgMzQuNzEzIDAgNjcuMTc3IDEzLjk3NiA5NS4wODMgMzguMzM0LTIxLjYwOC0yOS45NjgtNDUuOTE1LTUyLjY1LTcwLjg2My02Ny41Ny0yNC4zMzctMTQuNTU2LTQ5LjEzLTIxLjgxLTcyLjkwMi0yMS42ODh6IiBmaWxsPSIjZmZmIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iOCIvPgogPC9nPgo8L3N2Zz4K',
-    'One Action':
-      'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLSBDcmVhdGVkIHdpdGggSW5rc2NhcGUgKGh0dHA6Ly93d3cuaW5rc2NhcGUub3JnLykgLS0+Cjxzdmcgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAxMy4yMjkgMTMuMjI5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogPHJlY3QgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1KSIgeD0iLTQuNjc3MiIgeT0iNC42NzcyIiB3aWR0aD0iOS4zNTQ0IiBoZWlnaHQ9IjkuMzU0NCIgZmlsbD0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIwIi8+Cjwvc3ZnPgo=',
-    'Two Actions':
-      'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLSBDcmVhdGVkIHdpdGggSW5rc2NhcGUgKGh0dHA6Ly93d3cuaW5rc2NhcGUub3JnLykgLS0+Cjxzdmcgd2lkdGg9Ijc1IiBoZWlnaHQ9IjUwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAxOS44NDQgMTMuMjI5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogPGcgc3Ryb2tlLXdpZHRoPSIwIj4KICA8cmVjdCB0cmFuc2Zvcm09InJvdGF0ZSgtNDUpIiB4PSI0LjcyMDJlLTciIHk9IjkuMzU0NCIgd2lkdGg9IjkuMzU0NCIgaGVpZ2h0PSI5LjM1NDQiIGZpbGw9IiNjY2MiLz4KICA8cmVjdCB0cmFuc2Zvcm09InJvdGF0ZSgtNDUpIiB4PSItNC42NzcyIiB5PSI0LjY3NzIiIHdpZHRoPSI5LjM1NDQiIGhlaWdodD0iOS4zNTQ0IiBmaWxsPSIjZmZmIi8+CiA8L2c+Cjwvc3ZnPgo=',
-    'Three Actions':
-      'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLSBDcmVhdGVkIHdpdGggSW5rc2NhcGUgKGh0dHA6Ly93d3cuaW5rc2NhcGUub3JnLykgLS0+Cjxzdmcgd2lkdGg9IjEwMCIgaGVpZ2h0PSI1MCIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMjYuNDU4IDEzLjIyOSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KIDxnIHN0cm9rZS13aWR0aD0iMCI+CiAgPHJlY3QgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1KSIgeD0iNC42NzcyIiB5PSIxNC4wMzIiIHdpZHRoPSI5LjM1NDQiIGhlaWdodD0iOS4zNTQ0IiBmaWxsPSIjYWFhIi8+CiAgPHJlY3QgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1KSIgeD0iNC43MjAyZS03IiB5PSI5LjM1NDQiIHdpZHRoPSI5LjM1NDQiIGhlaWdodD0iOS4zNTQ0IiBmaWxsPSIjY2NjIi8+CiAgPHJlY3QgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1KSIgeD0iLTQuNjc3MiIgeT0iNC42NzcyIiB3aWR0aD0iOS4zNTQ0IiBoZWlnaHQ9IjkuMzU0NCIgZmlsbD0iI2ZmZiIvPgogPC9nPgo8L3N2Zz4K',
-  }
-  return images[action_name]
 }
 
 // Private-use characters that mark an edit's span in the source, as rendering moves offsets.

@@ -543,9 +543,7 @@
 }
 
 /* Markdown */
-/* 37xg: the only images in it are the action marks, drawn white. Inverted, not blackened: a multi-action mark's
-   diamonds are told apart by shade. */
-[data-pf-theme="light"] .Markdown img { filter: invert(1); }
+.Markdown .Monster__actionIcon { font-style: normal; font-weight: normal; }
 .Markdown em {
   font-style: italic;
 }
