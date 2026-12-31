@@ -159,9 +159,14 @@ describe('CreatureStatBlock (render) — sections and sidebars', () => {
   })
 
   it('renders the creature description open, without a title', () => {
-    const html = render(withSections())
+    const html = render({ ...withSections(), 'game-id': 'wolf' })
     assert.match(html, /Monster__section-text"><span class="Markdown">Wolves hunt in packs\./)
     assert.doesNotMatch(html, /Monster__section-title/)
+  })
+
+  it('el09h: a homebrew creature’s text is drawn as rules; a published one’s, by either id, as a description', () => {
+    assert.match(render(withSections()), /Monster__section-text--rules"><span class="Markdown">Wolves/)
+    for (const id of [{ 'game-id': 'wolf' }, { aonid: 0 }]) assert.doesNotMatch(render({ ...withSections(), ...id }), /section-text--rules/)
   })
 
   it('shows a sidebar under its own title with the type label above it', () => {
