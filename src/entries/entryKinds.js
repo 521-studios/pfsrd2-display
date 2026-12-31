@@ -225,8 +225,29 @@ const machine = (label) => ({
   after: (e) => <Machine of={e} />,
 })
 
+const hasSpells = (sections) => sections?.some((s) => s.spells || hasSpells(s.sections))
+
+// The older dragons' spells, by age: the data has them only in the choice that adds them
+// ("Spellcaster: Young White Dragon"), not in a section as for the newer ones.
+function SpellChoices({ of, data }) {
+  if (hasSpells(data.sections)) return null
+  const options = (of?.changes || []).flatMap((c) => c.effects || []).flatMap((f) => f.selection?.options || [])
+    .filter((o) => o.name?.startsWith('Spellcaster: ')) // Divine Warden's are worked out per level; its text has them
+  return (
+    <TemplateSections sections={options.map((o) => ({
+      name: o.name.slice('Spellcaster: '.length),
+      spells: (o.effects || []).map((f) => f.item?.spells).filter(Boolean),
+    }))} />
+  )
+}
+
 // The rules a template or a family changes a creature by. Changes that its sections print aren't repeated.
-const TemplateRules = ({ of, data }) => <TemplateChanges {...partitionTemplateRules(of, printedText(data))} AbilityView={CardAbility} />
+const TemplateRules = ({ of, data }) => (
+  <>
+    <TemplateChanges {...partitionTemplateRules(of, printedText(data))} AbilityView={CardAbility} />
+    <SpellChoices of={of} data={data} />
+  </>
+)
 
 const subclass = {
   label: (e) => e.kind,
@@ -355,7 +376,8 @@ export const KINDS = {
         {e.apocryphal ? (
           <>
             <Heading>Apocryphal Domain Spells</Heading>
-            <Prose of={e.apocryphal} />
+            {/* The data ends with its website's own link text (nsg7p). */}
+            <Prose of={{ ...e.apocryphal, text: e.apocryphal.text?.replace(/\s*Click here for the full rules[^\n]*$/, '') }} />
             {domainSpells(e.apocryphal)}
             <SourceLines sources={e.apocryphal.sources} />
           </>

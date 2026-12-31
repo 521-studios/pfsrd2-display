@@ -208,7 +208,7 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
   })
 
   it('domains, planes, languages, deity categories and weapon groups', () => {
-    assert.match(card('Domains', 'Air', { domain: { text: 'Winds.', domain_spell: { name: 'Pushing Gust' }, advanced_domain_spell: { name: 'Disperse into Air' }, deities: n('Gozreh'), apocryphal: { text: 'In secret.', advanced_domain_spell: { name: 'Wind Whispers' } } } }),
+    assert.match(card('Domains', 'Air', { domain: { text: 'Winds.', domain_spell: { name: 'Pushing Gust' }, advanced_domain_spell: { name: 'Disperse into Air' }, deities: n('Gozreh'), apocryphal: { text: 'In secret.  \n  \nClick here for the full rules on Apocryphal Domain Spells.', advanced_domain_spell: { name: 'Wind Whispers' } } } }),
       /AirDomain.*Winds\..*Domain Spell Pushing Gust.*Advanced Domain Spell Disperse into Air.*Deities Gozreh.*Apocryphal Domain Spells.*In secret\..*Advanced Domain Spell Wind Whispers/)
     const plane = (p) => card('Planes', 'P', { plane: p })
     assert.match(plane({ plane_type: 'Dimension', category: 'Dimensions', divinities_unknown: true, native_inhabitants: n('angels') }), /PDimension.*Category Dimensions.*Divinities unknown.*Native Inhabitants angels/)
@@ -284,6 +284,16 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
     assert.match(warden, /Wardens know these\..*Crown.*It rules/)
     assert.doesNotMatch(warden, /To cast, swap\./) // folded in its section, not again in the changes
     assert.match(card('MonsterFamilies', 'Ghoul', { text: 'Hungry.', monster_family: { changes: [{ text: '- Add the ghoul trait.' }] } }), /Family.*Hungry\..*Add the ghoul trait/)
+  })
+
+  it('a dragon family prints the spells of its spellcaster choice, once', () => {
+    const spells = { name: 'Arcane Prepared Spells', saving_throw: { dc: 24, text: 'DC 24' }, spell_list: [{ level: 2, level_text: '2nd', spells: [{ name: 'dispel magic' }] }] }
+    const rules = { changes: [{ text: 'They cast these.', effects: [{ operation: 'select', selection: { options: [
+      { name: 'Spellcaster: Young White Dragon', effects: [{ operation: 'remove_item' }, { item: { spells } }] }, { name: 'Wisdom +1', effects: [] }, { text: 'No name.' }, { name: 'daze', effects: [{ item: { spells: { ...spells, name: 'Innate Spells' } } }] }] } }] }] }
+    const old = card('MonsterFamilies', 'Dragon, White', { monster_family: rules })
+    assert.match(old, /They cast these\..*Young White Dragon.*Arcane Prepared Spells.*DC 24.*2nd.*dispel magic/)
+    assert.doesNotMatch(old, /Spellcaster:|Wisdom|Innate/)
+    assert.doesNotMatch(card('MonsterFamilies', 'Dragon, Sky', { monster_family: rules, sections: [{ name: 'All', sections: [{ name: 'Young', spells: [spells] }] }] }), /Young White/)
   })
 
   it('an action an ability grants prints its own save and stages', () => {
