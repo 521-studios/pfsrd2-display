@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { placeFor, replay } from './stack.js'
+import { placeFor, replay, withPicks } from './stack.js'
 
 const entry = (name, selections = []) => ({ template: { name }, selections })
 const apply = async (creature, { template, selections }) => ({ creature: `${creature}>${template.name}${selections.join('')}` })
@@ -19,4 +19,9 @@ test('replay applies each entry over the one before, keeping what was picked and
   assert.equal(stack[0], kept[0])
   assert.deepEqual(stack.map((e) => e.creature), ['Goblin>Ghoul', 'Goblin>Ghoul>Vampire1', 'Goblin>Ghoul>Vampire1>Elite'])
   assert.deepEqual(stack[1].selections, [1])
+})
+
+test('withPicks changes only the entries picked for, an emptied one too', () => {
+  const stack = [entry('Ghoul', [1]), entry('Vampire', [2]), entry('Elite')]
+  assert.deepEqual(withPicks(stack, { 0: [], 1: [3] }).map((e) => e.selections), [[], [3], []])
 })

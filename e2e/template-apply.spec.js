@@ -174,6 +174,45 @@ test('a template added after Elite goes under it, with the same numbers, and its
   await expect(spores).toBeChecked()
 })
 
+// Each change below comes while a pick in the lower template is still being applied.
+for (const [what, change, left] of [
+  ['another template is added', (page) => applyTemplate(page, /^Weak$/), ['Dragon, Horned', 'Elite', 'Weak']],
+  ['the last template is removed', (page) => page.getByTestId('template-remove').click(), ['Dragon, Horned']],
+  ['a second pick is made', (page) => page.getByRole('checkbox', { name: 'Change Shape', exact: true }).click(), ['Dragon, Horned', 'Elite']],
+]) test(`a pick still being applied is kept when ${what}`, async ({ page }) => {
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Dragon, Horned/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(1)
+  await applyTemplate(page, /^Elite$/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(2)
+  let finish
+  const late = new Promise((resolve) => (finish = resolve))
+  await page.route('**/templates/apply', async (route) => {
+    await late
+    return route.continue()
+  })
+  const spores = page.getByRole('checkbox', { name: 'Invigorating Spores', exact: true })
+  const asked = page.waitForRequest('**/templates/apply')
+  await spores.click()
+  await asked
+  await change(page)
+  finish()
+  await expect.poll(() => tags(page)).toEqual(left)
+  await expect(page.getByText('Applying…')).toHaveCount(0)
+  await expect(spores).toBeChecked()
+  await expect(page.getByTestId('stat-block')).toContainText('Invigorating Spores')
+})
+
+test("a restored Elite whose own entry didn't load still goes last", async ({ page }) => {
+  const elite = await findEntry(page, 'monster_templates', 'Elite', 'remastered')
+  const stack = Buffer.from(JSON.stringify([{ g: elite.entry_id }])).toString('base64url')
+  await page.route(`**/entries/${elite.entry_id}/full*`, (route) => route.fulfill({ status: 500, json: {} }))
+  await page.goto(`/?creature=47f53dede945fa6055ffe427092bb39e&stack=${stack}`, { waitUntil: 'domcontentloaded' })
+  await expect.poll(() => tags(page)).toEqual(['Elite'])
+  await applyTemplate(page, /^Dragon, Horned/)
+  await expect.poll(() => tags(page)).toEqual(['Dragon, Horned', 'Elite'])
+})
+
 // s91x5, vcy5r
 test("the Skeleton's default choice shows as picked, and the other is called Mindless", async ({ page }) => {
   const goblin = await findEntry(page, 'monsters', 'Goblin Warrior', 'legacy')

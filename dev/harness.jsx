@@ -25,8 +25,8 @@ import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
-import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions } from './picks.js'
-import { placeFor, replay } from './stack.js'
+import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
+import { placeFor, replay, withPicks } from './stack.js'
 import OptionWords from './OptionWords.jsx'
 import '../styles/index.css'
 
@@ -640,8 +640,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [rolls, setRolls] = useState([])
   const [templateStack, setTemplateStack] = useState([])
 
-  // The choices being applied to the entry at index `at`: { at, choices, busy, error }. A failed one
-  // stays, so a choice that needs several picks can be finished.
+  // Choices not on the stat block yet: { picks: { [stack index]: choices }, busy, error }. While busy, the
+  // next change takes them along. Failed ones stay, so a choice that needs several picks can be finished.
   const [draft, setDraft] = useState(null)
   // Every change to the stack takes a number; an answer that comes back to a newer one is dropped.
   const stackSeq = useRef(0)
@@ -726,39 +726,51 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // a pick landing mid-flight would be silently overwritten by a template
   // push computed from the pre-pick base (and diverge from deep-link replay).
   const [tmplBusy, setTmplBusy] = useState(false)
+  const unsettled = draft?.busy ? draft.picks : {}
   const handleApplyTemplate = useCallback(async (template) => {
     if (!baseLoaded.current) return
-    const seq = startChange()
+    const picks = unsettled
+    const seq = startChange(draft?.busy ? draft : null)
     setTmplBusy(true)
     try {
       const at = placeFor(templateStack, template)
       const added = { template: { entry_id: template.entry_id, game_id: template.game_id, name: template.name }, selections: [] }
-      const next = await replay(originalCreature, templateStack.slice(0, at), [added, ...templateStack.slice(at)], applyEntry)
+      const from = Math.min(at, ...Object.keys(picks))
+      const next = await replay(originalCreature, templateStack.slice(0, from), withPicks(templateStack, picks).toSpliced(at, 0, added).slice(from), applyEntry)
       // The creature, its format or the stack changed meanwhile: this answer is for the old one.
-      if (seq === stackSeq.current) setTemplateStack(next)
+      if (seq !== stackSeq.current) return
+      setTemplateStack(next)
+      setDraft(null)
+    } catch (e) {
+      if (seq === stackSeq.current && Object.keys(picks).length) setDraft({ picks, error: String(e.message || e) })
+      throw e
     } finally {
       setTmplBusy(false)
     }
-  }, [originalCreature, templateStack, startChange])
+  }, [originalCreature, templateStack, draft, startChange])
 
-  const handleRemoveLast = useCallback(() => {
-    startChange()
-    setTemplateStack((prev) => prev.slice(0, -1))
-  }, [startChange])
-
-  const handleApplySelections = useCallback(async (at, choices) => {
-    const seq = startChange({ at, choices, busy: true })
+  // Applies picks to a stack, from the lowest one up.
+  const applyPicks = useCallback(async (stack, picks) => {
+    const seq = startChange({ picks, busy: true })
+    const from = Math.min(...Object.keys(picks))
     try {
-      const [entry, ...above] = templateStack.slice(at)
-      const next = await replay(originalCreature, templateStack.slice(0, at), [{ ...entry, selections: choices }, ...above], applyEntry)
+      const next = await replay(originalCreature, stack.slice(0, from), withPicks(stack, picks).slice(from), applyEntry)
       if (seq !== stackSeq.current) return
       setTemplateStack(next)
       setDraft(null)
     } catch (e) {
       console.error('Apply selections failed:', e)
-      if (seq === stackSeq.current) setDraft({ at, choices, error: String(e.message || e) })
+      if (seq === stackSeq.current) setDraft({ picks, error: String(e.message || e) })
     }
-  }, [templateStack, originalCreature, startChange])
+  }, [originalCreature, startChange])
+
+  const handleRemoveLast = useCallback(() => {
+    const kept = templateStack.slice(0, -1)
+    const picks = Object.fromEntries(Object.entries(unsettled).filter(([i]) => i < kept.length))
+    startChange()
+    setTemplateStack(kept)
+    if (Object.keys(picks).length) applyPicks(kept, picks)
+  }, [templateStack, draft, startChange, applyPicks])
 
   const handleClearAll = useCallback(() => {
     startChange()
@@ -783,7 +795,11 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
           // The template's own full entry (templateData) carries its name and ids.
           const last = stack.at(-1)
           const full = last.templateData
-          last.template = { entry_id: full?.['entry-id'], game_id: full?.['game-id'] || g, name: full?.name || g }
+          // Without its name, Elite or Weak wouldn't be known as one, so a missing entry is asked for again.
+          const row = full
+            ? { entry_id: full['entry-id'], game_id: full['game-id'], name: full.name }
+            : (await fetchJson(`/entries/${g}`).catch(() => null))?.entry
+          last.template = { entry_id: row?.entry_id, game_id: row?.game_id || g, name: row?.name || g }
         } catch (e) {
           console.error('Deep-link restore stopped:', e)
           break
@@ -841,12 +857,12 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
             <SelectionsPanel
               key={`${i}-${entryKey(entry.template)}`}
               entry={entry}
-              answers={draft?.at === i ? draft.choices : entry.selections}
+              answers={draft?.picks[i] || entry.selections}
               baseCreature={i > 0 ? templateStack[i - 1].creature : originalCreature}
-              onChange={(choices) => handleApplySelections(i, choices)}
-              busy={draft?.at === i && draft.busy}
-              error={draft?.at === i ? draft.error : null}
-              frozen={tmplBusy || (draft?.busy && draft.at !== i)}
+              onChange={(choices) => applyPicks(templateStack, { ...unsettled, [i]: choices })}
+              busy={draft?.picks[i] && draft.busy}
+              error={draft?.picks[i] ? draft.error : null}
+              frozen={tmplBusy}
             />
           ))}
           <TemplateBar
@@ -1213,8 +1229,6 @@ function SkillChoiceInput({ id, value, disabled, onCommit }) {
 const swapWords = new Map()
 const swapKey = (swap) => JSON.stringify(swap)
 
-const isAnswered = (a) => a.option_indices?.length || a.spell_swaps?.length || a.skill || a.effects?.length
-
 // Every pick applies at once, so the stat block always shows what the panel does.
 function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, frozen }) {
   const uid = useId() // the same template can be on a creature twice
@@ -1222,15 +1236,10 @@ function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, 
   if (selections.length === 0) return null
 
   const answerTo = (id) => answers.find((a) => a.id === id)
-  const answer = (id, change) => {
-    if (frozen) return
-    onChange(selections
-      .map((sel) => ({ id: sel.id, ...answerTo(sel.id), ...(sel.id === id && change) }))
-      .filter(isAnswered))
-  }
+  const answer = (id, change) => onChange(withAnswer(selections, answers, id, change))
 
   return (
-    <div style={styles.selectionsPanel}>
+    <fieldset aria-label={`Selections for ${entry.template.name}`} disabled={frozen} style={{ ...styles.selectionsPanel, minWidth: 0 }}>
       <strong>Selections — {entry.template.name}</strong>
       {selections.map((sel) => {
         const opts = sel.selection?.options || []
@@ -1319,7 +1328,7 @@ function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, 
           Failed: {error} — the stat block was not changed; remove or fix the offending choice.
         </div>
       ) : null}
-    </div>
+    </fieldset>
   )
 }
 

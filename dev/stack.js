@@ -15,3 +15,6 @@ export async function replay(base, kept, entries, apply) {
   }
   return stack
 }
+
+// The stack with some entries' choices replaced: { [index]: choices }.
+export const withPicks = (stack, picks) => stack.map((e, i) => (picks[i] ? { ...e, selections: picks[i] } : e))

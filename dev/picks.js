@@ -31,6 +31,12 @@ export function pickedOptions({ options = [] } = {}, answer) {
   return new Set(i < 0 ? [] : [i])
 }
 
+// A template's answers with one selection's changed: in the template's order, empty ones dropped.
+const isAnswered = (a) => a.option_indices?.length || a.spell_swaps?.length || a.skill || a.effects?.length
+export const withAnswer = (selections, answers, id, change) => selections
+  .map((sel) => ({ id: sel.id, ...answers.find((a) => a.id === sel.id), ...(sel.id === id && change) }))
+  .filter(isAnswered)
+
 // An option with no name of its own has that of the first thing it adds.
 const ownName = (o) => o.name || o.names?.join(', ') || o.item?.name || (o.effects || []).map(ownName).find(Boolean)
 export const optionName = (o, i) => ownName(o) || `Option ${i + 1}`

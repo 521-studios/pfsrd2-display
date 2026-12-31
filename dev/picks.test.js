@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, readable } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer, readable } from './picks.js'
 
 const press = (rule, ...presses) => [...presses.reduce((picks, i) => togglePick(picks, i, rule), new Set())]
 const options = [{}, {}, {}]
@@ -56,4 +56,11 @@ test("an ability with no words of its own has those of the rule it names; what i
   assert.deepStrictEqual([a.name, a.effect, a.requirement], ['Mine', 'It leaps.', 'Water.'])
   assert.deepStrictEqual([b.text, b.effect, rest.length], ['Own.', undefined, 0])
   assert.deepStrictEqual(readable({ item: { subtype: 'ability', text: 'x' } }), [])
+})
+
+test('changing one answer keeps the others, in the template’s order, and drops an emptied one', () => {
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  const old = [{ id: 'c', effects: [{}] }, { id: 'a', option_indices: [1] }]
+  assert.deepStrictEqual(withAnswer(list, old, 'b', { skill: 'Arcana' }), [{ id: 'a', option_indices: [1] }, { id: 'b', skill: 'Arcana' }, { id: 'c', effects: [{}] }])
+  assert.deepStrictEqual(withAnswer(list, old, 'a', { option_indices: [] }), [{ id: 'c', effects: [{}] }])
 })
