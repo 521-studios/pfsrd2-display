@@ -3,19 +3,21 @@ import PropTypes from 'prop-types'
 import { entryKey } from '../shared/entryKey'
 
 // TemplatePicker is the presentational control for applying/stacking templates:
-// a dropdown to add one, plus tags for the applied stack (remove-last / clear-all).
+// a dropdown to add one, plus tags for the applied stack (remove any / clear all).
 // Pure UI — the consumer owns the data: pass the `templates` list (from
 // listTemplates) and the current `stack`, and wire onApply (which calls
-// applyTemplate), onRemoveLast, and onClearAll. Interactive per-template
+// applyTemplate), onRemove (given the entry's index), and onClearAll. `error` is a line
+// about the last change, read out when it appears. Interactive per-template
 // SELECTIONS (SelectionsPanel) are intentionally out of scope here — elite/weak
 // and no-selection templates first (see the v2 design's open decision 2).
 export default function TemplatePicker({
   templates = [],
   stack = [],
   onApply,
-  onRemoveLast,
+  onRemove,
   onClearAll,
   loading = false,
+  error,
   label = 'Templates:',
 }) {
   // Remove/clear unmount the clicked button; hand focus back to the select.
@@ -33,11 +35,11 @@ export default function TemplatePicker({
           className="TemplatePicker__select"
           aria-label={label}
           data-testid="template-select"
-          disabled={loading}
+          aria-disabled={loading || undefined} // not disabled: that would drop the focus
           defaultValue=""
           onChange={(e) => {
             const t = templates.find((t) => entryKey(t) === e.target.value)
-            if (t) onApply(t)
+            if (t && !loading) onApply(t)
             e.target.value = '' // reset so the same template can be applied again (stacking)
           }}
         >
@@ -60,22 +62,21 @@ export default function TemplatePicker({
           )}
         </select>
       </div>
+      {error && <div role="alert" className="TemplatePicker__error">{error}</div>}
       {stack.length > 0 && (
         <div className="TemplatePicker__stack">
           {stack.map((entry, i) => (
             <span key={i} className="TemplatePicker__tag" data-testid="template-tag">
               {entry.template.name}
-              {i === stack.length - 1 && (
-                <button
-                  type="button"
-                  className="TemplatePicker__remove"
-                  data-testid="template-remove"
-                  aria-label={`Remove ${entry.template.name}`}
-                  onClick={refocus(onRemoveLast)}
-                >
-                  ×
-                </button>
-              )}
+              <button
+                type="button"
+                className="TemplatePicker__remove"
+                data-testid="template-remove"
+                aria-label={`Remove ${entry.template.name}`}
+                onClick={refocus(() => onRemove(i))}
+              >
+                ×
+              </button>
             </span>
           ))}
           {stack.length > 1 && (
@@ -104,8 +105,9 @@ TemplatePicker.propTypes = {
     PropTypes.shape({ template: PropTypes.shape({ name: PropTypes.string }) }),
   ),
   onApply: PropTypes.func.isRequired,
-  onRemoveLast: PropTypes.func,
+  onRemove: PropTypes.func,
   onClearAll: PropTypes.func,
   loading: PropTypes.bool,
+  error: PropTypes.string,
   label: PropTypes.string,
 }

@@ -26,7 +26,7 @@ import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
-import { placeFor, replay, withPicks } from './stack.js'
+import { picksWithout, placeFor, replay, withPicks } from './stack.js'
 import OptionWords from './OptionWords.jsx'
 import '../styles/index.css'
 
@@ -543,8 +543,9 @@ function FormatPicker({ versions, current, onChange }) {
 // owns the fetch (a plain GET; applicable_to does the edition filtering
 // server-side), the library owns the list pagination, the picker UI, and (via
 // onApply -> applyTemplate) the apply + patch merge.
-function TemplateBar({ edition, templateStack, onApply, onRemoveLast, onClearAll }) {
+function TemplateBar({ edition, templateStack, onApply, onRemove, onClearAll, error }) {
   const [templates, setTemplates] = useState([])
+  const [listFailed, setListFailed] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -553,12 +554,17 @@ function TemplateBar({ edition, templateStack, onApply, onRemoveLast, onClearAll
       try {
         const get = async (path) => {
           const res = await fetch(`${API}${path}`)
+          if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
           return res.json()
         }
+        setListFailed(false)
         const all = await listTemplates({ get, edition })
         if (!cancelled) setTemplates(all)
       } catch (e) {
         console.error('Failed to load templates:', e)
+        if (cancelled) return
+        setTemplates([])
+        setListFailed(true)
       }
     })()
     return () => {
@@ -581,9 +587,10 @@ function TemplateBar({ edition, templateStack, onApply, onRemoveLast, onClearAll
       templates={templates}
       stack={templateStack}
       onApply={handleApply}
-      onRemoveLast={onRemoveLast}
+      onRemove={onRemove}
       onClearAll={onClearAll}
       loading={loading}
+      error={error || (listFailed ? 'Could not load the templates. Reload the page to try again.' : null)}
     />
   )
 }
@@ -646,8 +653,10 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [draft, setDraft] = useState(null)
   // Every change to the stack takes a number; an answer that comes back to a newer one is dropped.
   const stackSeq = useRef(0)
+  const [note, setNote] = useState(null) // why the last template change didn't happen
   const startChange = useCallback((nextDraft = null) => {
     setDraft(nextDraft)
+    setNote(null)
     return ++stackSeq.current
   }, [])
   // False from a creature or format pick until its stat block loads. The previous block
@@ -728,9 +737,11 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // push computed from the pre-pick base (and diverge from deep-link replay).
   const [tmplBusy, setTmplBusy] = useState(false)
   const unsettled = draft?.busy ? draft.picks : {}
-  // Applies picks to a stack, from the lowest one up.
-  const applyPicks = useCallback(async (stack, picks) => {
-    const seq = startChange({ picks, busy: true })
+  const undo = draft?.busy ? draft.undo : null
+  // Applies picks to a stack, from the lowest one up. undo: the stack to go back to if that
+  // fails, when a template was just taken off from under others.
+  const applyPicks = useCallback(async (stack, picks, undo = null) => {
+    const seq = startChange({ picks, busy: true, undo })
     const from = Math.min(...Object.keys(picks))
     try {
       const next = await replay(originalCreature, stack.slice(0, from), withPicks(stack, picks).slice(from), applyEntry)
@@ -739,7 +750,12 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       setDraft(null)
     } catch (e) {
       console.error('Apply selections failed:', e)
-      if (seq === stackSeq.current) setDraft({ picks, error: String(e.message || e) })
+      if (seq !== stackSeq.current) return
+      if (undo) {
+        setTemplateStack(undo)
+        setDraft(null)
+        setNote('Could not remove the template. Try again.')
+      } else setDraft({ picks, error: String(e.message || e) })
     }
   }, [originalCreature, startChange])
 
@@ -758,19 +774,23 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
       setTemplateStack(next)
       setDraft(null)
     } catch (e) {
-      if (seq === stackSeq.current && Object.keys(picks).length) applyPicks(templateStack, picks) // without the add
+      if (seq === stackSeq.current) {
+        if (Object.keys(picks).length) applyPicks(templateStack, picks, undo) // without the add
+        setNote(`Could not add the ${template.name} template. Try again.`)
+      }
       throw e
     } finally {
       setTmplBusy(false)
     }
   }, [originalCreature, templateStack, draft, startChange, applyPicks])
 
-  const handleRemoveLast = useCallback(() => {
-    const kept = templateStack.slice(0, -1)
-    const picks = Object.fromEntries(Object.entries(unsettled).filter(([i]) => i < kept.length))
+  const handleRemove = useCallback((i) => {
+    const kept = templateStack.toSpliced(i, 1)
+    const picks = picksWithout(templateStack, unsettled, i)
     startChange()
     setTemplateStack(kept)
-    if (Object.keys(picks).length) applyPicks(kept, picks)
+    // The ones above still have the removed one's changes until they're applied again.
+    if (Object.keys(picks).length) applyPicks(kept, picks, undo || (i < kept.length ? templateStack : null))
   }, [templateStack, draft, startChange, applyPicks])
 
   const handleClearAll = useCallback(() => {
@@ -854,25 +874,26 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
             {/* Keyed on what the link encodes, so a shown fallback link never goes stale. */}
             <ShareLink key={`${entryKey(selected)}:${schemaVersion}:${templateStack.length}`} />
           </div>
+          <TemplateBar
+            edition={displayedCreature.edition}
+            templateStack={templateStack}
+            onApply={handleApplyTemplate}
+            onRemove={handleRemove}
+            onClearAll={handleClearAll}
+            error={note}
+          />
           {templateStack.map((entry, i) => (
             <SelectionsPanel
               key={`${i}-${entryKey(entry.template)}`}
               entry={entry}
               answers={draft?.picks[i] || entry.selections}
               baseCreature={i > 0 ? templateStack[i - 1].creature : originalCreature}
-              onChange={(choices) => applyPicks(templateStack, { ...unsettled, [i]: choices })}
+              onChange={(choices) => applyPicks(templateStack, { ...unsettled, [i]: choices }, undo)}
               busy={draft?.picks[i] && draft.busy}
               error={draft?.picks[i] ? draft.error : null}
-              frozen={tmplBusy}
+              frozen={tmplBusy || !!undo}
             />
           ))}
-          <TemplateBar
-            edition={displayedCreature.edition}
-            templateStack={templateStack}
-            onApply={handleApplyTemplate}
-            onRemoveLast={handleRemoveLast}
-            onClearAll={handleClearAll}
-          />
           <div style={styles.statBlock} data-testid="stat-block">
             <ErrorBoundary>
               <CreatureStatBlock

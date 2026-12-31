@@ -908,9 +908,20 @@
 }
 
 .TemplatePicker__remove {
-  margin-left: 4px;
+  min-width: 24px;
+  margin-right: -8px; /* up to the tag's edge */
   cursor: pointer;
   font-weight: normal;
+}
+
+.TemplatePicker__remove:focus-visible {
+  outline-color: #1a1a1a; /* the shared ring is the tag's own orange */
+  outline-offset: -3px; /* inside the tag, not on the dark panel */
+}
+
+.TemplatePicker__select[aria-disabled] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .TemplatePicker__clear {
@@ -918,6 +929,17 @@
   color: #888;
   cursor: pointer;
   margin-left: 4px;
+}
+
+.TemplatePicker__error {
+  margin-top: 6px;
+  color: #f88;
+}
+
+@media (pointer: coarse) {
+  .TemplatePicker__tag { padding-block: 0; }
+  .TemplatePicker__remove,
+  .TemplatePicker__clear { min-width: 44px; min-height: 44px; }
 }
 
 /* ItemCard versions — an item with variants (a rune's Striking / Greater / Major,
