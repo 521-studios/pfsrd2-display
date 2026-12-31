@@ -77,7 +77,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const words = found.query.trim()
   const isIdle = !lab && !found.asked && !crossed
   // No number is better than one for another search.
-  const counts = isIdle || lab ? idle : crossed ? null : found.counts
+  const counts = crossed ? null : found.asked ? found.counts : idle
 
   useEffect(() => {
     fetchPage('', EMPTY, { limit: 1, offset: 0, counts: true }).then((r) => setIdle(r.counts), (e) => console.error('No counts:', e))
@@ -353,19 +353,20 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
 }
 
 // One result. The other edition is a button of its own: the line itself with a mouse, and on
-// touch the right edge of the row, so a tap on the words opens the half on top.
+// touch the right edge of the row, so a tap on the words opens the half on top. Two or more get
+// a named line each there too.
 function Result({ row, current, onOpen }) {
   const others = partners(row)
   const isOpen = (r) => entryKey(r) === current
   const named = (r) => `${r.name} (${r.edition})`
   const mark = (r) => (isOpen(r) ? <span className="result-mark"> · open</span> : null)
   return (
-    <li className={`result${[row, ...others].some(isOpen) ? ' is-current' : ''}`}>
+    <li className={`result${[row, ...others].some(isOpen) ? ' is-current' : ''}${others.length > 1 ? ' has-many' : ''}`}>
       <button type="button" className="result-open" aria-current={isOpen(row) || undefined} data-testid="search-result" data-name={row.name} data-id={entryKey(row)} onClick={() => onOpen(row)}>
         <span className="result-top"><b>{row.name}{mark(row)}</b> <span>{kindAndLevel(row)}</span></span>
         {row.matched_variant && row.matched_variant !== row.name ? <span className="result-variant">{row.matched_variant}</span> : null}
         <span className="result-meta">{[capitalize(row.edition), priceText(row), (row.traits || []).slice(0, 4).join(', '), row.source].filter(Boolean).join(' · ')}</span>
-        {others.map((o) => <span key={entryKey(o)} className="result-other" aria-hidden="true">↔ {named(o)}{mark(o)}</span>)}
+        {others.length === 1 && others.map((o) => <span key={entryKey(o)} className="result-other" aria-hidden="true">↔ {named(o)}{mark(o)}</span>)}
       </button>
       {others.length ? (
         <span className="result-others">

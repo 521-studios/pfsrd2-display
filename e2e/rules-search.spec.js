@@ -134,3 +134,36 @@ test("on a phone, a link's type is in sight, and crossed levels zero nothing", a
   await expect(page.getByTestId('type-Creatures')).toBeEnabled()
   await expect(page.getByTestId('type-Creatures')).toHaveText('Creatures')
 })
+
+test("Monster Lab doesn't change the words' numbers", async ({ page }) => {
+  await page.goto('/?q=dagger', { waitUntil: 'domcontentloaded' })
+  const items = page.getByTestId('type-Items')
+  await expect(note(page)).toHaveText(/results/)
+  const n = await items.innerText()
+  test.skip(!(await page.getByTestId('type-lab').count()), 'no sign-in here')
+  await page.getByTestId('type-lab').click()
+  await expect(page.getByTestId('type-lab')).toHaveAttribute('aria-pressed', 'true')
+  await expect(items).toHaveText(n, { useInnerText: true })
+})
+
+test.describe('on touch', () => {
+  test.use({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+  test('several counterparts are a named line each, one is the edge of its row', async ({ page }) => {
+    await page.goto('/?q=wish', { waitUntil: 'domcontentloaded' })
+    const wish = page.locator('.result.has-many').first()
+    const lines = wish.getByTestId('search-result-alternate')
+    await expect(lines.nth(1)).toBeVisible()
+    const row = await wish.boundingBox()
+    for (const line of await lines.all()) {
+      const at = await line.boundingBox()
+      expect(at.height).toBeGreaterThanOrEqual(44)
+      expect(at.width).toBeGreaterThan(row.width - 2)
+      expect(await line.innerText()).toMatch(/↔ .+ \((legacy|remastered)\)/)
+    }
+    const name = (await lines.nth(1).innerText()).replace(/↔ | \(.*/g, '')
+    await lines.nth(1).tap()
+    await expect(page.locator('.rules-entry .Monster__name').first()).toContainText(name)
+    await page.goto('/?q=magic+missile')
+    expect((await page.getByTestId('search-result-alternate').first().boundingBox()).width).toBeLessThan(60)
+  })
+})

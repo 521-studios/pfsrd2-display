@@ -144,7 +144,10 @@
       .result-others { display: flex; flex-direction: column; border-left: 1px solid #555; }
       .result .result-others button { flex: 1; width: 48px; min-height: 44px; margin: 0; padding: 0; font-size: 18px; text-align: center; }
       .result-others span { display: none; }
-      .result-others button + button { border-top: 1px solid #555; }
+      .result.has-many { display: block; }
+      .has-many .result-others { border-left: 0; }
+      .result.has-many .result-others button { width: 100%; padding: 0 12px; border-top: 1px solid #3b3b3b; font-size: 14px; text-align: left; }
+      .has-many .result-others span { display: inline; }
       .type-btn, .text-btn, .rules select, .CreatureSearch__chip-input, .CreatureSearch__chip-remove { min-height: 44px; }
       .rules .CreatureSearch__chip-remove { min-width: 44px; margin-right: -6px; }
       .rules .CreatureSearch__chip-option { min-height: 44px; padding: 12px 10px; }
