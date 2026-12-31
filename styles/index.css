@@ -1070,7 +1070,9 @@
 @media (pointer: coarse) {
   .ItemSlotPicker__filter,
   .ItemSlotPicker__name-input,
-  .ItemSlotPicker__spell-input {
+  .ItemSlotPicker__spell-input,
+  .ItemSlotPicker__spell-tradition,
+  .ItemSlotPicker__spell-option {
     min-height: 44px;
   }
 }
@@ -1174,9 +1176,10 @@
   font-size: 12px;
   color: #bbb;
 }
-.ItemSlotPicker__spell-input,
-.ItemSlotPicker__name-input:focus {
-  outline: none;
+.ItemSlotPicker__spell-input:focus-visible,
+.ItemSlotPicker__spell-tradition:focus-visible,
+.ItemSlotPicker__name-input:focus-visible {
+  outline: 2px solid #F79639;
 }
 .ItemSlotPicker__spell-input {
   width: 100%;
@@ -1186,7 +1189,27 @@
   border-radius: 3px;
   color: #e0e0e0;
 }
+.ItemSlotPicker__spell-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ItemSlotPicker__spell-search > .ItemSlotPicker__spell-input {
+  flex: 1 1 10rem;
+  width: auto;
+}
+.ItemSlotPicker__spell-tradition {
+  padding: 4px 8px;
+  background: #1a1a1a;
+  border: 1px solid #777;
+  border-radius: 3px;
+  color: #e0e0e0;
+}
+.ItemSlotPicker__spell-note:not(:empty) {
+  flex-basis: 100%;
+}
 .ItemSlotPicker__spell-results {
+  flex-basis: 100%;
   list-style: none;
   margin: 0.2rem 0 0;
   padding: 0;
