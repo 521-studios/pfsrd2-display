@@ -100,6 +100,11 @@
   text-transform: uppercase;
   font-size: 12px;
 }
+/* On a page of rules a trait finds the others that have it (EntryLinks). */
+button.Monster__trait { font-family: inherit; line-height: inherit; cursor: pointer; }
+button.Monster__trait:hover { text-decoration: underline; }
+button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media (pointer: coarse) { button.Monster__trait { min-height: 32px; } }
 .Monster__trait--alignment {
   background-color: #576293;
 }

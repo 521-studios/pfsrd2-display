@@ -6,6 +6,7 @@ import Sections from '../creatures/components/Sections'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { capitalize, inlineTraits } from '../shared/utils'
 import { SAVE_NAMES } from '../shared/pf2e'
@@ -62,7 +63,7 @@ export default function SpellCard({ data }) {
             {data.name}
             {remastered && action ? <> <Action name={action} /></> : null}
           </div>
-          <div className="Monster__level">{capitalize(s.spell_type || (ritual ? 'ritual' : 'spell'))} {s.rank}</div>
+          <div className="Monster__level">{capitalize(s.spell_type || (ritual ? 'ritual' : 'spell'))} {s.rank}<EditionMark data={data} /></div>
         </div>
         <hr />
         <Traits traits={s.traits} />

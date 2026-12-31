@@ -4,6 +4,7 @@ import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
 import Sections from '../creatures/components/Sections'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 
 // Renders a condition (game-obj Conditions, schema 1.0): name, its rules text, and
@@ -17,7 +18,7 @@ export default function ConditionCard({ data }) {
       <div className="Monster" data-testid="condition-card">
         <div className="Monster__header">
           <div className="Monster__name">{data.name}</div>
-          <div className="Monster__level">{label}</div>
+          <div className="Monster__level">{label}<EditionMark data={data} /></div>
         </div>
         <hr />
         <RuleHost><Markdown text={data.text} links={data.links} block /></RuleHost>

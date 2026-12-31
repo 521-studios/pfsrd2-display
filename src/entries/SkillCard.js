@@ -7,6 +7,7 @@ import Collapsible from '../shared/Collapsible'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider, useCardDisplay, useDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
 import { Line, Degrees, sampleTasks } from './parts'
@@ -29,7 +30,7 @@ export default function SkillCard({ data }) {
           <div className="Monster__name">
             {data.name}{key ? ` (${capitalize(key)})` : ''}
           </div>
-          <div className="Monster__level">{s.skill_type === 'kingdom_skill' ? 'Kingdom Skill' : 'Skill'}</div>
+          <div className="Monster__level">{s.skill_type === 'kingdom_skill' ? 'Kingdom Skill' : 'Skill'}<EditionMark data={data} /></div>
         </div>
         <hr />
         <RuleHost><Markdown text={s.text} links={s.links} block /></RuleHost>

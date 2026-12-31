@@ -1,6 +1,7 @@
 import React, { useEffect, useId } from 'react'
 import PropTypes from 'prop-types'
 import { useDisplay } from '../context/DisplayContext'
+import { useEntryLinks } from '../context/EntryLinks'
 
 // Rules a stat block can open in place (ow53). Links to anything else stay text.
 const OPENABLE = new Set(['Conditions', 'Spells', 'Skills'])
@@ -13,6 +14,15 @@ export const ruleKey = (link) => `${link['game-obj']}:${link.aonid ?? link.name}
 // Diplomacy, which names itself, would open forever.
 export const openableFrom = ({ rules, onOpenLink, around }) => (link) =>
   !!(rules || onOpenLink) && isOpenable(link) && !around?.includes(ruleKey(link))
+
+// The rest of the names, on a page of rules (EntryLinks): they open their own entry.
+export function useLinks() {
+  const display = useDisplay()
+  const { onOpenEntry, canOpen } = useEntryLinks()
+  const inPlace = openableFrom(display)
+  const opensEntry = (link) => !!(onOpenEntry && link) && !isOpenable(link) && !!canOpen?.(link)
+  return { inPlace, opensEntry, opens: (link) => inPlace(link) || opensEntry(link), openEntry: (link) => onOpenEntry(linkPayload(link)) }
+}
 
 // What onOpenLink receives. Links carry an aonid; an
 // entry_id or game_id only if the data has one.
@@ -30,17 +40,18 @@ export function linkPayload(link) {
 // and Chrome will break a line right after one, even before a ',' (a word joiner
 // doesn't stop it), so the two share a nowrap span.
 export function EntryLink({ link, after, children }) {
-  const display = useDisplay()
-  const { onOpenLink, rules } = display
+  const { onOpenLink, rules: host } = useDisplay()
+  const { opens, inPlace, openEntry } = useLinks()
+  const rules = inPlace(link) ? host : null // only a rule that opens in place has a box
   const id = useId()
   const key = link ? ruleKey(link) : null
-  const close = rules?.close
+  const close = host?.close
   useEffect(() => () => close?.(id), [close, id, key]) // the name went, or now names another rule
-  if (!openableFrom(display)(link)) return <>{children}{after}</>
+  if (!opens(link)) return <>{children}{after}</>
   const button = (
     <button type="button" className="Monster__link" aria-expanded={rules ? rules.isOpen(id) : undefined}
       aria-controls={rules?.isOpen(id) ? `${id}-rule` : undefined}
-      onClick={(e) => (rules ? rules.toggle(id, link, e.currentTarget) : onOpenLink(linkPayload(link)))}>
+      onClick={(e) => (rules ? rules.toggle(id, link, e.currentTarget) : inPlace(link) ? onOpenLink(linkPayload(link)) : openEntry(link))}>
       {children}
     </button>
   )

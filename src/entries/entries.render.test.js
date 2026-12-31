@@ -311,6 +311,21 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
     assert.match(text(html), /Vial\s*\(acid\)\s*Usage held in 1 hand; Bulk —; Activate .*Strike\s*Glass\..*Quick Alchemy.*Pick one\..*Quick Vial.*You make a vial\./i)
   })
 
+  it('a companion prints its numbers, then what it does for its keeper', () => {
+    const t = card('AnimalCompanions', 'Scorpion', { animal_companion: {
+      level: 4, text: 'It stings.', sizes: ['Small', 'Medium'], str: 3, dex: -1, hit_points: 6, access: 'Leaf order.',
+      attacks: [{ attack_type: 'melee', weapon: 'stinger', action_type: { name: 'One Action' }, traits: [{ name: 'Agile' }], damage: [{ formula: '1d6', damage_type: 'piercing' }, { effect: 'poison', joiner: 'plus', notes: 'see Special' }] }],
+      weaknesses: [{ name: 'cold', level_value: { times: 1 } }], immunities: [{ name: 'fire' }], resistances: [{ name: 'acid', value: 5 }],
+      skills: [{ name: 'Stealth' }, { name: 'Thievery', modifiers: [{ name: 'Palm only' }] }], senses: [{ name: 'scent', modifiers: [{ name: 'imprecise' }], range: { text: '30 feet' } }],
+      speed: { movement: [{ name: '30 feet' }, { name: 'climb 20 feet' }] }, special: [{ text: 'More poison.' }, { name: 'Flaming', text: 'It burns.' }], mount: {},
+      support_benefit: { text: 'It drips.' }, advanced_maneuver: { name: 'Sting', text: 'It strikes.', failure: 'Sick.', action_type: { name: 'Two Actions' } },
+    } })
+    assert.match(t, /Animal Companion 4.*Access Leaf order\..*It stings\..*Size Small or Medium.*Melee .*stinger \(agile\); Damage 1d6 piercing plus poison \(see Special\)\s*Str \+3; Dex -1\s*Hit Points 6; Immunities fire; Resistances acid 5; Weaknesses cold equal to its level\s*Skills Stealth, Thievery \(Palm only\)\s*Senses scent \(imprecise, 30 feet\)\s*Speed 30 feet, climb 20 feet\s*Special More poison\..*Flaming.*It burns\..*Special mount\s*Support Benefit It drips\..*Advanced Maneuver.*Sting.*It strikes\..*Failure Sick\./)
+    const becomes = (kind, text) => card('SpecializedCompanions', 'Diver', { companion_advancement: { kind, text, companion_requirement: { text: 'Only marids.' } } })
+    assert.match(becomes('specialization', 'It swims.'), /Companion Specialization.*Requirement Only marids\..*It swims\./)
+    assert.match(becomes('advanced', 'It swims. Only marids.'), /Advanced Companion\s*It swims\. Only marids\./)
+  })
+
   it('a ritual is a spell card with casters, checks, degrees and its affliction', () => {
     const t = text(render(SpellCard, { name: 'Plague Shot', edition: 'remastered', 'game-obj': 'Rituals', ritual: {
       rank: 5, cast: { time: '4 hours' }, cost: '5 gp', secondary_casters: { text: '1, must be ill', note: 'must be ill' }, primary_check: { text: 'Medicine (expert)' }, secondary_checks: { text: 'Warfare Lore' },

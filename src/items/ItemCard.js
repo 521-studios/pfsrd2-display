@@ -4,6 +4,7 @@ import Ability from '../creatures/components/Ability'
 import Traits from '../creatures/components/Traits'
 import Markdown from '../shared/Markdown'
 import Changed from '../shared/Changed'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
 import { itemPrice, priceText } from '../shared/pf2e'
@@ -118,12 +119,11 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
     <div className='Monster'>
       <div className='Monster__header'>
         <div className='Monster__name'>{headerName}</div>
-        {headerLevel ? (
-          <div className='Monster__level'>
-            {/* A rune raises the item's level (the API recomputes it). */}
-            <Changed path='/stat_block/level'>{headerLevel}</Changed>
-          </div>
-        ) : null}
+        <div className='Monster__level'>
+          {/* A rune raises the item's level (the API recomputes it). */}
+          {headerLevel ? <Changed path='/stat_block/level'>{headerLevel}</Changed> : null}
+          <EditionMark data={data} />
+        </div>
       </div>
 
       <hr />

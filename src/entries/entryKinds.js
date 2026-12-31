@@ -1,10 +1,11 @@
 import React from 'react'
 import Ability from '../creatures/components/Ability'
+import Action from '../creatures/components/Action'
 import Sections from '../creatures/components/Sections'
 import { AdjustmentsTable, TemplateChanges, TemplateSections, partitionTemplateRules, printedText } from '../creatures/components/TemplateStatBlock'
 import Markdown from '../shared/Markdown'
 import SourceLines from '../shared/SourceLines'
-import { capitalize } from '../shared/utils'
+import { capitalize, damageText, inlineTraits } from '../shared/utils'
 import { Heading, Line, Prose, ordinal } from './parts'
 
 // What EntryCard needs to know of each game-obj: `label` names it on the card, `body` is
@@ -225,6 +226,51 @@ const machine = (label) => ({
   after: (e) => <Machine of={e} />,
 })
 
+// "scent (imprecise, 30 feet)"
+const sense = (s) => withNote(s.name, [names(s.modifiers), s.range?.text, names(s.range?.modifiers)].filter(Boolean).join(', '))
+// "cold 5", or "fire equal to its level"
+const protections = (list) => (list || []).map((p) => [p.name, p.value ?? (p.level_value && (p.level_value.times === 1 ? 'equal to its level' : `equal to ${p.level_value.times} × its level`))].filter((x) => x != null).join(' ')).join(', ')
+const linksOf = (list) => (list || []).flatMap((x) => [x.link, ...(x.links || []), ...(x.modifiers || []).flatMap((m) => m.links || [])].filter(Boolean))
+
+// An animal companion, in the books' order: what it is, its numbers, then what it does for you.
+function Companion({ of: c }) {
+  const signed = (n) => (n < 0 ? String(n) : `+${n}`)
+  return (
+    <>
+      <List label="Base Companion" of={c.base_companion && [c.base_companion]} />
+      <Line parts={[['Size', c.sizes?.join(' or ')]]} />
+      {(c.attacks || []).map((a, i) => (
+        <Line key={i} parts={[
+          [capitalize(a.attack_type), <><Action name={a.action_type?.name} />{withNote(a.weapon, inlineTraits(a.traits || []))}</>],
+          ['Damage', (a.damage || []).map((d, j) => `${j ? ` ${d.joiner || 'plus'} ` : ''}${withNote(d.effect || damageText({ ...d, notes: null }), d.notes)}`).join('')],
+        ]} />
+      ))}
+      <Line parts={ATTRIBUTES.filter((k) => c[k] != null).map((k) => [capitalize(k), signed(c[k])])} />
+      <Line parts={[['Hit Points', c.hit_points != null && String(c.hit_points)], ['Immunities', protections(c.immunities)], ['Resistances', protections(c.resistances)], ['Weaknesses', protections(c.weaknesses)]]} links={linksOf([...(c.immunities || []), ...(c.resistances || []), ...(c.weaknesses || [])])} />
+      <Line parts={[[c.skills?.length > 1 ? 'Skills' : 'Skill', (c.skills || []).map((s) => withNote(s.name, names(s.modifiers))).join(', ')]]} links={linksOf(c.skills)} />
+      <Line parts={[['Senses', (c.senses || []).map(sense).join(', ')]]} links={linksOf(c.senses)} />
+      <Line parts={[['Speed', names(c.speed?.movement)]]} />
+      {(c.automatic_abilities || []).map((a, i) => <CardAbility key={i} ability={a} />)}
+      {(c.special || []).map((s, i) => (s.name
+        ? <CardAbility key={i} ability={s} />
+        : <Line key={i} parts={[['Special', s.text]]} links={s.links} />))}
+      {c.mount ? <Line parts={[['Special', c.mount.level ? `mount (level ${c.mount.level})` : 'mount']]} links={[c.mount.link].filter(Boolean)} /> : null}
+      <Line parts={[['Support Benefit', c.support_benefit?.text]]} links={c.support_benefit?.links} />
+      {c.advanced_maneuver ? <><Heading>Advanced Maneuver</Heading><CardAbility ability={c.advanced_maneuver} /></> : null}
+    </>
+  )
+}
+const ATTRIBUTES = ['str', 'dex', 'con', 'int', 'wis', 'cha']
+
+const companion = { label: 'Animal Companion', body: 'animal_companion', after: (e) => <Companion of={e} /> }
+
+// "Savage" and the like: what a companion becomes.
+const advancement = {
+  label: (e) => (e.kind === 'specialization' ? 'Companion Specialization' : 'Advanced Companion'),
+  body: 'companion_advancement',
+  before: (e) => { const r = e.companion_requirement; return r && !e.text?.includes(r.text) ? <Line parts={[['Requirement', r.text]]} links={r.links || (r.link && [r.link])} /> : null },
+}
+
 const hasSpells = (sections) => sections?.some((s) => s.spells || hasSpells(s.sections))
 
 // The older dragons' spells, by age: the data has them only in the choice that adds them
@@ -317,6 +363,11 @@ export const KINDS = {
   },
 
   ...Object.fromEntries(SUBCLASSES.map((k) => [k, subclass])),
+
+  AnimalCompanions: companion,
+  UniqueCompanions: companion,
+  AdvancedCompanions: advancement,
+  SpecializedCompanions: advancement,
 
   Vehicles: machine('Vehicle'),
   SiegeWeapons: machine('Siege Weapon'),

@@ -5,6 +5,7 @@ import Action from '../creatures/components/Action'
 import Ability from '../creatures/components/Ability'
 import Sections from '../creatures/components/Sections'
 import SourceLines from '../shared/SourceLines'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { Line, Degrees, Heightened, Prose, sampleTasks } from './parts'
 import { Abilities, AfflictionLines, KINDS, levelled } from './entryKinds'
@@ -33,7 +34,7 @@ export default function EntryCard({ data }) {
             {data.name}
             {e.action_type ? <> <Action name={e.action_type.name} /></> : null}
           </div>
-          <div className="Monster__level">{[kind, e.level].filter((x) => x != null).join(' ')}</div>
+          <div className="Monster__level">{[kind, e.level].filter((x) => x != null).join(' ')}<EditionMark data={data} /></div>
         </div>
         <hr />
         <Traits traits={traits ? traits(e) : e.traits} />
@@ -51,7 +52,8 @@ export default function EntryCard({ data }) {
         <AfflictionLines of={e} />
         <Line parts={[[`Sample ${data.name} Tasks`, sampleTasks(e.sample_tasks)]]} />
         <Degrees of={e} />
-        <Line parts={[['Special', e.special]]} links={links} />
+        {/* A companion has a list, which it draws itself. */}
+        <Line parts={[['Special', typeof e.special === 'string' && e.special]]} links={links} />
         <Heightened of={e} />
         {abilitiesFirst ? null : <Abilities of={e} />}
         {e === data ? null : <Sections sections={levelled(e.sections)} />}

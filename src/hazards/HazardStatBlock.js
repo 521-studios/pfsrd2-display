@@ -8,6 +8,7 @@ import Protection from '../creatures/components/Protection'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
 import { inlineTraits } from '../shared/utils'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
 
 // Renders a hazard (or weather hazard) from its JSON. Hazards are flat under a
@@ -56,7 +57,7 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
       <div className="Monster" data-testid="hazard-stat-block">
         <div className="Monster__header">
           <div className="Monster__name">{h.name}</div>
-          {h.level != null ? <div className="Monster__level">Hazard {h.level}</div> : null}
+          <div className="Monster__level">{h.level != null ? `Hazard ${h.level}` : null}<EditionMark data={data} /></div>
         </div>
         <hr />
         <Traits traits={h.traits} />
