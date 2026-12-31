@@ -6,6 +6,7 @@ import React, { act } from 'react'
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>')
 globalThis.window = dom.window
 globalThis.document = dom.window.document
+if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator // Node 20
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
 const { default: ItemSlotPicker } = await import('./ItemSlotPicker.js')
@@ -15,6 +16,7 @@ after(() => {
   act(() => root.unmount())
   delete globalThis.window
   delete globalThis.document
+  if (globalThis.navigator === dom.window.navigator) delete globalThis.navigator
   dom.window.close()
 })
 const el = (id) => document.querySelector(`[data-testid="${id}"]`)
