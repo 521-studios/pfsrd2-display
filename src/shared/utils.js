@@ -18,3 +18,8 @@ export function inlineTraits(traits) {
 export function decoratedNumber(value) {
   return value >= 0 ? `+${value}` : `${value}`
 }
+
+// One part of a damage line: "1d6 persistent bleed".
+export function damageText(d) {
+  return [d.formula, d.persistent ? 'persistent' : null, d.damage_type, d.notes].filter(Boolean).join(' ')
+}

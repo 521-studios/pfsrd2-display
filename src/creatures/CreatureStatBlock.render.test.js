@@ -291,6 +291,10 @@ describe('section abilities (974z)', () => {
       assert.strictEqual(count(html(printed + more, [howl]), more), 1)
     }
   })
+  it('keeps a DC that is only in the ability\'s checks, which its line does not print', () => {
+    const web = { name: 'Web', text: 'It is stuck.', checks: [{ subtype: 'action_check', text: 'Escape DC 25', dc: 25 }] }
+    assert.strictEqual(count(html('**Web** It is stuck.\nEscape DC 25', [web]), 'Escape DC 25'), 1)
+  })
   it("keeps a Strike's text, as its ability line has the damage first", () => {
     const out = html('**Melee** jaws +9, **Damage** 1d6 piercing', [{ name: 'Melee', text: 'jaws +9,', damage: [{ formula: '1d6', damage_type: 'piercing' }] }])
     assert.strictEqual(count(out, 'jaws +9'), 2)
