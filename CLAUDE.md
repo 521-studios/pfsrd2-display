@@ -72,6 +72,7 @@ import '@521studios/pfsrd2-display/style.css'
   editSpan={(path) => null}          // optional: where an ability's text states the value
   editNote={(path) => null}          // optional: a few words after a part, such as "check its numbers"
   sectionEnd={(section) => null}     // optional: a node to end an open section or sidebar with; each has data-section="<name>"
+  openSections                       // optional, for paper: its own sections and sidebars start open; family and template text stay folded
   editing={path}                     // the path whose dialog is open
   imageBaseUrl="/api/pfsrd2/images"  // currently unused — portraits removed pending CUP licensing
 />

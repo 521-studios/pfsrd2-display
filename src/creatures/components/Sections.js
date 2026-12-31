@@ -8,7 +8,7 @@ import { SectionSpells } from './Spells'
 import { useDisplay } from '../../context/DisplayContext'
 
 const Sidebar = ({ section, inSidebar }) => {
-  const { sectionEnd } = useDisplay()
+  const { sectionEnd, openSections } = useDisplay()
   // sidebar_heading is the book's type banner ("Related Creatures"); name is the sidebar's own title.
   const typeLabel = section.sidebar_heading !== section.name ? section.sidebar_heading : null
   const typeClass = section.sidebar_type ? ` Monster__sidebar--${section.sidebar_type}` : ''
@@ -19,7 +19,7 @@ const Sidebar = ({ section, inSidebar }) => {
         headerClassName="Monster__sidebar-heading"
         header={<>{typeLabel ? <span className="Monster__sidebar-type">{typeLabel}</span> : null}{section.name}</>}
         bodyClassName="Monster__sidebar-body"
-        defaultOpen={inSidebar}
+        defaultOpen={inSidebar || openSections}
       >
         {section.text ? <RuleHost><Markdown text={section.text} links={section.links} /></RuleHost> : null}
         <SectionSpells section={section} />
@@ -38,7 +38,7 @@ const Section = ({ section, isTopLevel, inSidebar }) => {
 }
 
 const ProseSection = ({ section, isTopLevel, inSidebar }) => {
-  const { monsterName, sectionEnd } = useDisplay()
+  const { monsterName, sectionEnd, openSections } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
 
   const content = (
@@ -72,7 +72,7 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   return (
     <div className="Monster__section" data-section={section.name}>
       {hasTitle ? (
-        <Collapsible headerClassName="Monster__section-title" header={section.name}>{content}</Collapsible>
+        <Collapsible headerClassName="Monster__section-title" header={section.name} defaultOpen={openSections}>{content}</Collapsible>
       ) : content}
     </div>
   )

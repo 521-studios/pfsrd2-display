@@ -334,3 +334,21 @@ describe('a block with a part missing', () => {
     assert.doesNotMatch(without('senses.perception', 1.4), /Monster__senses/)
   })
 })
+
+describe('CreatureStatBlock openSections', () => {
+  it('starts its own sections and sidebars open, and leaves the family’s and template’s folded', () => {
+    for (const schema_version of [1.2, 1.4]) {
+      const data = {
+        ...creature({ schema_version }),
+        sections: [{ name: 'Winter Wolves', text: 'Cold.', sections: [{ name: 'Pups', text: 'Small.' }] }, { name: 'Pack Tactics', subtype: 'sidebar', text: 'Together.' }],
+      }
+      const family = { name: 'Wolf Family', text: 'Howls.' }
+      data.stat_block.creature_type.family = family
+      const draw = (props) => renderToStaticMarkup(<CreatureStatBlock data={data} appliedTemplates={[{ name: 'Elite', text: 'Tougher.' }]} {...props} />)
+      const open = draw({ openSections: true })
+      for (const words of ['Cold.', 'Small.', 'Together.', 'Wolf Family', 'Elite Template']) assert.ok(open.includes(words), words)
+      for (const words of ['Howls.', 'Tougher.']) assert.ok(!open.includes(words), words)
+      for (const words of ['Cold.', 'Small.', 'Together.']) assert.ok(!draw().includes(words), words)
+    }
+  })
+})
