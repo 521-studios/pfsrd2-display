@@ -282,8 +282,9 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
     setTradition(trad)
     const seq = ++asked.current
     if (!searchSpells || q.trim().length < 2) { setResults([]); return }
-    const found = await searchSpells(q, trad ? { tradition: trad } : {}).catch(() => [])
-    if (seq === asked.current) setResults(found || [])
+    let found = []
+    try { found = (await searchSpells(q, trad ? { tradition: trad } : {})) || [] } catch { /* shows none */ }
+    if (seq === asked.current) setResults(found)
   }
 
   return (
@@ -330,7 +331,11 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
                     className="ItemSlotPicker__spell-option"
                     data-testid="apply-spell"
                     disabled={loading}
-                    onClick={() => { onApplySpell && onApplySpell(s); runSearch('', tradition) }}
+                    onClick={(e) => {
+                      e.currentTarget.closest('.ItemSlotPicker').focus() // this button is about to go
+                      onApplySpell && onApplySpell(s)
+                      runSearch('', tradition)
+                    }}
                   >
                     {s.name}
                   </button>

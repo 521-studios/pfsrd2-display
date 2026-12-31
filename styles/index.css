@@ -1153,9 +1153,10 @@
   font-size: 12px;
   color: #bbb;
 }
-.ItemSlotPicker__spell-input,
-.ItemSlotPicker__name-input:focus {
-  outline: none;
+.ItemSlotPicker__spell-input:focus-visible,
+.ItemSlotPicker__spell-tradition:focus-visible,
+.ItemSlotPicker__name-input:focus-visible {
+  outline: 2px solid #F79639;
 }
 .ItemSlotPicker__spell-input {
   width: 100%;

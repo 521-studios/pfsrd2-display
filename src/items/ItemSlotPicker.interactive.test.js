@@ -41,6 +41,7 @@ it('2sbrn: the spell search asks again when a tradition is picked, and drops the
 
   await act(async () => document.querySelector('[data-testid="apply-spell"]').click())
   assert.deepStrictEqual([names(), el('spell-search').value, el('spell-tradition').value], [[], '', 'divine'])
+  assert.strictEqual(document.activeElement, el('item-slot-picker'))
   await set('spell-search', 'hea')
   await act(async () => answers[2].reject(new Error('503')))
   assert.deepStrictEqual(names(), [])
