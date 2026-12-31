@@ -482,6 +482,7 @@ function ItemDetail({ item }) {
     const params = new URLSearchParams({ q, limit: '10', ...(tradition && { tradition }) })
     params.append('type', 'spells')
     const res = await fetch(`${API}/search/suggest/unified?${params}`)
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
     return res.json()
   }, [])
 
