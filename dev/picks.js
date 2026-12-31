@@ -24,7 +24,22 @@ export function howMany({ min = 0, max, options = [] } = {}) {
 // Several are allowed and that many are picked, so the rest are off.
 export const isFull = (picks, { max, options = [] } = {}) => max > 1 && picks.size >= max && max < options.length
 
-export const optionName = (o, i) => o.name || o.item?.name || o.effects?.[0]?.item?.name || `Option ${i + 1}`
+// The options in use (indices): the answer's, or while there's none the default, which the rules API applies (s91x5).
+export function pickedOptions({ options = [] } = {}, answer) {
+  if (answer) return new Set(answer.option_indices)
+  const i = options.findIndex((o) => o.default)
+  return new Set(i < 0 ? [] : [i])
+}
+
+// A template's answers with one selection's changed: in the template's order, empty ones dropped.
+const isAnswered = (a) => a.option_indices?.length || a.spell_swaps?.length || a.skill || a.effects?.length
+export const withAnswer = (selections, answers, id, change) => selections
+  .map((sel) => ({ id: sel.id, ...answers.find((a) => a.id === sel.id), ...(sel.id === id && change) }))
+  .filter(isAnswered)
+
+// An option with no name of its own has that of the first thing it adds.
+const ownName = (o) => o.name || o.names?.join(', ') || o.item?.name || (o.effects || []).map(ownName).find(Boolean)
+export const optionName = (o, i) => ownName(o) || `Option ${i + 1}`
 
 // The abilities an option adds that have words to read. One with no words has those of the rule it names.
 const said = (a) => a.text || a.effect || a.trigger
