@@ -1,0 +1,22 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { placeFor, replay } from './stack.js'
+
+const entry = (name, selections = []) => ({ template: { name }, selections })
+const apply = async (creature, { template, selections }) => ({ creature: `${creature}>${template.name}${selections.join('')}` })
+
+test('a template goes under the first Elite or Weak, which go last themselves', () => {
+  const stack = ['Ghoul', 'Elite', 'Weak'].map((n) => entry(n))
+  assert.equal(placeFor(stack, { name: 'Vampire' }), 1)
+  assert.equal(placeFor(stack, { name: 'Elite' }), 3)
+  assert.equal(placeFor(stack.slice(0, 1), { name: 'Vampire' }), 1)
+  assert.equal(placeFor([], { name: 'Vampire' }), 0)
+})
+
+test('replay applies each entry over the one before, keeping what was picked and the layers under it', async () => {
+  const kept = await replay('Goblin', [], [entry('Ghoul')], apply)
+  const stack = await replay('Goblin', kept, [entry('Vampire', [1]), entry('Elite')], apply)
+  assert.equal(stack[0], kept[0])
+  assert.deepEqual(stack.map((e) => e.creature), ['Goblin>Ghoul', 'Goblin>Ghoul>Vampire1', 'Goblin>Ghoul>Vampire1>Elite'])
+  assert.deepEqual(stack[1].selections, [1])
+})

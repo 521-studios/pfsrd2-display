@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { togglePick, howMany, isFull, onlyOne, optionName, readable } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, readable } from './picks.js'
 
 const press = (rule, ...presses) => [...presses.reduce((picks, i) => togglePick(picks, i, rule), new Set())]
 const options = [{}, {}, {}]
@@ -38,6 +38,15 @@ test('a list says how many to choose', () => {
 
 test('an option is named for itself, or for what it adds', () => {
   assert.deepStrictEqual([{ name: 'A', item: { name: 'B' } }, { item: { name: 'B' } }, { effects: [{ item: { name: 'C' } }] }, {}].map(optionName), ['A', 'B', 'C', 'Option 4'])
+  // As the Skeleton's and the cryptids' are written (vcy5r).
+  const mindless = { effects: [{ name: 'Mindless', operation: 'add_item' }, { item: { name: 'mental' } }] }
+  assert.deepStrictEqual([mindless, { names: ['Howl'] }, { effects: [{ operation: 'fill' }, { names: ['Howl', 'Stench'] }] }].map(optionName), ['Mindless', 'Howl', 'Howl, Stench'])
+})
+
+test('until a list is answered, its default is picked', () => {
+  const list = { options: [{}, { default: true }] }
+  const picked = (...args) => [...pickedOptions(...args)]
+  assert.deepStrictEqual([picked(list), picked(list, { option_indices: [0] }), picked(list, { skill: 'Arcana' }), picked({ options }), picked()], [[1], [0], [], [], []])
 })
 
 test("an ability with no words of its own has those of the rule it names; what isn't an ability has none", () => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useId, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   CreatureStatBlock,
@@ -15,7 +15,6 @@ import {
   applyTemplate,
   mergePatches,
   appliedTemplates as buildAppliedTemplates,
-  parseMultipartResponse,
   fetchEligible,
   applyItemEffect,
   mergeItemPatches,
@@ -26,7 +25,8 @@ import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
 import AppMenu from './AppMenu.jsx'
 import * as auth from './auth.js'
-import { togglePick, howMany, isFull, onlyOne, optionName } from './picks.js'
+import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions } from './picks.js'
+import { placeFor, replay } from './stack.js'
 import OptionWords from './OptionWords.jsx'
 import '../styles/index.css'
 
@@ -51,10 +51,8 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// parseMultipartResponse now comes from the library (used by the selections flow
-// below). The signed POST to /templates/apply is shared by both flows: CloudFront
-// OAC with Lambda Function URLs requires the client to supply x-amz-content-sha256
-// for POSTs (CloudFront does not compute it).
+// CloudFront OAC with Lambda Function URLs requires the client to supply
+// x-amz-content-sha256 for POSTs (CloudFront does not compute it).
 async function sha256Hex(body) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))))
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -72,8 +70,23 @@ async function signedPost(path, body) {
   })
 }
 
+// A refusal throws the API's own reason.
 async function signedApplyPost(body) {
-  return signedPost('/templates/apply', body)
+  const res = await signedPost('/templates/apply', body)
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `apply failed: ${res.status}`)
+  return res
+}
+
+// One stack entry applied to a creature. Its own full entry is fetched once.
+async function applyEntry(creature, { template, selections, templateData }) {
+  const applied = await applyTemplate({
+    post: signedApplyPost,
+    get: templateData ? null : fetchJson,
+    creature,
+    templateGameId: entryKey(template),
+    selections,
+  })
+  return { ...applied, templateData: templateData || applied.templateData }
 }
 
 // --- Mode Toggle (creatures, items, rules) ---
@@ -627,11 +640,15 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [rolls, setRolls] = useState([])
   const [templateStack, setTemplateStack] = useState([])
 
-  // Monotonic sequence: only the latest in-flight selections apply may
-  // commit. Stack mutations (template apply/remove, creature or version
-  // change) bump it too, so a late response can never overwrite a newer
-  // stack. Every setTemplateStack reset below bumps this.
-  const selSeq = useRef(0)
+  // The choices being applied to the entry at index `at`: { at, choices, busy, error }. A failed one
+  // stays, so a choice that needs several picks can be finished.
+  const [draft, setDraft] = useState(null)
+  // Every change to the stack takes a number; an answer that comes back to a newer one is dropped.
+  const stackSeq = useRef(0)
+  const startChange = useCallback((nextDraft = null) => {
+    setDraft(nextDraft)
+    return ++stackSeq.current
+  }, [])
   // False from a creature or format pick until its stat block loads. The previous block
   // stays on screen meanwhile, and a template added to it would land on the new pick.
   const baseLoaded = useRef(false)
@@ -644,7 +661,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setVersions([])
     setSchemaVersion(null)
     setDefaultVersion(null)
-    selSeq.current++
+    startChange()
     baseLoaded.current = false
     setTemplateStack([])
     ;(async () => {
@@ -679,7 +696,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     let alive = true
     setLoading(true)
     setError(null)
-    selSeq.current++
+    startChange()
     baseLoaded.current = false
     setTemplateStack([])
     ;(async () => {
@@ -711,104 +728,42 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [tmplBusy, setTmplBusy] = useState(false)
   const handleApplyTemplate = useCallback(async (template) => {
     if (!baseLoaded.current) return
-    const seq = ++selSeq.current // invalidate in-flight selection applies
-    setSelError(null)
+    const seq = startChange()
     setTmplBusy(true)
     try {
-    // Use the current creature (last in stack, or original)
-    const currentCreature = templateStack.length > 0
-      ? templateStack[templateStack.length - 1].creature
-      : originalCreature
-
-    // Apply via the library (it owns the multipart parse); fetch the template's
-    // The library applies the template AND fetches its full entry (templateData)
-    // in one call — no separate fetch to keep in sync. signedApplyPost adds the
-    // OAC x-amz-content-sha256 header the library stays agnostic of.
-    const applied = await applyTemplate({
-      post: signedApplyPost,
-      get: fetchJson,
-      creature: currentCreature,
-      templateGameId: entryKey(template),
-    })
-
-    // The creature, its format or the stack changed meanwhile: this answer is for the old one.
-    if (seq !== selSeq.current) return
-    setTemplateStack((prev) => [
-      ...prev,
-      { template: { entry_id: template.entry_id, game_id: template.game_id, name: template.name }, ...applied, selections: [] },
-    ])
+      const at = placeFor(templateStack, template)
+      const added = { template: { entry_id: template.entry_id, game_id: template.game_id, name: template.name }, selections: [] }
+      const next = await replay(originalCreature, templateStack.slice(0, at), [added, ...templateStack.slice(at)], applyEntry)
+      // The creature, its format or the stack changed meanwhile: this answer is for the old one.
+      if (seq === stackSeq.current) setTemplateStack(next)
     } finally {
       setTmplBusy(false)
     }
-  }, [originalCreature, templateStack])
+  }, [originalCreature, templateStack, startChange])
 
   const handleRemoveLast = useCallback(() => {
-    selSeq.current++
-    setSelError(null)
+    startChange()
     setTemplateStack((prev) => prev.slice(0, -1))
-  }, [])
+  }, [startChange])
 
-  const [selBusy, setSelBusy] = useState(false)
-  const [selError, setSelError] = useState(null)
-  // Busy/error belong to the LATEST selections apply only — selApplyToken
-  // is bumped solely here, so a stale response (invalidated by a stack
-  // mutation) still clears the spinner unless a newer apply owns it.
-  const selApplyToken = useRef(0)
-  const handleApplySelections = useCallback(async (choices) => {
-    if (templateStack.length === 0) return
-    const seq = ++selSeq.current
-    const token = ++selApplyToken.current
-    setSelBusy(true)
-    setSelError(null)
+  const handleApplySelections = useCallback(async (at, choices) => {
+    const seq = startChange({ at, choices, busy: true })
     try {
-      const last = templateStack[templateStack.length - 1]
-      const base = templateStack.length > 1
-        ? templateStack[templateStack.length - 2].creature
-        : originalCreature
-      const applyBody = JSON.stringify({
-        creature: base,
-        template_game_id: entryKey(last.template),
-        selections: choices,
-      })
-      // Same signed POST as the template-apply flow, but the seq guard must sit
-      // BETWEEN the post and the parse, so this can't use the library's
-      // applyTemplate wholesale — it uses signedApplyPost + parseMultipartResponse.
-      const res = await signedApplyPost(applyBody)
-      if (seq !== selSeq.current) {
-        if (token === selApplyToken.current) setSelBusy(false)
-        return
-      }
-      if (!res.ok) {
-        let reason = `apply failed: ${res.status}`
-        try {
-          const body = await res.json()
-          if (body && body.error) reason = body.error
-        } catch { /* non-JSON error body */ }
-        throw new Error(reason)
-      }
-      const { patches, creature } = await parseMultipartResponse(res)
-      if (seq !== selSeq.current) {
-        if (token === selApplyToken.current) setSelBusy(false)
-        return
-      }
-      setTemplateStack((prev) => {
-        // identity guard: if the tail is no longer the entry this apply
-        // started from (template pushed/removed meanwhile), drop the result
-        if (prev.length === 0 || prev[prev.length - 1] !== last) return prev
-        return [...prev.slice(0, -1), { ...last, patches, creature, selections: choices }]
-      })
+      const [entry, ...above] = templateStack.slice(at)
+      const next = await replay(originalCreature, templateStack.slice(0, at), [{ ...entry, selections: choices }, ...above], applyEntry)
+      if (seq !== stackSeq.current) return
+      setTemplateStack(next)
+      setDraft(null)
     } catch (e) {
       console.error('Apply selections failed:', e)
-      if (seq === selSeq.current && token === selApplyToken.current) setSelError(String(e.message || e))
+      if (seq === stackSeq.current) setDraft({ at, choices, error: String(e.message || e) })
     }
-    if (token === selApplyToken.current) setSelBusy(false)
-  }, [templateStack, originalCreature])
+  }, [templateStack, originalCreature, startChange])
 
   const handleClearAll = useCallback(() => {
-    selSeq.current++
-    setSelError(null)
+    startChange()
     setTemplateStack([])
-  }, [])
+  }, [startChange])
 
   const handleRoll = useCallback((rollData) => {
     setRolls((prev) => [{ ...rollData, ts: Date.now() }, ...prev].slice(0, 20))
@@ -820,33 +775,22 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     if (!initialStack || initialStack.length === 0 || !originalCreature) return
     let cancelled = false
     ;(async () => {
-      const stack = []
-      let current = originalCreature
+      let stack = []
       for (const entry of initialStack) {
         try {
-          const applied = await applyTemplate({
-            post: signedApplyPost,
-            get: fetchJson,
-            creature: current,
-            templateGameId: entry.g,
-            selections: entry.s || [],
-          })
-          // The template's own full entry (templateData) carries its name — no
-          // separate /entries lookup needed.
-          const name = (applied.templateData && applied.templateData.name) || entry.g
-          stack.push({
-            template: { entry_id: applied.templateData?.['entry-id'], game_id: applied.templateData?.['game-id'] || entry.g, name },
-            ...applied,
-            selections: entry.s || [],
-          })
-          current = applied.creature
+          const { g, s } = entry
+          stack = await replay(originalCreature, stack, [{ template: { game_id: g }, selections: s || [] }], applyEntry)
+          // The template's own full entry (templateData) carries its name and ids.
+          const last = stack.at(-1)
+          const full = last.templateData
+          last.template = { entry_id: full?.['entry-id'], game_id: full?.['game-id'] || g, name: full?.name || g }
         } catch (e) {
           console.error('Deep-link restore stopped:', e)
           break
         }
       }
       if (!cancelled) {
-        selSeq.current++
+        startChange()
         setTemplateStack(stack)
         onInitialStackConsumed && onInitialStackConsumed()
       }
@@ -893,19 +837,18 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
             {/* Keyed on what the link encodes, so a shown fallback link never goes stale. */}
             <ShareLink key={`${entryKey(selected)}:${schemaVersion}:${templateStack.length}`} />
           </div>
-          {templateStack.length > 0 && (
+          {templateStack.map((entry, i) => (
             <SelectionsPanel
-              key={`${templateStack.length}-${entryKey(templateStack[templateStack.length - 1].template)}`}
-              entry={templateStack[templateStack.length - 1]}
-              baseCreature={templateStack.length > 1
-                ? templateStack[templateStack.length - 2].creature
-                : originalCreature}
-              onApplySelections={handleApplySelections}
-              busy={selBusy}
-              error={selError}
-              frozen={tmplBusy}
+              key={`${i}-${entryKey(entry.template)}`}
+              entry={entry}
+              answers={draft?.at === i ? draft.choices : entry.selections}
+              baseCreature={i > 0 ? templateStack[i - 1].creature : originalCreature}
+              onChange={(choices) => handleApplySelections(i, choices)}
+              busy={draft?.at === i && draft.busy}
+              error={draft?.at === i ? draft.error : null}
+              frozen={tmplBusy || (draft?.busy && draft.at !== i)}
             />
-          )}
+          ))}
           <TemplateBar
             edition={displayedCreature.edition}
             templateStack={templateStack}
@@ -962,7 +905,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
 
 
 // --- Selections Panel ---
-// Renders the engine's surfaced selections for the LAST applied template
+// Renders the engine's surfaced selections for one applied template
 // (patch doc "selections", engine contract: id + selection {options?,
 // min/max?, description?, constraint?}). Structured selects pick option
 // indices; descriptor selects (Air's spell swap) build client-computed
@@ -1069,8 +1012,7 @@ function SpellSwapBuilder({ baseCreature, selection, edition, swapped, onAdd }) 
     // the replacement entry. The client sends only names and ids.
     onAdd(
       { from: fromSpell, replacement_game_id: entryKey(chosen) },
-      `${fromSpell} → ${chosen.name.toLowerCase()} (${rankEntry ? rankEntry.label : rank})`,
-      fromSpell
+      `${fromSpell} → ${chosen.name.toLowerCase()} (${rankEntry ? rankEntry.label : rank})`
     )
     setFromSpell(''); setReplacement(null)
   }
@@ -1267,90 +1209,24 @@ function SkillChoiceInput({ id, value, disabled, onCommit }) {
   )
 }
 
-function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, frozen }) {
-  const selections = (entry && entry.patches && entry.patches.selections) || []
-  const [picks, setPicks] = useState({})       // id -> Set(option index)
-  const [swaps, setSwaps] = useState({})       // id -> [{swap, label, from}]
-  const [skills, setSkills] = useState({})     // id -> chosen skill name
+// An answer carries only the new spell's id, so its words are kept from when it was picked.
+const swapWords = new Map()
+const swapKey = (swap) => JSON.stringify(swap)
 
-  // Deep-link restore: the stack entry carries applied selections but the
-  // panel starts empty — without rehydration the first live-apply after a
-  // restore would silently wipe them. Seed once per entry when local state
-  // is empty. Legacy entries carrying raw effects can't be rebuilt into
-  // chips; they are left applied and untouched.
-  useEffect(() => {
-    if (Object.keys(picks).length || Object.keys(swaps).length || Object.keys(skills).length) return
-    const restored = entry && entry.selections
-    if (!restored || !restored.length) return
-    const nextPicks = {}
-    const nextSwaps = {}
-    const nextSkills = {}
-    for (const c of restored) {
-      if (c.option_indices && c.option_indices.length) nextPicks[c.id] = new Set(c.option_indices)
-      if (c.spell_swaps && c.spell_swaps.length) {
-        nextSwaps[c.id] = c.spell_swaps.map((sw) => ({
-          swap: sw, from: sw.from, label: `${sw.from} → (restored swap)`,
-        }))
-      }
-      if (c.skill) nextSkills[c.id] = c.skill
-    }
-    if (Object.keys(nextPicks).length) setPicks(nextPicks)
-    if (Object.keys(nextSwaps).length) setSwaps(nextSwaps)
-    if (Object.keys(nextSkills).length) setSkills(nextSkills)
-  }, [entry])
+const isAnswered = (a) => a.option_indices?.length || a.spell_swaps?.length || a.skill || a.effects?.length
 
+// Every pick applies at once, so the stat block always shows what the panel does.
+function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, frozen }) {
+  const uid = useId() // the same template can be on a creature twice
+  const selections = entry.patches?.selections || []
   if (selections.length === 0) return null
 
-  // Selections apply LIVE: every pick toggle and swap add/remove re-applies
-  // the template immediately, so the stat block always reflects the panel.
-  // (A separate "apply" click proved to be a UX trap — swaps looked added
-  // but the stat block never changed until the extra click.)
-  const buildChoicesFrom = (picksV, swapsV, skillsV) => {
-    const choices = []
-    for (const sel of selections) {
-      const idxs = [...(picksV[sel.id] || [])]
-      const sws = (swapsV[sel.id] || []).map((s) => s.swap)
-      const skill = (skillsV[sel.id] || '').trim()
-      if (idxs.length || sws.length || skill) {
-        const c = { id: sel.id }
-        if (idxs.length) c.option_indices = idxs.sort((a, b) => a - b)
-        if (sws.length) c.spell_swaps = sws
-        if (skill) c.skill = skill
-        choices.push(c)
-      }
-    }
-    return choices
-  }
-
-  const toggle = (id, idx, rule) => {
+  const answerTo = (id) => answers.find((a) => a.id === id)
+  const answer = (id, change) => {
     if (frozen) return
-    const cur = picks[id] || new Set()
-    const now = togglePick(cur, idx, rule)
-    if (now === cur) return
-    const next = { ...picks, [id]: now }
-    setPicks(next)
-    onApplySelections(buildChoicesFrom(next, swaps, skills))
-  }
-
-  const addSwap = (id, record) => {
-    if (frozen) return
-    const next = { ...swaps, [id]: [...(swaps[id] || []), record] }
-    setSwaps(next)
-    onApplySelections(buildChoicesFrom(picks, next, skills))
-  }
-
-  const removeSwap = (id, i) => {
-    if (frozen) return
-    const next = { ...swaps, [id]: swaps[id].filter((_, j) => j !== i) }
-    setSwaps(next)
-    onApplySelections(buildChoicesFrom(picks, next, skills))
-  }
-
-  const commitSkill = (id, value) => {
-    if (frozen) return
-    const next = { ...skills, [id]: value }
-    setSkills(next)
-    onApplySelections(buildChoicesFrom(picks, swaps, next))
+    onChange(selections
+      .map((sel) => ({ id: sel.id, ...answerTo(sel.id), ...(sel.id === id && change) }))
+      .filter(isAnswered))
   }
 
   return (
@@ -1360,11 +1236,16 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
         const opts = sel.selection?.options || []
         const max = sel.selection?.max
         const many = howMany(sel.selection)
-        const picked = picks[sel.id] || new Set()
+        const picked = pickedOptions(sel.selection, answerTo(sel.id))
         const full = isFull(picked, sel.selection)
+        const swaps = answerTo(sel.id)?.spell_swaps || []
+        const pick = (i) => {
+          const now = togglePick(picked, i, sel.selection)
+          if (now !== picked) answer(sel.id, { option_indices: [...now].sort((a, b) => a - b) })
+        }
         return (
-          <div key={sel.id} role="group" aria-labelledby={`pick-${sel.id}`} style={styles.selectionBlock}>
-            <div id={`pick-${sel.id}`} style={styles.selectionDesc}>
+          <div key={sel.id} role="group" aria-labelledby={`${uid}${sel.id}`} style={styles.selectionBlock}>
+            <div id={`${uid}${sel.id}`} style={styles.selectionDesc}>
               <Markdown text={[
                 sel.selection?.description || sel.selection?.action || sel.change_category,
                 sel.selection?.constraint ? `— ${sel.selection.constraint}` : '',
@@ -1373,10 +1254,10 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
             </div>
             {sel.selection?.action === 'choose_skill' ? (
               <SkillChoiceInput
-                id={sel.id.replace(/\W/g, '-')}
-                value={skills[sel.id] || ''}
+                id={`${uid}${sel.id}`.replace(/\W/g, '-')}
+                value={answerTo(sel.id)?.skill || ''}
                 disabled={frozen}
-                onCommit={(v) => commitSkill(sel.id, v)}
+                onCommit={(skill) => answer(sel.id, { skill })}
               />
             ) : opts.length > 0 ? (
               <>
@@ -1388,10 +1269,10 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
                     <label className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
                       <input
                         type={onlyOne(sel.selection) ? 'radio' : 'checkbox'}
-                        name={sel.id}
+                        name={`${uid}${sel.id}`}
                         checked={picked.has(i)}
                         disabled={off}
-                        onChange={() => toggle(sel.id, i, sel.selection)}
+                        onChange={() => pick(i)}
                       />
                       {name}
                     </label>
@@ -1410,15 +1291,18 @@ function SelectionsPanel({ entry, baseCreature, onApplySelections, busy, error, 
                   baseCreature={baseCreature}
                   selection={sel.selection}
                   edition={baseCreature && baseCreature.edition}
-                  swapped={(swaps[sel.id] || []).map((sw) => sw.from)}
-                  onAdd={(swap, label, from) => addSwap(sel.id, { swap, label, from })}
+                  swapped={swaps.map((sw) => sw.from)}
+                  onAdd={(swap, words) => {
+                    swapWords.set(swapKey(swap), words)
+                    answer(sel.id, { spell_swaps: [...swaps, swap] })
+                  }}
                 />
-                {(swaps[sel.id] || []).map((sw, i) => (
+                {swaps.map((sw, i) => (
                   <div key={i} style={styles.selectionNote}>
-                    {sw.label}{' '}
+                    {swapWords.get(swapKey(sw)) || `${sw.from} → (restored swap)`}{' '}
                     <button
                       style={styles.rollLogClear}
-                      onClick={() => removeSwap(sel.id, i)}
+                      onClick={() => answer(sel.id, { spell_swaps: swaps.filter((_, j) => j !== i) })}
                     >
                       remove
                     </button>

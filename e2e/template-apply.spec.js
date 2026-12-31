@@ -139,6 +139,57 @@ test('a list that needs exactly one uses radio buttons', async ({ page }) => {
   await expect(spores).not.toBeChecked()
 })
 
+const tags = (page) => page.getByTestId('template-tag').evaluateAll((els) => els.map((e) => e.firstChild.textContent.trim()))
+const statText = (page) => page.getByTestId('stat-block').innerText()
+
+// n84cq: added on top of Elite, a template's DCs and damage missed Elite's change.
+test('a template added after Elite goes under it, with the same numbers, and its choices still work', async ({ page }) => {
+  const dragon = '/?creature=47f53dede945fa6055ffe427092bb39e' // Ancient Horned Dragon
+  await page.goto(dragon, { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Dragon, Horned/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(1)
+  await applyTemplate(page, /^Elite$/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(2)
+  const [wanted, link] = [await statText(page), page.url()]
+
+  await page.goto(dragon, { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Elite$/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(1)
+  await applyTemplate(page, /^Dragon, Horned/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(2)
+  expect(await tags(page)).toEqual(['Dragon, Horned', 'Elite'])
+  expect(await statText(page)).toBe(wanted)
+  expect(page.url()).toBe(link)
+
+  const spores = page.getByRole('checkbox', { name: 'Invigorating Spores', exact: true })
+  await spores.click()
+  await expect(page.getByTestId('stat-block')).toContainText('Invigorating Spores')
+  await expect(page.getByText('Applying…')).toHaveCount(0)
+  expect(await tags(page)).toEqual(['Dragon, Horned', 'Elite'])
+  await applyTemplate(page, /^Weak$/)
+  await expect(page.getByTestId('template-tag')).toHaveCount(3)
+  await expect(spores).toBeChecked()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.getByTestId('template-tag')).toHaveCount(3)
+  await expect(spores).toBeChecked()
+})
+
+// s91x5, vcy5r
+test("the Skeleton's default choice shows as picked, and the other is called Mindless", async ({ page }) => {
+  const goblin = await findEntry(page, 'monsters', 'Goblin Warrior', 'legacy')
+  await page.goto(`/?creature=${goblin.entry_id}`, { waitUntil: 'domcontentloaded' })
+  await applyTemplate(page, /^Skeleton$/)
+  const [mindless, necril] = ['Mindless', 'Necril'].map((name) => page.getByRole('radio', { name, exact: true }))
+  await expect(necril).toBeChecked()
+  await expect(mindless).not.toBeChecked()
+  await mindless.click()
+  await expect(mindless).toBeChecked()
+  await expect(necril).not.toBeChecked()
+  await expect(page.getByText('Applying…')).toHaveCount(0)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(mindless).toBeChecked()
+})
+
 // The entry of this type, name and edition, from the search API.
 const findEntry = async (page, type, name, edition) => {
   const res = await page.request.get(`/api/pfsrd2/search?${new URLSearchParams({ type, q: name, edition, limit: '50' })}`)
