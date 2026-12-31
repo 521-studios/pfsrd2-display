@@ -10,6 +10,7 @@ import {
   SpellCard,
   SkillCard,
   EntryCard,
+  ENTRY_KINDS,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -167,8 +168,8 @@ function SearchPanel({ onSelect, mode, onModeChange, phone }) {
 // exist only at schema 1.0, so the fetch names no version.
 const RULE_TYPES = ['conditions', 'spells', 'skills']
 const RULE_CARDS = {
-  Conditions: ConditionCard, Spells: SpellCard, Skills: SkillCard,
-  Feats: EntryCard, Actions: EntryCard, Traits: EntryCard, MonsterAbilities: EntryCard,
+  Conditions: ConditionCard, Spells: SpellCard, Rituals: SpellCard, Skills: SkillCard,
+  ...Object.fromEntries(ENTRY_KINDS.map((k) => [k, EntryCard])),
 }
 
 function RulesPanel({ onSelect, mode, onModeChange, phone }) {

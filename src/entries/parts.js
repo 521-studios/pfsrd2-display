@@ -25,6 +25,14 @@ export function Line({ parts, links }) {
   )
 }
 
+// The entry's own text, in paragraphs.
+export const Prose = ({ of }) => (of?.text ? <RuleHost><Markdown text={of.text} links={of.links} block /></RuleHost> : null)
+
+// A title inside a card, over the lines that follow it.
+export const Heading = ({ children }) => (
+  <div className="Monster__entry-line" role="heading" aria-level={3}><strong className="Monster__ability-name">{children}</strong></div>
+)
+
 const DEGREES = [
   ['critical_success', 'Critical Success'],
   ['success', 'Success'],
@@ -45,7 +53,10 @@ export function Degrees({ of }) {
 // "Heightened (+1) The damage increases by 2d6.", a line for each step.
 export function Heightened({ of }) {
   return (of.heightened || []).map((h, i) => (
-    <Line key={i} parts={[[heightenedLabel(h), h.text]]} links={h.links} />
+    <React.Fragment key={i}>
+      <Line parts={[[heightenedLabel(h), h.text]]} links={h.links} />
+      <Degrees of={h} />
+    </React.Fragment>
   ))
 }
 
@@ -55,7 +66,7 @@ function heightenedLabel(h) {
   return `${h.amp ? 'Amp ' : ''}Heightened (${step})`
 }
 
-function ordinal(n) {
+export function ordinal(n) {
   const v = n % 100
   const suffix = v >= 11 && v <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'
   return `${n}${suffix}`
@@ -73,6 +84,8 @@ export function sampleTasks(tasks) {
     .join('; ')
 }
 
+Prose.propTypes = { of: PropTypes.object }
+Heading.propTypes = { children: PropTypes.node }
 Line.propTypes = { parts: PropTypes.array.isRequired, links: PropTypes.array }
 Degrees.propTypes = { of: PropTypes.object }
 Heightened.propTypes = { of: PropTypes.object.isRequired }

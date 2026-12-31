@@ -96,8 +96,9 @@ sent them. The host keeps the setting; `besideEdition` puts a node on the toggle
 entry); a consumer picks the card by `data['game-obj']`. A remastered spell
 shows its actions by the name and a "Defense" line; a legacy one, a Cast line
 and "Saving Throw". See the harness's Rules mode for the wiring.
-`EntryCard` is the plain card for feats, actions, traits and monster abilities
-(`Feats` / `Actions` / `Traits` / `MonsterAbilities`); a new kind goes in its `KINDS`. Classes:
+`SpellCard` draws rituals too (`Rituals`). `EntryCard` is the plain card for the rest:
+feats, actions, traits, deities, backgrounds and so on; `ENTRY_KINDS` lists its game-objs.
+A new kind goes in `src/entries/entryKinds.js`. Classes:
 `.Monster__entry-line` (a labelled line), `.Monster__entry-action` and
 `-action-name` (a skill action).
 
