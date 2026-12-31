@@ -24,5 +24,9 @@ describe('Items line: what a rune was made for (aafrv)', () => {
   it('leaves other names, and odd data, as they are', () => {
     assert.equal(line({ name: 'dragon-bane blade', runes: [rune()] }, { name: 'rope', runes: 'x' }, { name: 'bane axe', runes: [null, rune({ creature_trait: [] }), rune({ creature_trait: 3 })] }),
       'Items dragon-bane blade, rope, bane axe')
+    assert.equal(line({ name: 'full plate', runes: [{ choices: 'fire' }, { choices: null }] }), 'Items full plate')
+  })
+  it('isn’t said twice when the name has it', () => {
+    assert.equal(line({ name: 'energy-resistant (fire) full plate', runes: [rune({ damage_type: 'fire' })] }), 'Items energy-resistant (fire) full plate')
   })
 })
