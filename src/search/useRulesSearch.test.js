@@ -6,12 +6,14 @@ import React, { act } from 'react'
 const dom = new JSDOM('<!doctype html><html><body></body></html>')
 globalThis.window = dom.window
 globalThis.document = dom.window.document
+if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator // Node 20 (CI)
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
 const { default: useRulesSearch } = await import('./useRulesSearch.js')
 after(() => {
   delete globalThis.window
   delete globalThis.document
+  if (globalThis.navigator === dom.window.navigator) delete globalThis.navigator
   dom.window.close()
 })
 
