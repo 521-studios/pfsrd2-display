@@ -70,6 +70,17 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
     await s.close()
   })
 
+  it('a row with several counterparts names each, opens the one pressed, and marks the open one', async () => {
+    const wish = { entry_id: 'wi', name: 'Wish', type: 'spells', level: 10, edition: 'legacy' }
+    const miracle = { entry_id: 'mi', name: 'Miracle', type: 'spells', level: 10, edition: 'legacy' }
+    const manifestation = { entry_id: 'ma', name: 'Manifestation', type: 'spells', level: 10, edition: 'remastered' }
+    const s = await open((props) => <CreatureSearch {...props} current="mi" search={async () => [{ ...manifestation, alternates: [wish, miracle] }]} />)
+    assert.deepStrictEqual(s.other(), ['↔ Wish (legacy)', '↔ Miracle (legacy) · open'])
+    await s.click(s.all('search-result-alternate')[1])
+    assert.deepStrictEqual(s.seen.picked, [{ ...miracle, alternates: [manifestation, wish] }])
+    await s.close()
+  })
+
   it('without the props, there is no toggle and the rows are as the search sent them', async () => {
     const s = await open((props) => <CreatureSearch {...props} />)
     assert.deepStrictEqual(s.names(), ['Force Barrage', 'Drow Fighter', 'Goblin Club'])
@@ -118,6 +129,18 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
     assert.deepStrictEqual(leadWith(row, 'legacy'), { ...missile, alternate: { ...barrage, matched_variant: 'x' } })
     assert.strictEqual(leadWith(row, 'remastered'), row)
     assert.strictEqual(leadWith(drow, 'remastered'), drow)
+  })
+
+  it('leadWith takes a list: the first half of the edition on top, the rest under it, never one marked as not fitting', () => {
+    const [wish, miracle] = [{ name: 'Wish', edition: 'legacy' }, { name: 'Miracle', edition: 'legacy' }]
+    const manifestation = { name: 'Manifestation', edition: 'remastered' }
+    const row = { ...manifestation, alternates: [wish, miracle] }
+    assert.deepStrictEqual(leadWith(row, 'legacy'), { ...wish, alternates: [manifestation, miracle] })
+    assert.strictEqual(leadWith(row, 'remastered'), row)
+    const lead = (r, edition) => leadWith(r, edition).name
+    assert.strictEqual(lead({ ...manifestation, alternates: [{ ...wish, fits: false }, miracle] }, 'legacy'), 'Miracle')
+    assert.strictEqual(lead({ ...manifestation, fits: false, alternates: [wish] }, 'remastered'), 'Wish')
+    assert.strictEqual(leadFor({ ...manifestation, fits: false, alternates: [wish] }, undefined).name, 'Manifestation')
   })
 
   it('a trait or level filter that fits one half only makes that half lead', () => {
