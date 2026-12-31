@@ -274,17 +274,22 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
   const [query, setQuery] = useState('')
   const [tradition, setTradition] = useState('')
   const [results, setResults] = useState([])
+  const [note, setNote] = useState(null) // the last search found nothing, or failed
   const asked = useRef(0) // an answer to an older search is dropped
   const excluded = (spells.excluded_types || []).join(', ')
 
   const runSearch = async (q, trad) => {
     setQuery(q)
     setTradition(trad)
+    setNote(null)
     const seq = ++asked.current
     if (!searchSpells || q.trim().length < 2) { setResults([]); return }
     let found = []
-    try { found = (await searchSpells(q, trad ? { tradition: trad } : {})) || [] } catch { /* shows none */ }
-    if (seq === asked.current) setResults(found)
+    let said = { role: 'status', text: `No ${trad ? `${trad} ` : ''}spell matches “${q.trim()}”.` }
+    try { found = (await searchSpells(q, trad ? { tradition: trad } : {})) || [] } catch { said = { role: 'alert', text: "Couldn't search the spells. Try again." } }
+    if (seq !== asked.current) return
+    setResults(found)
+    if (!found.length) setNote(said)
   }
 
   return (
@@ -322,6 +327,7 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
             <option value="">Any tradition</option>
             {['Arcane', 'Divine', 'Occult', 'Primal'].map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
           </select>
+          {note && <p role={note.role} className="ItemSlotPicker__empty ItemSlotPicker__spell-note">{note.text}</p>}
           {results.length > 0 && (
             <ul className="ItemSlotPicker__spell-results">
               {results.map((s) => (

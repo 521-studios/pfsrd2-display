@@ -1049,7 +1049,8 @@
   .ItemSlotPicker__filter,
   .ItemSlotPicker__name-input,
   .ItemSlotPicker__spell-input,
-  .ItemSlotPicker__spell-tradition {
+  .ItemSlotPicker__spell-tradition,
+  .ItemSlotPicker__spell-option {
     min-height: 44px;
   }
 }
@@ -1181,6 +1182,9 @@
   border: 1px solid #777;
   border-radius: 3px;
   color: #e0e0e0;
+}
+.ItemSlotPicker__spell-note {
+  flex-basis: 100%;
 }
 .ItemSlotPicker__spell-results {
   flex-basis: 100%;
