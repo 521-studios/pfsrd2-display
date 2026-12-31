@@ -7,7 +7,8 @@ import { leadFor } from './editions'
 //
 // The app owns the data: `search(query, filters)` resolves to an array, all there is. With
 // `limit` it's `search(query, filters, { limit, offset, counts })` and may resolve to
-// { results, total, counts }.
+// { results, total, counts }. `counts` is passed on as given, with the first page only: one
+// group of types per button (the API's keys), as adding types up counts a pair twice.
 export default function useRulesSearch({ search, filters, edition, limit, counts: wantCounts, minChars = 2, debounceMs = 250, resetKey }) {
   const [query, setQuery] = useState('')
   const [found, setFound] = useState({ rows: [] })
@@ -31,6 +32,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     latest.current = { search, filters }
   })
   const filtersKey = filters ? JSON.stringify(filters) : ''
+  const countsKey = JSON.stringify(wantCounts)
   // An active filter lets the search run on an empty or short query.
   const hasActiveFilter =
     !!filters &&
@@ -38,7 +40,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
 
   const ask = async (offset) => {
     const { search: run, filters: f } = latest.current
-    const data = await (limit ? run(query, f, { limit, offset, counts: !!wantCounts && !offset }) : run(query, f))
+    const data = await (limit ? run(query, f, { limit, offset, counts: offset ? undefined : wantCounts }) : run(query, f))
     const rows = Array.isArray(data) ? data : data?.results
     // An error body or a web page isn't an empty list.
     if (!Array.isArray(rows)) throw new TypeError('search() must resolve to an array or { results }')
@@ -71,7 +73,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
       }
     }, debounceMs)
     return () => clearTimeout(timer) // a new keystroke cancels the pending search
-  }, [query, minChars, debounceMs, filtersKey, hasActiveFilter, limit, wantCounts]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, minChars, debounceMs, filtersKey, hasActiveFilter, limit, countsKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMore = found.total > found.rows.length
   // While a new search is on its way the rows are the old query's, so they get no next page.

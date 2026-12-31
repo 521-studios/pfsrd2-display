@@ -39,7 +39,7 @@ describe('useRulesSearch', () => {
   it('pages through { results, total, counts }, asking for counts once', async () => {
     const asked = []
     const all = rows('a', 'b', 'c', 'd', 'e')
-    const s = await use({ limit: 2, counts: true, filters: { types: ['spells'] }, search: async (q, f, page) => {
+    const s = await use({ limit: 2, counts: ['monsters,npcs', 'spells'], filters: { types: ['spells'] }, search: async (q, f, page) => {
       asked.push([q, f, page])
       return { results: all.slice(page.offset, page.offset + page.limit), total: 5, ...(page.counts && { counts: { spells: 5 } }) }
     } })
@@ -50,7 +50,7 @@ describe('useRulesSearch', () => {
     assert.deepStrictEqual([s.names(), s.at().counts, s.at().hasMore], [['a', 'b', 'c', 'd', 'e'], { spells: 5 }, false])
     await s.more()
     const paged = asked.filter(([q]) => q === 'ab')
-    assert.deepStrictEqual(paged.map(([, , p]) => [p.offset, p.counts]), [[0, true], [2, false], [4, false]])
+    assert.deepStrictEqual(paged.map(([, , p]) => [p.offset, p.counts]), [[0, ['monsters,npcs', 'spells']], [2, undefined], [4, undefined]])
     assert.deepStrictEqual(paged[1][1], { types: ['spells'] })
     await s.close()
   })
