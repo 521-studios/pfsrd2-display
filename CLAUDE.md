@@ -85,7 +85,9 @@ import '@521studios/pfsrd2-display/style.css'
 `/entries/<id>/full` with no version) in book order. Each takes `data` (the
 entry); a consumer picks the card by `data['game-obj']`. A remastered spell
 shows its actions by the name and a "Defense" line; a legacy one, a Cast line
-and "Saving Throw". See the harness's Rules mode for the wiring. Classes:
+and "Saving Throw". See the harness's Rules mode for the wiring.
+`EntryCard` is the plain card for feats, actions, traits and monster abilities
+(`Feats` / `Actions` / `Traits` / `MonsterAbilities`); a new kind goes in its `KINDS`. Classes:
 `.Monster__entry-line` (a labelled line), `.Monster__entry-action` and
 `-action-name` (a skill action).
 

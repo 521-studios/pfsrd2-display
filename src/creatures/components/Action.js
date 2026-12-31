@@ -22,6 +22,7 @@ const Action = props => {
     'Two to Three Actions': ['D', 'to', 'T'],
     'One to Three Actions': ['A', 'to', 'T'],
     'One or Two Actions': ['A', 'or', 'D'],
+    'Free Action or Single Action': ['F', 'or', 'A'],
     'Two or Three Actions': ['D', 'or', 'T'],
   }
   const range = ranges[name]
