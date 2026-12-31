@@ -44,7 +44,6 @@ export default function SpellCard({ data }) {
       ? <><Action name={action} />{components}</>
       : [cast.time, components && `(${components})`].filter(Boolean).join(' ')
 
-  const casters = s.secondary_casters
   const def = s.defense
   const defense = def && (def.save_type
     ? `${def.basic ? 'basic ' : ''}${SAVE_NAMES[def.save_type] || def.save_type}`
@@ -70,7 +69,7 @@ export default function SpellCard({ data }) {
         {access.filter(isTradition).map(([label, names]) => <Line key={label} parts={[[label, names]]} />)}
         <Line parts={[['Access', s.access]]} />
         <Line parts={[['Cast', castLine], ['Cost', s.cost], ['Trigger', s.trigger], ['Requirements', s.requirement]]} />
-        <Line parts={[['Secondary Casters', casters && [casters.text, casters.note && `(${casters.note})`].filter(Boolean).join(' ')]]} />
+        <Line parts={[['Secondary Casters', s.secondary_casters?.text]]} />
         <Line parts={[['Primary Check', s.primary_check?.text], ['Secondary Checks', s.secondary_checks?.text]]} links={[...(s.primary_check?.links || []), ...(s.secondary_checks?.links || [])]} />
         <Line parts={[['Range', s.range && s.range.text], ['Area', s.area && s.area.text], ['Targets', s.targets]]} />
         <Line parts={[[remastered ? 'Defense' : 'Saving Throw', defense], ['Duration', s.duration]]} />

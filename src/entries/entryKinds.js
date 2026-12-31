@@ -1,7 +1,6 @@
 import React from 'react'
 import Sections from '../creatures/components/Sections'
 import Markdown from '../shared/Markdown'
-import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
 import { capitalize } from '../shared/utils'
 import { Heading, Line, Prose, ordinal } from './parts'
@@ -73,7 +72,8 @@ function AncestryPage({ of: p }) {
   if (!p) return null
   return (
     <>
-      <RuleHost><Markdown text={p.summary} links={p.links} block /></RuleHost>
+      {/* Aiuvarin's text starts with its summary. */}
+      {p.text?.startsWith(p.summary) ? null : <Prose of={{ text: p.summary, links: p.links }} />}
       <Prose of={p} />
       <Bullets label="You Might..." of={p.you_might} />
       <Bullets label="Others Probably..." of={p.others_probably} />
@@ -135,8 +135,8 @@ export const KINDS = {
         <List label="Pantheons" of={e.pantheons} />
         <List label="Pantheon Members" of={e.pantheon_members} />
         <List label="Covenant Members" of={e.covenant_members} />
-        <Line parts={[['Edicts', e.edicts]]} />
-        <Line parts={[['Anathema', e.anathema]]} />
+        <Line parts={[['Edicts', e.edicts]]} links={e.links} />
+        <Line parts={[['Anathema', e.anathema]]} links={e.links} />
         <Line parts={[['Areas of Concern', e.areas_of_concern]]} />
         <Line parts={[['Alignment', e.alignment], ['Follower Alignments', withNote((e.follower_alignments || []).join(', '), e.follower_alignments_note)]]} />
         <Line parts={[['Religious Symbol', e.religious_symbol]]} />
