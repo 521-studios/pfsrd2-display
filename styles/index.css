@@ -1325,6 +1325,11 @@
 .Monster__entry-line {
   margin: 0.2rem 0;
 }
+
+/* As far from the line above as a paragraph is. */
+.Monster__entry-heading {
+  margin-top: 14px;
+}
 .Monster__affliction-body {
   margin-top: 0.3rem;
 }

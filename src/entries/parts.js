@@ -30,7 +30,7 @@ export const Prose = ({ of }) => (of?.text ? <RuleHost><Markdown text={of.text} 
 
 // A title inside a card, over the lines that follow it.
 export const Heading = ({ children }) => (
-  <div className="Monster__entry-line" role="heading" aria-level={3}><strong className="Monster__ability-name">{children}</strong></div>
+  <div className="Monster__entry-line Monster__entry-heading" role="heading" aria-level={3}><strong className="Monster__ability-name">{children}</strong></div>
 )
 
 const DEGREES = [

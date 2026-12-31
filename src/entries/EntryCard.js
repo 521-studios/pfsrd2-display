@@ -7,7 +7,7 @@ import Sections from '../creatures/components/Sections'
 import SourceLines from '../shared/SourceLines'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { Line, Degrees, Heightened, Prose, sampleTasks } from './parts'
-import { KINDS } from './entryKinds'
+import { Abilities, AfflictionLines, KINDS, levelled } from './entryKinds'
 
 // A plain card for rules entries that need no stat block of their own (rkqgy): feats,
 // actions, deities, backgrounds and the rest of KINDS. A book-order list of labelled lines,
@@ -15,7 +15,7 @@ import { KINDS } from './entryKinds'
 export default function EntryCard({ data }) {
   const display = useCardDisplay(data?.name)
   if (!data) return null
-  const { label, body, traits, before, after } = KINDS[data['game-obj']] || {}
+  const { label, body, traits, abilitiesFirst, before, after, end, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || {}
   const e = data[body] || data
   const kind = typeof label === 'function' ? label(e) : label
   const links = e.links
@@ -44,24 +44,19 @@ export default function EntryCard({ data }) {
         <Line parts={[['Frequency', e.frequency], ['Cost', e.cost]]} links={links} />
         <Line parts={[['Trigger', e.trigger]]} links={links} />
         <Line parts={[['Requirements', e.requirement]]} links={links} />
-        {before?.(e)}
+        {before?.(e, data)}
         <Prose of={e} />
-        {after?.(e)}
+        {after?.(e, data)}
         <Line parts={[['Effect', e.effect]]} links={links} />
-        <Line parts={[['Saving Throw', (e.saving_throw || []).map((s) => s.text).join(', ')], ['Maximum Duration', e.maximum_duration], ['Duration', e.duration]]} />
-        <Line parts={(e.stages || []).map((s) => [s.name, s.text])} links={links} />
+        <AfflictionLines of={e} />
         <Line parts={[[`Sample ${data.name} Tasks`, sampleTasks(e.sample_tasks)]]} />
         <Degrees of={e} />
         <Line parts={[['Special', e.special]]} links={links} />
         <Heightened of={e} />
-        {(e.abilities || []).map((a, i) => (
-          <React.Fragment key={i}>
-            <div className="Monster__abilities"><Ability ability={a} i={i} /></div>
-            <Sections sections={a.sections} />
-          </React.Fragment>
-        ))}
-        <Sections sections={e.sections} />
-        {e === data ? null : <Sections sections={data.sections} />}
+        {abilitiesFirst ? null : <Abilities of={e} />}
+        {e === data ? null : <Sections sections={levelled(e.sections)} />}
+        <DocumentSections sections={data.sections} />
+        {end?.(e, data)}
         <SourceLines sources={data.sources} />
       </div>
     </DisplayProvider>
