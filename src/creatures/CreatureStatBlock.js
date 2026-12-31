@@ -11,7 +11,7 @@ import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 const rendererFor = ({ schema_version }) =>
   parseFloat(schema_version) >= 1.3 ? CreatureStatBlockV1_3 : CreatureStatBlockV1_2
 
-const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, get, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, imageBaseUrl }) => {
+const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, get, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, openSections, imageBaseUrl }) => {
   if (!data) { return null }
 
   const changedPaths = useMemo(() => buildChangedPaths(patches, data), [patches, data])
@@ -28,6 +28,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     editNote: editNote || null,
     editing: editing || null,
     sectionEnd: sectionEnd || null,
+    openSections: Boolean(openSections),
     imageBaseUrl: imageBaseUrl || '',
     monsterName: data.name || '',
     changedPaths,
@@ -59,6 +60,7 @@ CreatureStatBlock.propTypes = {
   editNote: PropTypes.func, // (path) => 'check its numbers' | null
   editing: PropTypes.string, // the path whose editor is open
   sectionEnd: PropTypes.func, // (section) => a node to end that section or sidebar with, once it's open | null
+  openSections: PropTypes.bool, // its own sections and sidebars start open, for paper; the family's and templates' stay folded
   imageBaseUrl: PropTypes.string,
 }
 

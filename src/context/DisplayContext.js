@@ -15,6 +15,7 @@ const DisplayContext = createContext({
   editNote: null,
   editing: null,
   sectionEnd: null,
+  openSections: false,
   imageBaseUrl: '',
   monsterName: '',
   changedPaths: null,
