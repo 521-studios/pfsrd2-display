@@ -1295,6 +1295,8 @@ function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, 
                 {opts.map((opt, i) => {
                   const off = full && !picked.has(i)
                   const name = optionName(opt, i)
+                  // Needs a deity named with it, which only Monster Lab can do; the API refuses it bare (w6dve.9).
+                  if (opt.choose_deity) return <p key={i} style={styles.selectionNote}>{name}: Monster Lab can add this template with any deity.</p>
                   return (
                     <OptionWords key={i} option={opt} name={name}>
                     <label className="selection-option" style={{ ...styles.selectionOption, ...(off && styles.selectionOff) }}>
