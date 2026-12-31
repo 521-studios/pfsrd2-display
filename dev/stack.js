@@ -16,5 +16,16 @@ export async function replay(base, kept, entries, apply) {
   return stack
 }
 
+// The choices still being applied once entry i is taken off. The entry that was above it is
+// among them, with the choices it had, so everything from there up is applied again.
+export function picksWithout(stack, picks, i) {
+  const left = {}
+  for (const [k, choices] of Object.entries(picks)) {
+    if (+k !== i) left[+k > i ? k - 1 : k] = choices
+  }
+  if (i < stack.length - 1) left[i] ??= stack[i + 1].selections || []
+  return left
+}
+
 // The stack with some entries' choices replaced: { [index]: choices }.
 export const withPicks = (stack, picks) => stack.map((e, i) => (picks[i] ? { ...e, selections: picks[i] } : e))

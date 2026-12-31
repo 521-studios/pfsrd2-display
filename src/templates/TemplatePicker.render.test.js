@@ -52,19 +52,25 @@ describe('TemplatePicker (render)', () => {
     assert.match(html, /disabled/)
   })
 
-  it('renders a tag per applied stack entry; remove only on the last', () => {
+  it('renders a tag per applied stack entry, each with its remove', () => {
     const stack = [{ template: { name: 'Elite' } }, { template: { name: 'Fire' } }]
     const html = renderToStaticMarkup(
-      <TemplatePicker templates={templates} stack={stack} onApply={noop} onRemoveLast={noop} onClearAll={noop} />,
+      <TemplatePicker templates={templates} stack={stack} onApply={noop} onRemove={noop} onClearAll={noop} />,
     )
     assert.match(html, /Elite/)
     assert.match(html, /Fire/)
     assert.match(html, /Clear all/) // shown because stack length > 1
-    // exactly one remove hook (on the last tag)
-    assert.equal((html.match(/data-testid="template-remove"/g) || []).length, 1)
+    assert.equal((html.match(/data-testid="template-remove"/g) || []).length, 2)
+    assert.match(html, /aria-label="Remove Elite"/)
     // 1ro0: native buttons, so keyboard + screen readers can operate them
     assert.match(html, /<button type="button" class="TemplatePicker__remove" data-testid="template-remove" aria-label="Remove Fire">/)
     assert.match(html, /<button type="button" class="TemplatePicker__clear">Clear all<\/button>/)
+  })
+
+  it('reads out an error, and has no alert without one (0erc7)', () => {
+    const alert = (error) => renderToStaticMarkup(<TemplatePicker onApply={noop} error={error} />).match(/role="alert"[^>]*>([^<]*)/)?.[1]
+    assert.equal(alert('Try again.'), 'Try again.')
+    assert.equal(alert(null), undefined)
   })
 
   it('renders no stack region when nothing is applied', () => {
