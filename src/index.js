@@ -16,6 +16,7 @@ export { default as CreatureSearch } from './search/CreatureSearch'
 export { default as ItemSearch } from './search/ItemSearch'
 export { default as LabCreatureSearch } from './search/LabCreatureSearch'
 export { leadWith } from './search/editions'
+export { default as useRulesSearch } from './search/useRulesSearch'
 export { default as TemplatePicker } from './templates/TemplatePicker'
 export { default as ItemSlotPicker } from './items/ItemSlotPicker'
 export {

@@ -30,7 +30,7 @@ test('ESM entry resolves and exposes named exports', async () => {
   assert.strictEqual(typeof mod.HazardStatBlock, 'function', 'HazardStatBlock export missing')
   assert.strictEqual(typeof mod.AfflictionStatBlock, 'function', 'AfflictionStatBlock export missing')
   for (const c of ['ConditionCard', 'SpellCard', 'SkillCard']) assert.strictEqual(typeof mod[c], 'function', `${c} export missing`)
-  for (const fn of ['parseMultipartResponse', 'mergePatches', 'listTemplates', 'applyTemplate', 'fetchEligible', 'applyItemEffect', 'mergeItemPatches', 'customizedItem', 'entryKey', 'leadWith', 'packSize']) {
+  for (const fn of ['parseMultipartResponse', 'mergePatches', 'listTemplates', 'applyTemplate', 'fetchEligible', 'applyItemEffect', 'mergeItemPatches', 'customizedItem', 'entryKey', 'leadWith', 'useRulesSearch', 'packSize']) {
     assert.strictEqual(typeof mod[fn], 'function', `${fn} export missing`)
   }
 })
@@ -49,7 +49,7 @@ test('CJS entry resolves and exposes named exports', () => {
   assert.strictEqual(typeof mod.HazardStatBlock, 'function', 'HazardStatBlock export missing')
   assert.strictEqual(typeof mod.AfflictionStatBlock, 'function', 'AfflictionStatBlock export missing')
   for (const c of ['ConditionCard', 'SpellCard', 'SkillCard']) assert.strictEqual(typeof mod[c], 'function', `${c} export missing`)
-  for (const fn of ['parseMultipartResponse', 'mergePatches', 'listTemplates', 'applyTemplate', 'fetchEligible', 'applyItemEffect', 'mergeItemPatches', 'customizedItem', 'entryKey', 'leadWith', 'packSize']) {
+  for (const fn of ['parseMultipartResponse', 'mergePatches', 'listTemplates', 'applyTemplate', 'fetchEligible', 'applyItemEffect', 'mergeItemPatches', 'customizedItem', 'entryKey', 'leadWith', 'useRulesSearch', 'packSize']) {
     assert.strictEqual(typeof mod[fn], 'function', `${fn} export missing`)
   }
 })

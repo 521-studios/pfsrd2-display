@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useId, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { SAVE_NAMES } from '../shared/pf2e'
 import { entryKey } from '../shared/entryKey'
-import { EditionToggle, leadFor, swap } from './editions'
+import { EditionToggle, partners, promote } from './editions'
+import useRulesSearch from './useRulesSearch'
 
 // levelText is a row's level, or "min–max" for an item whose variants span levels
 // (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
@@ -45,10 +46,9 @@ function rawPrice(r) {
 // name, type, level, edition, alternate?}), so they differ only in BEM block name, test
 // ids, and placeholder. Not exported; use the presets.
 //
-// The library owns the timing (debounce + a monotonic stale-response guard); the
+// The library owns the timing (useRulesSearch); the
 // CONSUMER owns the data via `search(query, filters) => Promise<results[]>` (auth,
-// URL, which types). This is the one correct copy of the tricky async-ordering
-// logic. `filters` (optional) is an opaque object forwarded to search and, via its
+// URL, which types). `filters` (optional) is an opaque object forwarded to search and, via its
 // serialization, re-runs the query when a filter changes; `filterBar` renders
 // above the input (both supplied by the CreatureSearch/ItemSearch presets).
 
@@ -74,85 +74,18 @@ export default function TypeAhead({
   onEditionChange,
   besideEdition,
 }) {
-  const [query, setQuery] = useState('')
-  const [found, setResults] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const { query, setQuery, found, results, asked, loading, failed, clear } = useRulesSearch({ search, filters, edition, minChars, debounceMs, resetKey })
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
   const [active, setActive] = useState(-1)
   const listId = useId()
-  // A new resetKey drops the rows at once (in this render, not after the effect),
-  // keeping what's typed. It doesn't search again by itself: change `filters` with it
-  // (LabCreatureSearch's scope is in both).
-  const [shownKey, setShownKey] = useState(resetKey)
-  if (resetKey !== shownKey) {
-    setShownKey(resetKey)
-    setResults([])
-  }
   useEffect(() => setActive(-1), [found]) // not on a swap: the keyboard stays on the same pair
-  // Only the newest in-flight search may commit, so a slow early request can't
-  // overwrite a fast later one (out-of-order races).
-  const seq = useRef(0)
-  // Hold the latest `search` in a ref so an unmemoized callback prop doesn't
-  // re-run the effect (re-arming the debounce) on every consumer render.
-  const searchRef = useRef(search)
-  useEffect(() => {
-    searchRef.current = search
-  }, [search])
-  // Filters flow to search(query, filters) as the 2nd arg. A ref carries the
-  // latest value into the fetch; a serialized key drives re-search when a filter
-  // changes (so narrowing by trait/category re-queries the current text).
-  const filtersRef = useRef(filters)
-  useEffect(() => {
-    filtersRef.current = filters
-  }, [filters])
-  const filtersKey = filters ? JSON.stringify(filters) : ''
-  const results = useMemo(() => found.map((r) => leadFor(r, edition, filters)), [found, edition, filtersKey]) // eslint-disable-line react-hooks/exhaustive-deps -- filtersKey stands for filters
-  // Any active filter (a non-empty chip array, or a chosen category/subcategory)
-  // lets the search run on an empty/short query, so picking a filter populates the
-  // list without typing — the API returns matches for a filter-only query.
-  const hasActiveFilter =
-    !!filters &&
-    Object.values(filters).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))
-
-  useEffect(() => {
-    // Bump the token BEFORE the early-return: shortening the query below minChars
-    // must also invalidate any in-flight fetch, else its stale response would
-    // commit results for a query the input no longer shows.
-    const mine = ++seq.current
-    setFailed(false)
-    if (query.length < minChars && !hasActiveFilter) {
-      setResults([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    const timer = setTimeout(async () => {
-      try {
-        const data = await searchRef.current(query, filtersRef.current)
-        // An error body or a web page isn't an empty list.
-        if (!Array.isArray(data)) throw new TypeError('search() must resolve to an array')
-        if (mine === seq.current) setResults(data)
-      } catch {
-        if (mine === seq.current) {
-          setResults([])
-          setFailed(true)
-        }
-      } finally {
-        if (mine === seq.current) setLoading(false)
-      }
-    }, debounceMs)
-    return () => clearTimeout(timer) // a new keystroke cancels the pending fetch
-  }, [query, minChars, debounceMs, filtersKey, hasActiveFilter])
-
   // clearOnSelect: empty the box after a pick, for consumers that add several
   // results in a row. With a filter active the filter-only browse list refills.
   // An already-empty box keeps its list: nothing would refill it.
   const pick = (r) => {
     onSelect(r)
     if (clearOnSelect && query) {
-      setQuery('')
-      setResults([])
+      clear()
     }
   }
 
@@ -204,7 +137,7 @@ export default function TypeAhead({
       {filterBar}
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
-        {!loading && (query.length >= minChars || hasActiveFilter) && results.length === 0 && (
+        {!loading && asked && results.length === 0 && (
           <div className={`${block}__status`} role="status">{failed ? 'The search didn’t load. Type to try again.' : (query === '' && emptyText) || 'No results'}</div>
         )}
         {/* Announces the list opening to screen readers; not shown. */}
@@ -242,7 +175,7 @@ function TypeAheadResult({ id, selected, current, onHover, result, onSelect, blo
   const ref = useRef(null)
   const isOpen = (r) => current != null && !!r && entryKey(r) === current
   const open = <span className={`${block}__open`}> · open</span>
-  const marked = isOpen(result) || isOpen(result.alternate)
+  const marked = [result, ...partners(result)].some(isOpen)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
   }, [selected])
@@ -274,21 +207,22 @@ function TypeAheadResult({ id, selected, current, onHover, result, onSelect, blo
             zy2l: an item priced per variant gets its range (data-api #108). */}
         {priceText(result) ? ` · ${priceText(result)}` : ''}
       </div>
-      {result.alternate && (
+      {partners(result).map((half) => (
         // A real button so keyboard users can Tab to the other edition; the
         // listbox's arrow keys still move between rows only.
         <button
+          key={entryKey(half)}
           type="button"
           className={`${block}__alternate`}
           data-testid={`${resultTestId}-alternate`}
           onClick={(e) => {
             e.stopPropagation()
-            onSelect(swap(result)) // it carries its partner too
+            onSelect(promote(result, half)) // it carries the other half too
           }}
         >
-          ↔ {result.alternate.name} ({result.alternate.edition}){isOpen(result.alternate) && open}
+          ↔ {half.name} ({half.edition}){isOpen(half) && open}
         </button>
-      )}
+      ))}
     </div>
   )
 }
@@ -343,6 +277,7 @@ TypeAheadResult.propTypes = {
     level: PropTypes.number,
     edition: PropTypes.string,
     alternate: resultShape,
+    alternates: PropTypes.arrayOf(resultShape),
   }).isRequired,
   onSelect: PropTypes.func.isRequired,
   block: PropTypes.string.isRequired,
