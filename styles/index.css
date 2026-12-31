@@ -1050,6 +1050,7 @@
   color: #f79639;
 }
 .ItemSlotPicker__name-input {
+  min-width: 0; /* an input won't shrink below its own width otherwise */
   flex: 1;
   padding: 4px 8px;
   background: #1a1a1a;
