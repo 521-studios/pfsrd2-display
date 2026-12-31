@@ -177,3 +177,52 @@ describe('EntryCard (rkqgy)', () => {
 
   it('renders nothing without data', () => assert.equal(render(EntryCard, null), ''))
 })
+
+// Trimmed pfsrd2-data documents, one for each kind with lines of its own.
+describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
+  const card = (kind, name, body, doc) => text(render(EntryCard, { name, 'game-obj': kind, sources: src('Player Core', 35), ...body, ...doc }))
+  const n = (...names) => names.map((name) => ({ name }))
+
+  it('a deity: devotee benefits, a boon and a curse with their own source', () => {
+    const t = card('Deities', 'Abadar', { deity: {
+      text: 'God of cities.', category: { name: 'Gods of the Inner Sea' }, edicts: 'bring civilization', anathema: 'steal', areas_of_concern: 'cities', alignment: 'LN', follower_alignments: ['LG', 'LN'],
+      devotee_benefits: {
+        divine_attribute: ['Constitution', 'Intelligence'], divine_font: n('harm', 'heal'), divine_sanctification: { choice: 'can', options: ['holy', 'unholy'] }, divine_skill: n('Society'),
+        favored_weapon: n('crossbow'), favored_weapon_note: 'no bombs', domains: n('cities', 'earth'), alternate_domains: n('duty'),
+        cleric_spells: [{ level: 1, spell: { name: 'illusory object' } }, { level: 4, spell: { name: 'creation' }, note: 'metal only' }],
+      },
+      divine_intercession: { text: 'He weighs.', minor_boon: 'You win.', major_curse: 'You lose.', sources: src('Gods & Magic', 13) },
+    } })
+    assert.match(t, /AbadarDeity.*God of cities\..*Category Gods of the Inner Sea.*Edicts bring civilization.*Anathema steal.*Areas of Concern cities.*Alignment LN; Follower Alignments LG, LN.*Devotee Benefits.*Divine Attribute Constitution or Intelligence.*Divine Font harm or heal.*Divine Sanctification can choose holy or unholy.*Divine Skill Society.*Favored Weapon crossbow \(no bombs\).*Domains cities, earth.*Alternate Domains duty.*Cleric Spells 1st: illusory object, 4th: creation \(metal only\).*Divine Intercession.*He weighs\..*Minor Boon You win\..*Major Curse You lose\..*Gods &amp; Magic, pg\. 13.*Player Core, pg\. 35/)
+    assert.match(card('Deities', 'x', { deity: { devotee_benefits: { divine_sanctification: { choice: 'none' } } } }), /Divine Sanctification none/)
+  })
+
+  it('a background and a versatile heritage', () => {
+    const bg = card('Backgrounds', 'Brevic Noble', { background: { region: 'Brevoy', text: 'You are noble.', attribute_boosts: { text: 'Choose two.' }, benefits: { text: 'Choose a lineage.' }, options: [{ name: 'Garess', text: 'Strong.' }], reputation_points: '–1' } })
+    assert.match(bg, /Brevic NobleBackground.*Region Brevoy.*You are noble\..*Choose two\..*Choose a lineage\..*Garess Strong\..*Reputation Points –1/)
+    const aasimar = card('Heritages', 'Aasimar', { heritage: { name: 'Aasimar', text: 'You gain low-light vision.', traits: n('Uncommon'), ancestry_page: { summary: 'Born blessed.', text: 'They serve.', you_might: ['Smile.'], others_probably: ['Stare.'], traits: n('Uncommon', 'Celestial'), sections: [{ name: 'Society', text: 'x' }] } } })
+    assert.match(aasimar, /AasimarHeritage.*UncommonCelestial.*Born blessed\..*They serve\..*You Might\.\.\..*Smile\..*Others Probably\.\.\..*Stare\..*Society.*Aasimar Heritage.*You gain low-light vision\./)
+    assert.match(card('Heritages', 'House Drake', { heritage: { ancestry: { name: 'Dragonet' }, text: 'Blue.' } }), /Ancestry Dragonet.*Blue\./)
+  })
+
+  it('domains, planes, languages, deity categories and weapon groups', () => {
+    assert.match(card('Domains', 'Air', { domain: { text: 'Winds.', domain_spell: { name: 'Pushing Gust' }, advanced_domain_spell: { name: 'Disperse into Air' }, deities: n('Gozreh'), apocryphal: { text: 'In secret.', advanced_domain_spell: { name: 'Wind Whispers' } } } }),
+      /AirDomain.*Winds\..*Domain Spell Pushing Gust.*Advanced Domain Spell Disperse into Air.*Deities Gozreh.*Apocryphal Domain Spells.*In secret\..*Advanced Domain Spell Wind Whispers/)
+    const plane = (p) => card('Planes', 'P', { plane: p })
+    assert.match(plane({ plane_type: 'Dimension', category: 'Dimensions', divinities_unknown: true, native_inhabitants: n('angels') }), /PDimension.*Category Dimensions.*Divinities unknown.*Native Inhabitants angels/)
+    assert.match(plane({ alignment: 'NG', category: 'Outer', divinities: n('Desna', 'Shelyn') }), /PPlane.*Category Outer; Alignment NG.*Divinities Desna, Shelyn/)
+    assert.match(card('Languages', 'Jistka', { language: { regions: ['Saga Lands'] } }), /JistkaLanguage.*Region Saga Lands/)
+    assert.match(card('DeityCategories', 'Dragon Gods', { deity_category: { text: 'Mighty.', members: n('Apsu', 'Dahak') } }), /Deity Category.*Mighty\..*Deities Apsu, Dahak/)
+    assert.match(card('WeaponGroups', 'Bomb', { text: 'Splash more.' }), /BombWeapon Group.*Splash more\./)
+  })
+
+  it('a ritual is a spell card with casters, checks, degrees and its affliction', () => {
+    const t = text(render(SpellCard, { name: 'Plague Shot', edition: 'remastered', 'game-obj': 'Rituals', ritual: {
+      rank: 5, cast: { time: '4 hours' }, cost: '5 gp', secondary_casters: { text: '1', note: 'must be ill' }, primary_check: { text: 'Medicine (expert)' }, secondary_checks: { text: 'Warfare Lore' },
+      text: 'You infect it.', critical_success: 'Virulent.', failure: 'No effect.',
+      affliction: { name: 'Siege Sickness', level: 8, traits: [{ name: 'Disease' }], onset: '1 day', saving_throw: { text: 'DC 24 Fortitude' }, stages: [{ name: 'Stage 1', effect: 'sickened 2', duration: '1 day' }] },
+      heightened: [{ level: 6, text: 'More.', success: 'As before.' }], sections: [{ name: 'Notes', text: 'x' }],
+    } }))
+    assert.match(t, /Plague ShotRitual 5.*Cast 4 hours; Cost 5 gp.*Secondary Casters 1 \(must be ill\).*Primary Check Medicine \(expert\); Secondary Checks Warfare Lore.*You infect it\..*Critical Success Virulent\..*Failure No effect\..*Siege Sickness \(disease\).*Level 8; Saving Throw DC 24 Fortitude; Onset 1 day.*Stage 1 sickened 2 \(1 day\).*Heightened \(6th\) More\..*Success As before\..*Notes/)
+  })
+})

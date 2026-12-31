@@ -4,28 +4,20 @@ import Traits from '../creatures/components/Traits'
 import Action from '../creatures/components/Action'
 import Ability from '../creatures/components/Ability'
 import Sections from '../creatures/components/Sections'
-import Markdown from '../shared/Markdown'
-import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
-import { Line, Degrees, Heightened, sampleTasks } from './parts'
-
-// What each game-obj is called on its card, and where its rules are in the document.
-const KINDS = {
-  Feats: ['Feat', 'feat'],
-  Actions: ['Action', 'action'],
-  Traits: ['Trait'],
-  MonsterAbilities: ['Monster Ability'],
-}
+import { Line, Degrees, Heightened, Prose, sampleTasks } from './parts'
+import { KINDS } from './entryKinds'
 
 // A plain card for rules entries that need no stat block of their own (rkqgy): feats,
-// actions, traits and universal monster abilities. A book-order list of labelled lines,
+// actions, deities, backgrounds and the rest of KINDS. A book-order list of labelled lines,
 // then the text; whatever the entry lacks drops out.
 export default function EntryCard({ data }) {
   const display = useCardDisplay(data?.name)
   if (!data) return null
-  const [kind, body] = KINDS[data['game-obj']] || ['']
+  const { label, body, traits, before, after } = KINDS[data['game-obj']] || {}
   const e = data[body] || data
+  const kind = typeof label === 'function' ? label(e) : label
   const links = e.links
   // An archetype with a note gives the feat at another level than its own. The data lists
   // those levels for all its archetypes together, so with two it's one or the other.
@@ -44,7 +36,7 @@ export default function EntryCard({ data }) {
           <div className="Monster__level">{[kind, e.level].filter((x) => x != null).join(' ')}</div>
         </div>
         <hr />
-        <Traits traits={e.traits} />
+        <Traits traits={traits ? traits(e) : e.traits} />
         <Line parts={[[archetypes.length > 1 ? 'Archetypes' : 'Archetype', archetypes.join(', ')]]} />
         <Line parts={[['Access', e.access]]} links={links} />
         <Line parts={[['Prerequisites', e.prerequisite]]} links={links} />
@@ -52,7 +44,9 @@ export default function EntryCard({ data }) {
         <Line parts={[['Frequency', e.frequency], ['Cost', e.cost]]} links={links} />
         <Line parts={[['Trigger', e.trigger]]} links={links} />
         <Line parts={[['Requirements', e.requirement]]} links={links} />
-        <RuleHost><Markdown text={e.text} links={links} block /></RuleHost>
+        {before?.(e)}
+        <Prose of={e} />
+        {after?.(e)}
         <Line parts={[['Effect', e.effect]]} links={links} />
         <Line parts={[['Saving Throw', (e.saving_throw || []).map((s) => s.text).join(', ')], ['Maximum Duration', e.maximum_duration], ['Duration', e.duration]]} />
         <Line parts={(e.stages || []).map((s) => [s.name, s.text])} links={links} />
@@ -73,5 +67,8 @@ export default function EntryCard({ data }) {
     </DisplayProvider>
   )
 }
+
+// The game-objs it draws.
+export const ENTRY_KINDS = Object.keys(KINDS)
 
 EntryCard.propTypes = { data: PropTypes.object }
