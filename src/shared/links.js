@@ -20,7 +20,7 @@ export function useLinks() {
   const display = useDisplay()
   const { onOpenEntry, canOpen } = useEntryLinks()
   const inPlace = openableFrom(display)
-  const opensEntry = (link) => !!(onOpenEntry && link) && !isOpenable(link) && !!canOpen?.(link)
+  const opensEntry = (link) => !!(onOpenEntry && link) && !inPlace(link) && !display.around?.includes(ruleKey(link)) && !!canOpen?.(link)
   return { inPlace, opensEntry, opens: (link) => inPlace(link) || opensEntry(link), openEntry: (link) => onOpenEntry(linkPayload(link)) }
 }
 

@@ -7,7 +7,7 @@ import useRulesSearch from './useRulesSearch'
 
 // levelText is a row's level, or "min–max" for an item whose variants span levels
 // (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
-function levelText(r) {
+export function levelText(r) {
   const lo = r.level_min ?? r.level
   if (r.level_max != null && lo != null && r.level_max !== lo) return `${lo}–\u2060${r.level_max}`
   return r.level != null ? String(r.level) : ''
@@ -25,7 +25,7 @@ function saveText(r) {
 // priceText is a row's price, or "min–max" for an item priced per variant; '' when none.
 // A price never breaks across lines (no-break spaces, a word joiner after the dash),
 // so a wrap moves it whole instead of stranding "gp" or "2,500 gp".
-function priceText(r) {
+export function priceText(r) {
   return rawPrice(r).replace(/ /g, '\u00a0').replace(/–/g, '–\u2060')
 }
 
