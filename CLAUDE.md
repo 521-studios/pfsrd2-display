@@ -78,6 +78,16 @@ import '@521studios/pfsrd2-display/style.css'
 />
 ```
 
+## The edition toggle (nj4bp)
+
+`edition` ('remastered' or 'legacy') with `onEditionChange(edition)` on `CreatureSearch` /
+`ItemSearch` draws the Remastered / Legacy toggle and picks which half of a paired row
+leads. It hides nothing and never searches again. A level or trait filter that fits one
+half only makes that half lead. Without the two props, no toggle, and rows stay as the API
+sent them. The host keeps the setting; `besideEdition` puts a node on the toggle's row.
+`onSelect` gets the picked half, with the other as its `alternate`.
+`leadWith(row, edition)` is the same swap for a host that draws its own rows.
+
 ## Rules cards
 
 `ConditionCard`, `SpellCard` and `SkillCard` render a condition, spell or skill

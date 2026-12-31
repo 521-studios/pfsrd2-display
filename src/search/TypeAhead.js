@@ -2,6 +2,7 @@ import React, { useState, useEffect, useId, useMemo, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { SAVE_NAMES } from '../shared/pf2e'
 import { entryKey } from '../shared/entryKey'
+import { EditionToggle, leadFor, swap } from './editions'
 
 // levelText is a row's level, or "min–max" for an item whose variants span levels
 // (d1jr, data-api #109); a word joiner keeps the range on one line. '' when none.
@@ -39,16 +40,6 @@ function rawPrice(r) {
   return unit(lo) === unit(hi) && lo.includes(' ') ? `${lo.slice(0, lo.lastIndexOf(' '))}–${hi}` : `${lo}–${hi}`
 }
 
-// A row with both editions, led by the one asked for (nj4bp). The API leads with the
-// remastered one; an entry with a single edition stays as it is.
-export function ledBy(r, edition) {
-  if (!edition || r.alternate?.edition !== edition) return r
-  const { alternate, ...other } = r
-  return { ...alternate, alternate: other }
-}
-
-const EDITIONS = [['remastered', 'Remastered'], ['legacy', 'Legacy']]
-
 // TypeAhead is the shared type-ahead behind CreatureSearch and ItemSearch — both
 // search the same suggest endpoint and get the same result shape ({entry_id, game_id,
 // name, type, level, edition, alternate?}), so they differ only in BEM block name, test
@@ -81,10 +72,10 @@ export default function TypeAhead({
   resetKey,
   edition,
   onEditionChange,
+  besideEdition,
 }) {
   const [query, setQuery] = useState('')
   const [found, setResults] = useState([])
-  const results = useMemo(() => found.map((r) => ledBy(r, edition)), [found, edition])
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
@@ -98,7 +89,7 @@ export default function TypeAhead({
     setShownKey(resetKey)
     setResults([])
   }
-  useEffect(() => setActive(-1), [results])
+  useEffect(() => setActive(-1), [found]) // not on a swap: the keyboard stays on the same pair
   // Only the newest in-flight search may commit, so a slow early request can't
   // overwrite a fast later one (out-of-order races).
   const seq = useRef(0)
@@ -116,6 +107,7 @@ export default function TypeAhead({
     filtersRef.current = filters
   }, [filters])
   const filtersKey = filters ? JSON.stringify(filters) : ''
+  const results = useMemo(() => found.map((r) => leadFor(r, edition, filters)), [found, edition, filtersKey]) // eslint-disable-line react-hooks/exhaustive-deps -- filtersKey stands for filters
   // Any active filter (a non-empty chip array, or a chosen category/subcategory)
   // lets the search run on an empty/short query, so picking a filter populates the
   // list without typing — the API returns matches for a filter-only query.
@@ -181,7 +173,7 @@ export default function TypeAhead({
   }
 
   return (
-    <div className={block}>
+    <div className={`${block}${onEditionChange ? ` ${block}--editions` : ''}`}>
       {/* l3lt: the box comes first in the DOM, so Tab reaches it before the filters
           (it was filters-first, which consumers reordered only visually: WCAG 2.4.3).
           Then filters, then results (whose "↔ legacy" buttons are tab stops): a
@@ -204,19 +196,9 @@ export default function TypeAhead({
         autoFocus={autoFocus}
       />
       {onEditionChange && (
-        <div className="EditionToggle" role="group" aria-label="Edition shown first">
-          {EDITIONS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="EditionToggle__option"
-              aria-pressed={edition === value}
-              data-testid={`edition-${value}`}
-              onClick={() => onEditionChange(value)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className={`${block}__edition`}>
+          {besideEdition}
+          <EditionToggle edition={edition} onChange={onEditionChange} />
         </div>
       )}
       {filterBar}
@@ -231,10 +213,10 @@ export default function TypeAhead({
         </div>
         {results.map((r, i) => (
           <TypeAheadResult
-            key={entryKey(r)}
+            key={entryKey(found[i])} // the same row, whichever edition leads
             id={`${listId}-${i}`}
             selected={i === active}
-            current={current != null && entryKey(r) === current}
+            current={current}
             onHover={() => setActive(i)}
             result={r}
             onSelect={pick}
@@ -258,6 +240,9 @@ const SR_ONLY = {
 
 function TypeAheadResult({ id, selected, current, onHover, result, onSelect, block, resultTestId }) {
   const ref = useRef(null)
+  const isOpen = (r) => current != null && !!r && entryKey(r) === current
+  const open = <span className={`${block}__open`}> · open</span>
+  const marked = isOpen(result) || isOpen(result.alternate)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
   }, [selected])
@@ -267,16 +252,16 @@ function TypeAheadResult({ id, selected, current, onHover, result, onSelect, blo
       id={id}
       role="option"
       aria-selected={selected}
-      aria-current={current || undefined}
+      aria-current={marked || undefined}
       onMouseEnter={onHover}
-      className={`${block}__result${current ? ` ${block}__result--current` : ''}`}
+      className={`${block}__result${marked ? ` ${block}__result--current` : ''}`}
       data-testid={resultTestId}
       data-name={result.name}
       onClick={() => onSelect(result)}
     >
       <div className={`${block}__name`}>
         {result.name}
-        {current && <span className={`${block}__open`}> · open</span>}
+        {isOpen(result) && open}
       </div>
       <div className={`${block}__meta`}>
         {result.type}
@@ -298,10 +283,10 @@ function TypeAheadResult({ id, selected, current, onHover, result, onSelect, blo
           data-testid={`${resultTestId}-alternate`}
           onClick={(e) => {
             e.stopPropagation()
-            onSelect(result.alternate)
+            onSelect(swap(result)) // it carries its partner too
           }}
         >
-          ↔ {result.alternate.name} ({result.alternate.edition})
+          ↔ {result.alternate.name} ({result.alternate.edition}){isOpen(result.alternate) && open}
         </button>
       )}
     </div>
@@ -342,9 +327,11 @@ TypeAhead.propTypes = {
   // nj4bp: which edition leads a row that has both. Omit both props and rows stay as the API sends them.
   edition: PropTypes.oneOf(['remastered', 'legacy']),
   onEditionChange: PropTypes.func, // (edition) => void; draws the Remastered / Legacy toggle
+  besideEdition: PropTypes.node, // drawn before the toggle, on its row (a phone's Filters button)
 }
 
 TypeAheadResult.propTypes = {
+  current: PropTypes.string,
   id: PropTypes.string.isRequired,
   selected: PropTypes.bool.isRequired,
   onHover: PropTypes.func.isRequired,

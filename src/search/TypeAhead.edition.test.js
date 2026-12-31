@@ -10,6 +10,7 @@ if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigato
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
 const { default: CreatureSearch } = await import('./CreatureSearch.js')
+const { leadWith, leadFor } = await import('./editions.js')
 after(() => {
   delete globalThis.window
   delete globalThis.document
@@ -65,7 +66,7 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
 
     await s.click(s.all('search-result')[0])
     await s.click(s.all('search-result-alternate')[0])
-    assert.deepStrictEqual(s.seen.picked, [{ ...missile, alternate: barrage }, barrage])
+    assert.deepStrictEqual(s.seen.picked, [{ ...missile, alternate: barrage }, { ...barrage, alternate: missile }])
     await s.close()
   })
 
@@ -74,5 +75,46 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
     assert.deepStrictEqual(s.names(), ['Force Barrage', 'Drow Fighter', 'Goblin Club'])
     assert.strictEqual(s.all('edition-legacy').length, 0)
     await s.close()
+  })
+
+  it('keeps the keyboard on the same pair, and marks the row when either half is open', async () => {
+    const Host = (props) => {
+      const [edition, setEdition] = useState('remastered')
+      return <CreatureSearch {...props} edition={edition} onEditionChange={setEdition} current="mm" />
+    }
+    const s = await open((props) => <Host {...props} />)
+    const row = () => s.all('search-result')[0]
+    assert.strictEqual(row().getAttribute('aria-current'), 'true')
+    assert.deepStrictEqual(s.other(), ['↔ Magic Missile (legacy) · open'])
+    await act(async () => document.querySelector('input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    const before = row()
+    await s.click(s.all('edition-legacy')[0])
+    assert.strictEqual(row(), before, 'the row stays in place')
+    assert.strictEqual(row().getAttribute('aria-selected'), 'true')
+    assert.match(row().textContent, /^Magic Missile · open/)
+    assert.deepStrictEqual(s.other(), ['↔ Force Barrage (remastered)'])
+    await s.close()
+  })
+
+  it('leadWith swaps only a pair, and keeps what each half says about itself', () => {
+    const row = { ...barrage, matched_variant: 'x', alternate: missile }
+    assert.deepStrictEqual(leadWith(row, 'legacy'), { ...missile, alternate: { ...barrage, matched_variant: 'x' } })
+    assert.strictEqual(leadWith(row, 'remastered'), row)
+    assert.strictEqual(leadWith(drow, 'remastered'), drow)
+  })
+
+  it('a trait or level filter that fits one half only makes that half lead', () => {
+    const vansidieth = { name: 'Vansidieth', level: 18, edition: 'remastered', traits: ['Demon', 'Unholy'] }
+    const marilith = { name: 'Marilith', level: 17, edition: 'legacy', traits: ['Evil', 'Demon'] }
+    const row = { ...vansidieth, alternate: marilith }
+    const lead = (edition, filters) => leadFor(row, edition, filters).name
+    assert.strictEqual(lead('remastered', { traits: ['evil'] }), 'Marilith')
+    assert.strictEqual(lead('legacy', { traits: ['Unholy'] }), 'Vansidieth')
+    assert.strictEqual(lead('remastered', { traits: [], levelMin: '', levelMax: '17' }), 'Marilith')
+    assert.strictEqual(lead('legacy', { traits: ['Demon'], levelMin: '10', levelMax: '20' }), 'Marilith')
+    assert.strictEqual(lead(undefined, { traits: ['Evil'] }), 'Vansidieth', 'off: as the API sent it')
+    // An item whose versions span levels fits when any of them does.
+    const rune = { name: 'Flaming', level: 8, level_min: 8, level_max: 15, edition: 'remastered', alternate: { name: 'Old', level: 8, edition: 'legacy' } }
+    assert.strictEqual(leadFor(rune, 'legacy', { levelMin: '12' }).name, 'Flaming')
   })
 })

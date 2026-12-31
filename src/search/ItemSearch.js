@@ -100,5 +100,6 @@ ItemSearch.propTypes = {
   current: PropTypes.string,
   edition: PropTypes.oneOf(['remastered', 'legacy']), // nj4bp: leads a row that has both; omit to leave rows alone
   onEditionChange: PropTypes.func, // (edition) => void; draws the Remastered / Legacy toggle
+  besideEdition: PropTypes.node, // drawn before the toggle, on its row
   onFilterCount: PropTypes.func, // fm8k: (n) => void, set filters by control; on mount and on change
 }
