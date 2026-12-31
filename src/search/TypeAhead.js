@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId, useRef } from 'react'
+import React, { useState, useEffect, useId, useMemo, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { SAVE_NAMES } from '../shared/pf2e'
 import { entryKey } from '../shared/entryKey'
@@ -39,6 +39,16 @@ function rawPrice(r) {
   return unit(lo) === unit(hi) && lo.includes(' ') ? `${lo.slice(0, lo.lastIndexOf(' '))}–${hi}` : `${lo}–${hi}`
 }
 
+// A row with both editions, led by the one asked for (nj4bp). The API leads with the
+// remastered one; an entry with a single edition stays as it is.
+export function ledBy(r, edition) {
+  if (!edition || r.alternate?.edition !== edition) return r
+  const { alternate, ...other } = r
+  return { ...alternate, alternate: other }
+}
+
+const EDITIONS = [['remastered', 'Remastered'], ['legacy', 'Legacy']]
+
 // TypeAhead is the shared type-ahead behind CreatureSearch and ItemSearch — both
 // search the same suggest endpoint and get the same result shape ({entry_id, game_id,
 // name, type, level, edition, alternate?}), so they differ only in BEM block name, test
@@ -69,9 +79,12 @@ export default function TypeAhead({
   current,
   emptyText,
   resetKey,
+  edition,
+  onEditionChange,
 }) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
+  const [found, setResults] = useState([])
+  const results = useMemo(() => found.map((r) => ledBy(r, edition)), [found, edition])
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   // Keyboard highlight (listbox semantics): -1 = none. New results reset it.
@@ -190,6 +203,22 @@ export default function TypeAhead({
         data-testid={inputTestId}
         autoFocus={autoFocus}
       />
+      {onEditionChange && (
+        <div className="EditionToggle" role="group" aria-label="Edition shown first">
+          {EDITIONS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="EditionToggle__option"
+              aria-pressed={edition === value}
+              data-testid={`edition-${value}`}
+              onClick={() => onEditionChange(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {filterBar}
       <div className={`${block}__results`} role="listbox" id={listId}>
         {loading && <div className={`${block}__status`} role="status">Searching…</div>}
@@ -310,6 +339,9 @@ TypeAhead.propTypes = {
   resetKey: PropTypes.any, // on change, the rows go at once and the query stays; pair with a filters change
   emptyText: PropTypes.string, // said instead of "No results" when nothing is typed
   current: PropTypes.string, // fm8k: entryKey of the entry open beside the list; its row is marked
+  // nj4bp: which edition leads a row that has both. Omit both props and rows stay as the API sends them.
+  edition: PropTypes.oneOf(['remastered', 'legacy']),
+  onEditionChange: PropTypes.func, // (edition) => void; draws the Remastered / Legacy toggle
 }
 
 TypeAheadResult.propTypes = {
