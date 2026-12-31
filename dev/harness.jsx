@@ -9,6 +9,7 @@ import {
   ConditionCard,
   SpellCard,
   SkillCard,
+  EntryCard,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -163,7 +164,10 @@ function SearchPanel({ onSelect, mode, onModeChange, phone }) {
 // types, fetch the pick full, and render the card for its game-obj. These types
 // exist only at schema 1.0, so the fetch names no version.
 const RULE_TYPES = ['conditions', 'spells', 'skills']
-const RULE_CARDS = { Conditions: ConditionCard, Spells: SpellCard, Skills: SkillCard }
+const RULE_CARDS = {
+  Conditions: ConditionCard, Spells: SpellCard, Skills: SkillCard,
+  Feats: EntryCard, Actions: EntryCard, Traits: EntryCard, MonsterAbilities: EntryCard,
+}
 
 function RulesPanel({ onSelect, mode, onModeChange, phone }) {
   const searchRules = useCallback(async (query) => {

@@ -9,9 +9,7 @@ import RuleHost from '../shared/RuleHost'
 import SourceLines from '../shared/SourceLines'
 import { DisplayProvider, useCardDisplay, useDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
-import { Line, Degrees } from './parts'
-
-const PROFICIENCIES = ['untrained', 'trained', 'expert', 'master', 'legendary']
+import { Line, Degrees, sampleTasks } from './parts'
 
 // Renders a skill (game-obj Skills, schema 1.0) as the book does: "Athletics (Str)",
 // its text, then its actions, the ones anyone can use before the Trained Actions.
@@ -69,16 +67,6 @@ function SkillAction({ action: a }) {
       )}
     </div>
   )
-}
-
-// "Untrained ladder, steep slope; Trained rigging, rope; ..." in proficiency order.
-function sampleTasks(tasks) {
-  if (!tasks || tasks.length === 0) return null
-  return PROFICIENCIES
-    .map((p) => [p, tasks.filter((t) => t.proficiency === p).map((t) => t.name)])
-    .filter(([, names]) => names.length > 0)
-    .map(([p, names]) => `**${capitalize(p)}** ${names.join(', ')}`)
-    .join('; ')
 }
 
 SkillCard.propTypes = { data: PropTypes.object }

@@ -1,6 +1,7 @@
 import React from 'react'
 import PropTypes from 'prop-types'
 import Markdown from '../shared/Markdown'
+import { capitalize } from '../shared/utils'
 import RuleHost from '../shared/RuleHost'
 
 // Shared pieces of the rules cards (ConditionCard, SpellCard, SkillCard): the
@@ -41,5 +42,37 @@ export function Degrees({ of }) {
   ))
 }
 
+// "Heightened (+1) The damage increases by 2d6.", a line for each step.
+export function Heightened({ of }) {
+  return (of.heightened || []).map((h, i) => (
+    <Line key={i} parts={[[heightenedLabel(h), h.text]]} links={h.links} />
+  ))
+}
+
+// "Heightened (+1)" or "Heightened (5th)"; an amp's is "Amp Heightened (+1)".
+function heightenedLabel(h) {
+  const step = h.increment != null ? `+${h.increment}` : ordinal(h.level)
+  return `${h.amp ? 'Amp ' : ''}Heightened (${step})`
+}
+
+function ordinal(n) {
+  const v = n % 100
+  const suffix = v >= 11 && v <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'
+  return `${n}${suffix}`
+}
+
+const PROFICIENCIES = ['untrained', 'trained', 'expert', 'master', 'legendary']
+
+// "Untrained ladder, steep slope; Trained rigging, rope; ..." in proficiency order.
+export function sampleTasks(tasks) {
+  if (!tasks || tasks.length === 0) return null
+  return PROFICIENCIES
+    .map((p) => [p, tasks.filter((t) => t.proficiency === p).map((t) => t.name)])
+    .filter(([, names]) => names.length > 0)
+    .map(([p, names]) => `**${capitalize(p)}** ${names.join(', ')}`)
+    .join('; ')
+}
+
 Line.propTypes = { parts: PropTypes.array.isRequired, links: PropTypes.array }
 Degrees.propTypes = { of: PropTypes.object }
+Heightened.propTypes = { of: PropTypes.object.isRequired }

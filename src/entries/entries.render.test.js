@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ConditionCard from './ConditionCard.js'
 import SpellCard from './SpellCard.js'
 import SkillCard from './SkillCard.js'
+import EntryCard from './EntryCard.js'
 
 const render = (C, data) => renderToStaticMarkup(React.createElement(C, { data }))
 const text = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
@@ -132,4 +133,46 @@ describe('SkillCard', () => {
     assert.match(t, /Agriculture \(Stability\)\s*Kingdom Skill/)
     assert.doesNotMatch(t, /Trained Actions/)
   })
+})
+
+// Fixtures are trimmed pfsrd2-data documents.
+describe('EntryCard (rkqgy)', () => {
+  it('renders a feat in book order, with an archetype\'s own level', () => {
+    const html = render(EntryCard, {
+      name: 'Showstopper', edition: 'remastered', 'game-obj': 'Feats', sources: src('Guns & Gears', 141),
+      feat: {
+        level: 14, action_type: { name: 'Two Actions' }, traits: [{ name: 'Rare' }, { name: 'Gunslinger' }],
+        archetype: [{ name: 'Bullet Dancer', note: 'at a different level' }, { name: 'Pistol Phenom' }],
+        archetype_level: 16, archetype_levels: [16],
+        prerequisite: '*Pistol Twirl*; master in *Deception*', frequency: 'once per day', trigger: 'You Feint.', requirement: 'You hold a gun.',
+        text: 'Your twirling weapons distract.', success: 'It is off-guard.', critical_success: 'It is stunned.', special: 'You can take this twice.',
+        abilities: [{ name: 'Acrid Barrage', action_type: { name: 'Reaction' }, effect: 'Acid flies.' }],
+      },
+      sections: [{ name: 'Showstopper Leads To...', text: '*Grand Finale*' }],
+    })
+    assert.match(html, /aria-label="Two Actions"/)
+    assert.match(html, /Monster__trait--rare/)
+    assert.match(text(html), /Showstopper .*Feat 14.*RareGunslinger.*Archetypes Bullet Dancer \(level 16\), Pistol Phenom.*Prerequisites Pistol Twirl; master in Deception.*Frequency once per day.*Trigger You Feint\..*Requirements You hold a gun\..*Your twirling weapons distract\..*Critical Success It is stunned\..*Success It is off-guard\..*Special You can take this twice\..*Acrid Barrage.*Acid flies\..*Showstopper Leads To.*Source: Guns & Gears|Source: Guns &amp; Gears/)
+  })
+
+  it('renders an action with its skill, and one that is a small affliction', () => {
+    const action = (name, a) => text(render(EntryCard, { name, 'game-obj': 'Actions', action: { name, ...a } }))
+    const trip = action('Trip', { action_type: { name: 'One Action' }, checks: [{ name: 'Athletics', trained: false }], text: 'You try to knock it down.' })
+    assert.match(trip, /Trip .*Action.*Skill Athletics.*knock it down/)
+    assert.match(action('Climb', { sample_tasks: [{ name: 'rigging', proficiency: 'trained' }, { name: 'ladder', proficiency: 'untrained' }] }), /Sample Climb Tasks Untrained ladder; Trained rigging/)
+    assert.match(action('Disarm', { checks: [{ name: 'Athletics', trained: true }] }), /Skill Athletics \(trained\)/)
+    const envenom = action('Envenom', { saving_throw: [{ text: 'Fortitude' }], maximum_duration: '6 rounds', stages: [{ name: 'Stage 1', text: '1d4 poison' }, { name: 'Stage 2', text: '2d4 poison' }] })
+    assert.match(envenom, /Saving Throw Fortitude; Maximum Duration 6 rounds.*Stage 1 1d4 poison; Stage 2 2d4 poison/)
+    assert.match(action('Elemental Blast', { action_type: { name: 'One or Two Actions' }, heightened: [{ increment: 4, text: 'One more die.' }] }), /Heightened \(\+4\) One more die/)
+  })
+
+  it('renders a trait and a monster ability, whose rules are on the document itself, once', () => {
+    const trait = text(render(EntryCard, { name: 'Summon', 'game-obj': 'Traits', text: 'A creature is called.', sections: [{ name: 'Limits', text: 'By rank.' }] }))
+    assert.match(trait, /SummonTrait.*A creature is called\./)
+    assert.equal(trait.match(/Limits/g).length, 1)
+    const grab = text(render(EntryCard, { name: 'Knockdown', 'game-obj': 'MonsterAbilities', action_type: { name: 'One Action' }, requirement: 'A Strike hit.', effect: 'The monster Trips it.' }))
+    assert.match(grab, /Knockdown .*Monster Ability.*Requirements A Strike hit\..*Effect The monster Trips it\./)
+  })
+
+  it('renders nothing without data', () => assert.equal(render(EntryCard, null), ''))
 })

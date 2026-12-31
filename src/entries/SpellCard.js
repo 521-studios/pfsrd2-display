@@ -9,7 +9,7 @@ import SourceLines from '../shared/SourceLines'
 import { DisplayProvider, useCardDisplay } from '../context/DisplayContext'
 import { capitalize } from '../shared/utils'
 import { SAVE_NAMES } from '../shared/pf2e'
-import { Line, Degrees } from './parts'
+import { Line, Degrees, Heightened } from './parts'
 
 // spell_access types, as the book and AoN label them: [one, many].
 const ACCESS = {
@@ -78,9 +78,7 @@ export default function SpellCard({ data }) {
         ))}
         <Line parts={[['Catalysts', s.catalysts]]} />
         {s.heightened && s.heightened.length > 0 ? <hr /> : null}
-        {(s.heightened || []).map((h, i) => (
-          <Line key={i} parts={[[heightenedLabel(h), h.text]]} links={h.links} />
-        ))}
+        <Heightened of={s} />
         <Sections sections={data.sections} />
         <SourceLines sources={data.sources} />
       </div>
@@ -100,18 +98,6 @@ function accessLines(access) {
     const [one, many] = ACCESS[type] || [capitalize(type.replace(/_/g, ' ')), capitalize(type.replace(/_/g, ' '))]
     return [names.length > 1 ? many : one, names.join(', ')]
   })
-}
-
-// "Heightened (+1)" or "Heightened (5th)"; an amp's is "Amp Heightened (+1)".
-function heightenedLabel(h) {
-  const step = h.increment != null ? `+${h.increment}` : ordinal(h.level)
-  return `${h.amp ? 'Amp ' : ''}Heightened (${step})`
-}
-
-function ordinal(n) {
-  const v = n % 100
-  const suffix = v >= 11 && v <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'
-  return `${n}${suffix}`
 }
 
 SpellCard.propTypes = { data: PropTypes.object }
