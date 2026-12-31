@@ -120,6 +120,18 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
     assert.strictEqual(leadWith(drow, 'remastered'), drow)
   })
 
+  it('leadWith takes a list: the first half of the edition on top, the rest under it, never one marked as not fitting', () => {
+    const [wish, miracle] = [{ name: 'Wish', edition: 'legacy' }, { name: 'Miracle', edition: 'legacy' }]
+    const manifestation = { name: 'Manifestation', edition: 'remastered' }
+    const row = { ...manifestation, alternates: [wish, miracle] }
+    assert.deepStrictEqual(leadWith(row, 'legacy'), { ...wish, alternates: [manifestation, miracle] })
+    assert.strictEqual(leadWith(row, 'remastered'), row)
+    const lead = (r, edition) => leadWith(r, edition).name
+    assert.strictEqual(lead({ ...manifestation, alternates: [{ ...wish, fits: false }, miracle] }, 'legacy'), 'Miracle')
+    assert.strictEqual(lead({ ...manifestation, fits: false, alternates: [wish] }, 'remastered'), 'Wish')
+    assert.strictEqual(leadFor({ ...manifestation, fits: false, alternates: [wish] }, undefined).name, 'Manifestation')
+  })
+
   it('a trait or level filter that fits one half only makes that half lead', () => {
     const vansidieth = { name: 'Vansidieth', level: 18, edition: 'remastered', traits: ['Demon', 'Unholy'] }
     const marilith = { name: 'Marilith', level: 17, edition: 'legacy', traits: ['Evil', 'Demon'] }
