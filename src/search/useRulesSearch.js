@@ -23,14 +23,21 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     setShownKey(resetKey)
     setFound({ rows: [] })
   }
-  // Only the newest search may commit, so a slow early answer can't overwrite a later one,
-  // and a page asked for before the query changed is dropped.
+  // Only the newest search may commit, so a slow early answer can't overwrite a later one.
   const seq = useRef(0)
-  // The latest props, so an unmemoized `search` doesn't re-run the effect on every render.
+  // The page on its way. A new query, filter or resetKey forgets it, so it's dropped when it comes.
+  const paging = useRef(null)
+  // The latest props and state, so an unmemoized `search` doesn't re-run the effect on every
+  // render, and a loadMore kept from an earlier render (a scroll listener) asks for the right page.
   const latest = useRef()
   useEffect(() => {
-    latest.current = { search, filters }
+    latest.current = { search, filters, query, found, loading }
   })
+  const dropPage = () => {
+    paging.current = null
+    setMore('')
+  }
+  useEffect(dropPage, [resetKey])
   const filtersKey = filters ? JSON.stringify(filters) : ''
   const countsKey = JSON.stringify(wantCounts)
   // An active filter lets the search run on an empty or short query.
@@ -39,8 +46,8 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     Object.values(filters).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))
 
   const ask = async (offset) => {
-    const { search: run, filters: f } = latest.current
-    const data = await (limit ? run(query, f, { limit, offset, counts: offset ? undefined : wantCounts }) : run(query, f))
+    const { search: run, filters: f, query: q } = latest.current
+    const data = await (limit ? run(q, f, { limit, offset, counts: offset ? undefined : wantCounts }) : run(q, f))
     const rows = Array.isArray(data) ? data : data?.results
     // An error body or a web page isn't an empty list.
     if (!Array.isArray(rows)) throw new TypeError('search() must resolve to an array or { results }')
@@ -52,7 +59,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     // also drop any search in flight.
     const mine = ++seq.current
     setFailed(false)
-    setMore('')
+    dropPage()
     if (query.length < minChars && !hasActiveFilter) {
       setFound({ rows: [] })
       setLoading(false)
@@ -76,19 +83,23 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
   }, [query, minChars, debounceMs, filtersKey, hasActiveFilter, limit, countsKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMore = found.total > found.rows.length
-  // While a new search is on its way the rows are the old query's, so they get no next page.
   const loadMore = async () => {
-    if (!hasMore || loading || more === 'loading') return
-    const mine = seq.current
+    const { found: now, loading: searching } = latest.current
+    const offset = now.rows.length
+    // While a new search is on its way the rows are the old query's, so they get no next page.
+    if (!(now.total > offset) || searching || paging.current) return
+    const mine = (paging.current = {})
     setMore('loading')
     try {
-      const page = await ask(found.rows.length)
-      if (mine !== seq.current) return
-      // An empty page is the end, whatever the total said.
-      setFound((f) => ({ ...f, rows: [...f.rows, ...page.rows], total: page.rows.length ? page.total : f.rows.length }))
+      const page = await ask(offset)
+      if (mine !== paging.current) return
+      // An empty page is the end, whatever the total said. A page asked for twice is added once.
+      setFound((f) => (f.rows.length !== offset ? f : { ...f, rows: [...f.rows, ...page.rows], total: page.rows.length ? page.total : offset }))
       setMore('')
     } catch {
-      if (mine === seq.current) setMore('failed') // the rows so far stay
+      if (mine === paging.current) setMore('failed') // the rows so far stay
+    } finally {
+      if (mine === paging.current) paging.current = null
     }
   }
 
@@ -107,6 +118,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     loadMore,
     more,
     clear: () => {
+      if (!query) return // nothing would search again, so what's listed stays
       setQuery('')
       setFound({ rows: [] })
     },

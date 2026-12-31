@@ -79,6 +79,55 @@ describe('useRulesSearch', () => {
     await s.close()
   })
 
+  it('adds each page once, however often it is asked for, also by a loadMore from an earlier render', async () => {
+    const all = rows('a', 'b', 'c', 'd', 'e', 'f')
+    const asked = []
+    const s = await use({ limit: 2, search: async (q, f, { offset }) => { asked.push(offset); return { results: all.slice(offset, offset + 2), total: 6 } } })
+    await s.type('ab')
+    const kept = s.at().loadMore
+    await act(async () => { kept(); await kept() })
+    assert.deepStrictEqual(s.names(), ['a', 'b', 'c', 'd'])
+    await act(async () => { await kept() })
+    assert.deepStrictEqual(s.names(), ['a', 'b', 'c', 'd', 'e', 'f'])
+    assert.deepStrictEqual(asked, [0, 2, 4])
+    await s.close()
+  })
+
+  it('a new resetKey drops a page on its way, and there is no next page while a search runs', async () => {
+    let release
+    let pages = 0
+    const s = await use({ limit: 1, resetKey: 'one', search: (q, f, { offset }) => {
+      if (!offset && q !== 'slow') return Promise.resolve({ results: rows(q), total: 2 })
+      pages += offset ? 1 : 0
+      return new Promise((r) => { release = () => r({ results: rows('late'), total: 2 }) })
+    } })
+    await s.type('ab')
+    await act(async () => { s.at().loadMore() })
+    await s.render({ resetKey: 'two' })
+    assert.strictEqual(s.at().more, '')
+    await act(async () => release())
+    assert.deepStrictEqual(s.names(), [])
+    await s.type('cd')
+    await s.type('slow')
+    await act(async () => { s.at().loadMore() })
+    assert.deepStrictEqual([s.names(), s.at().loading, pages], [['cd'], true, 1])
+    await act(async () => release())
+    await s.close()
+  })
+
+  it('clear() empties the box, and leaves a list that no query made', async () => {
+    const s = await use({ limit: 5, minChars: 0, search: async (q) => ({ results: rows(q || 'all'), total: 1 }) })
+    await wait()
+    await act(async () => s.at().clear())
+    await wait()
+    assert.deepStrictEqual(s.names(), ['all'])
+    await s.type('ab')
+    await act(async () => s.at().clear())
+    await wait()
+    assert.deepStrictEqual([s.at().query, s.names()], ['', ['all']])
+    await s.close()
+  })
+
   it('a next page that fails keeps the rows and can be tried again; an empty one is the end', async () => {
     let answer = () => { throw new Error('down') }
     const s = await use({ limit: 1, search: async (q, f, { offset }) => (offset ? answer() : { results: rows('a'), total: 3 }) })
