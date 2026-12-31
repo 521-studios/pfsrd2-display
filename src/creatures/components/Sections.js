@@ -4,8 +4,11 @@ import RuleHost from '../../shared/RuleHost'
 import Collapsible from '../../shared/Collapsible'
 import { sectionParts } from '../sectionParts'
 import Ability from './Ability'
+import Action from './Action'
 import { SectionSpells } from './Spells'
 import { useDisplay } from '../../context/DisplayContext'
+import { Line } from '../../entries/parts'
+import { inlineTraits } from '../../shared/utils'
 
 const Sidebar = ({ section, inSidebar }) => {
   const { sectionEnd, openSections } = useDisplay()
@@ -43,9 +46,12 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
 
   const content = (
     <>
+      {section.traits?.length ? <div className="Monster__entry-line">({inlineTraits(section.traits)})</div> : null}
+      <Line parts={[['Usage', section.usage], ['Bulk', section.bulk], ['Activate', section.activate && <><Action name={section.action_type?.name} /> {section.activate}</>]]} />
       {sectionParts(section).map(({ text, ability }, i) => (ability ? (
         <div className="Monster__abilities" key={i}>
           <Ability ability={ability} i={i} />
+          <Sections sections={ability.sections} inSidebar />
         </div>
       ) : (
         <div className={inSidebar ? undefined : 'Monster__section-text'} key={i}>

@@ -54,7 +54,7 @@ const TemplateAbility = ({ ability }) => {
 }
 
 const plain = (text) => text.replace(/^- /, '').replace(/\s+/g, ' ').trim()
-const sectionText = (sections) =>
+export const sectionText = (sections) =>
   (sections || []).map((s) => `${s.text || ''}\n${sectionText(s.sections)}`).join('\n')
 
 // Partition a template/family rules object for rendering: text-only change
@@ -82,7 +82,7 @@ export const partitionTemplateRules = (mt, printedText = '') => {
   }
 }
 
-const TemplateSections = ({ sections }) => {
+export const TemplateSections = ({ sections }) => {
   // Creation-section prose carries instructions that live outside changes
   // (Experimental Cryptid's "Increase the creature's level by 1 and change
   // its statistics as follows." sits in the section text before the list).
@@ -105,7 +105,8 @@ const TemplateSections = ({ sections }) => {
 
 // Exported for render tests: TemplateStatBlock's body sits in a collapsed
 // Collapsible, which a static render can't open.
-export const TemplateChanges = ({ combinedText, abilityChanges, poolAbilities }) => {
+// `AbilityView` draws one ability; the rules cards pass the full one, with trigger and effect.
+export const TemplateChanges = ({ combinedText, abilityChanges, poolAbilities, AbilityView = TemplateAbility }) => {
   const hasPool = poolAbilities && poolAbilities.length > 0
   if (!combinedText && abilityChanges.length === 0 && !hasPool) return null
 
@@ -119,7 +120,7 @@ export const TemplateChanges = ({ combinedText, abilityChanges, poolAbilities })
         // combined text, matching the published layout.
         <div className="Monster__template-abilities">
           {poolAbilities.map((a, i) => (
-            <TemplateAbility ability={a} key={i} />
+            <AbilityView ability={a} key={i} />
           ))}
         </div>
       ) : null}
@@ -128,7 +129,7 @@ export const TemplateChanges = ({ combinedText, abilityChanges, poolAbilities })
           <Markdown text={c.text || '- Add the following abilities.'} />
           <div className="Monster__template-abilities">
             {c.abilities.map((a, j) => (
-              <TemplateAbility ability={a} key={j} />
+              <AbilityView ability={a} key={j} />
             ))}
           </div>
         </div>

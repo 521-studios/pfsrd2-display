@@ -1,5 +1,7 @@
 import React from 'react'
+import Ability from '../creatures/components/Ability'
 import Sections from '../creatures/components/Sections'
+import { AdjustmentsTable, TemplateChanges, TemplateSections, partitionTemplateRules, sectionText } from '../creatures/components/TemplateStatBlock'
 import Markdown from '../shared/Markdown'
 import SourceLines from '../shared/SourceLines'
 import { capitalize } from '../shared/utils'
@@ -67,22 +69,150 @@ function Intercession({ of: d }) {
   )
 }
 
-// A versatile heritage's own page: what its people are like, before the heritage's rules.
-function AncestryPage({ of: p }) {
-  if (!p) return null
+// What an ancestry, a versatile heritage or a class is like, around its text. Aiuvarin's text
+// starts with its summary.
+const Summary = ({ of: p }) => (p.text?.startsWith(p.summary) ? null : <Prose of={{ text: p.summary, links: p.links }} />)
+
+const Outlook = ({ of: p }) => (
+  <>
+    <Bullets label="You Might..." of={p.you_might} />
+    <Bullets label="Others Probably..." of={p.others_probably} />
+    <Line parts={[['Edicts', p.edicts]]} />
+    <Line parts={[['Anathema', p.anathema]]} />
+  </>
+)
+
+const AncestryPage = ({ of: p }) => (
+  <>
+    <Summary of={p} />
+    <Prose of={p} />
+    <Outlook of={p} />
+    <Sections sections={p.sections} />
+  </>
+)
+
+// Sections gained at a level say so: "Blood Magic (level 3)".
+export const levelled = (sections) => sections?.map((s) => (s.level ? { ...s, name: `${s.name} (level ${s.level})` } : s))
+
+const names = (list) => (list || []).map((x) => (x.modifiers?.length ? `${x.name} (${names(x.modifiers)})` : x.name)).join(', ')
+
+const hitPoints = (a) => a.hit_points ?? a.hit_points_by_size?.map((h) => `${h.hit_points} (${h.sizes.join(' or ')})`).join(', ')
+
+const boosts = ({ attributes = [], free = 0 }) => [...attributes, ...Array(free).fill('Free')].join(', ')
+
+function AncestryStats({ of: a }) {
+  const senses = a.senses || []
   return (
     <>
-      {/* Aiuvarin's text starts with its summary. */}
-      {p.text?.startsWith(p.summary) ? null : <Prose of={{ text: p.summary, links: p.links }} />}
-      <Prose of={p} />
-      <Bullets label="You Might..." of={p.you_might} />
-      <Bullets label="Others Probably..." of={p.others_probably} />
-      <Line parts={[['Edicts', p.edicts]]} />
-      <Line parts={[['Anathema', p.anathema]]} />
-      <Sections sections={p.sections} />
+      <Line parts={[['Hit Points', String(hitPoints(a) ?? '')]]} />
+      <Line parts={[['Size', withNote(a.sizes?.join(' or '), a.size_note)], ['Speed', names(a.speed?.movement) || a.speed_note]]} />
+      <Line parts={[['Attribute Boosts', a.attribute_boosts && boosts(a.attribute_boosts)], ['Attribute Flaw', a.attribute_flaws?.join(', ')]]} />
+      <List label="Languages" of={a.languages?.granted} />
+      <Prose of={a.languages?.additional} />
+      {senses.map((n, i) => <Line key={i} parts={[[n.name, n.text || ' ']]} links={n.links} />)}
     </>
   )
 }
+
+const PROFICIENCIES = [
+  ['perception', 'Perception'], ['saving_throws', 'Saving Throws'], ['skills', 'Skills'], ['attacks', 'Attacks'],
+  ['defenses', 'Defenses'], ['class_dc', 'Class DC'], ['spells', 'Spells'],
+]
+
+// Markdown, so a wide table scrolls inside the card as the ones in rules text do.
+const table = (head, rows) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
+
+function ClassRules({ of: c }) {
+  const slots = c.spell_slots
+  const ranks = slots ? Object.keys(slots.rows[0].slots).sort((a, b) => a - b) : []
+  return (
+    <>
+      <Line parts={[['Key Attribute', c.key_attribute?.text]]} />
+      <Line parts={[['Hit Points', c.hit_points && `${c.hit_points.value} plus your Constitution modifier. ${c.hit_points.text}`]]} />
+      <Outlook of={c} />
+      {(c.roleplaying || []).map((r, i) => <Line key={i} parts={[[r.name, r.text]]} links={r.links} />)}
+      <Heading>Initial Proficiencies</Heading>
+      <Prose of={c.proficiencies} />
+      {PROFICIENCIES.map(([key, label]) => (
+        <Line key={key} parts={[[label, (c.proficiencies?.[key] || []).map((p) => `${capitalize(p.rank)} in ${p.name}`).join('; ')]]} links={(c.proficiencies?.[key] || []).flatMap((p) => p.links || [])} />
+      ))}
+      {c.advancement ? (
+        <>
+          <Heading>Class Advancement</Heading>
+          <Prose of={{ text: table(['Level', 'Class Features'], c.advancement.levels.map((l) => [l.level, l.features.join(', ')])) }} />
+          <Prose of={c.advancement} />
+        </>
+      ) : null}
+      {slots ? (
+        <>
+          <Heading>Spells per Day</Heading>
+          <Prose of={{ text: table(['Level', 'Cantrips', ...ranks.map((r) => ordinal(Number(r)))], slots.rows.map((r) => [r.level, r.cantrips, ...ranks.map((n) => r.slots[n])])) }} />
+          <Prose of={{ text: slots.footnote?.replace(/^\*/, '\\*') }} />
+        </>
+      ) : null}
+      <Sections sections={[c.key_terms, ...levelled(c.features || []), ...(c.sidebars || [])].filter(Boolean)} />
+    </>
+  )
+}
+
+// "Launch (attack) 5d6 bludgeoning, DC 18 Reflex, single target": a siege weapon's plain words
+// where a creature's ability has structured damage.
+const plainAttack = ({ damage, saving_throw: save, target, ...a }) => (
+  typeof damage === 'string' || target ? { ...a, text: [damage, save?.text, target, a.text].filter(Boolean).join(', ') } : { ...a, damage, saving_throw: save }
+)
+
+// A vehicle or a siege weapon, in the order the books print them.
+function Machine({ of: e }) {
+  const { statistics: s = {}, defense: d = {}, offense: o = {} } = e
+  const hp = d.hitpoints || {}
+  const saves = Object.entries(d.saves || {}).filter(([, v]) => v?.value != null)
+  const signed = (n) => (n < 0 ? String(n) : `+${n}`)
+  return (
+    <>
+      <Line parts={[['Usage', s.usage && withNote(s.usage.text, names(s.usage.modifiers))], ['Bulk', e.bulk?.text]]} />
+      <Line parts={[['Space', s.space]]} />
+      <Line parts={[['Crew', s.crew], ['Passengers', s.passengers], ['Proficiency', s.proficiency]]} />
+      <Line parts={[['Piloting Check', s.piloting_check?.text]]} links={s.piloting_check?.links} />
+      <hr />
+      <Line parts={[['AC', d.ac != null && String(d.ac)], ...saves.map(([k, v]) => [capitalize(k), signed(v.value)])]} />
+      <Line parts={[
+        ['Hardness', String(hp.hardness ?? d.hardness ?? '')],
+        ['HP', hp.hp != null && withNote(String(hp.hp), hp.break_threshold && `BT ${hp.break_threshold}`)],
+        ['Immunities', names(hp.immunities || d.immunities)],
+        ['Weaknesses', (d.weaknesses || []).map((w) => withNote([w.name, w.value].filter((x) => x != null).join(' '), names(w.modifiers))).join(', ')],
+      ]} />
+      <hr />
+      <Line parts={[['Speed', names((o.speed || d.speed)?.movement)]]} />
+      <Line parts={[['Collision', o.collision]]} />
+      <Line parts={[['Ammunition', o.ammunition && withNote(o.ammunition.text, names(o.ammunition.modifiers))]]} links={o.ammunition?.links} />
+      {(o.offensive_abilities || []).map((a, i) => <CardAbility key={i} ability={plainAttack(a)} />)}
+      {(e.variants || []).map((v, i) => <Line key={i} parts={[[`${capitalize(v.name)} (level ${v.level})`, [v.price?.text, v.text].filter(Boolean).join('. ')]]} />)}
+    </>
+  )
+}
+
+const CardAbility = ({ ability }) => <div className="Monster__abilities"><Ability ability={ability} /></div>
+
+const machine = (label) => ({
+  label,
+  body: 'stat_block',
+  before: (e) => <Line parts={[['Price', e.price?.text]]} />,
+  after: (e) => <Machine of={e} />,
+})
+
+// The rules a template or a family changes a creature by. Changes that its sections print aren't repeated.
+const TemplateRules = ({ of, data }) => <TemplateChanges {...partitionTemplateRules(of, sectionText(data.sections))} AbilityView={CardAbility} />
+
+const subclass = {
+  label: (e) => e.kind,
+  body: 'subclass',
+  before: (e) => <Line parts={[['Class', e.class]]} />,
+}
+const SUBCLASSES = [
+  'Innovations', 'Ways', 'HuntersEdge', 'ArcaneSchools', 'ArcaneThesis', 'Rackets', 'Bloodlines', 'Patrons', 'Mysteries',
+  'Instincts', 'DruidicOrders', 'Eidolons', 'Causes', 'Styles', 'Muses', 'Methodologies', 'HybridStudies', 'ResearchFields',
+  'Elements', 'ConsciousMinds', 'SubconsciousMinds', 'Doctrines', 'Practices',
+]
 
 const domainSpells = (d) => [
   <List key="first" label="Domain Spell" of={d.domain_spell && [d.domain_spell]} />,
@@ -119,11 +249,45 @@ export const KINDS = {
     before: (e) => (
       <>
         <List label="Ancestry" of={e.ancestry && [e.ancestry]} />
-        <AncestryPage of={e.ancestry_page} />
-        {e.ancestry_page ? <Heading>{e.name} Heritage</Heading> : null}
+        {e.ancestry_page ? <><AncestryPage of={e.ancestry_page} /><Heading>{e.name} Heritage</Heading></> : null}
       </>
     ),
     after: (e) => <Line parts={[['Edicts', e.edicts]]} />,
+  },
+
+  Ancestries: {
+    label: 'Ancestry',
+    body: 'ancestry',
+    before: (e) => <><AncestryStats of={e} /><hr /><Summary of={e} /></>,
+    after: (e) => <Outlook of={e} />,
+  },
+
+  Classes: {
+    label: 'Class',
+    body: 'class',
+    before: (e) => <Summary of={e} />,
+    after: (e) => <ClassRules of={e} />,
+  },
+
+  ...Object.fromEntries(SUBCLASSES.map((k) => [k, subclass])),
+
+  Vehicles: machine('Vehicle'),
+  SiegeWeapons: machine('Siege Weapon'),
+
+  MonsterTemplates: {
+    label: 'Template',
+    sections: TemplateSections, // the template's own rules, so never folded
+    end: (e, data) => (
+      <>
+        <TemplateRules of={data.monster_template} data={data} />
+        <AdjustmentsTable adjustments={data.monster_template?.adjustments} />
+      </>
+    ),
+  },
+
+  MonsterFamilies: {
+    label: 'Family',
+    end: (e, data) => <TemplateRules of={data.monster_family} data={data} />, // its text prints its table
   },
 
   Deities: {
