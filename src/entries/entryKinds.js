@@ -6,7 +6,7 @@ import { AdjustmentsTable, TemplateChanges, TemplateSections, partitionTemplateR
 import Markdown from '../shared/Markdown'
 import SourceLines from '../shared/SourceLines'
 import { capitalize, damageText, inlineTraits } from '../shared/utils'
-import { Heading, Line, Prose, ordinal } from './parts'
+import { Degrees, Heading, Line, Prose, ordinal } from './parts'
 
 // What EntryCard needs to know of each game-obj: `label` names it on the card, `body` is
 // where its rules are in the document, and `before` / `after` draw the lines only it has,
@@ -362,6 +362,25 @@ export const KINDS = {
     body: 'class',
     before: (e) => <Summary of={e} />,
     after: (e) => <ClassRules of={e} />,
+  },
+
+  // How it changes the class, printed open, then the features it gives, folded as a class's are.
+  Archetypes: {
+    label: (e) => (e.category === 'class' ? 'Class Archetype' : 'Archetype'),
+    body: 'archetype',
+    after: (e) => (
+      <>
+        <List label="Dedication" of={e.dedication && [e.dedication]} />
+        {(e.adjustments || []).map((a, i) => (
+          <React.Fragment key={i}>
+            {a.name ? <Heading>{a.name}</Heading> : null}
+            <Prose of={a} />
+            <Degrees of={a} />
+            <Sections sections={a.sections} />
+          </React.Fragment>
+        ))}
+      </>
+    ),
   },
 
   ...Object.fromEntries(SUBCLASSES.map((k) => [k, subclass])),

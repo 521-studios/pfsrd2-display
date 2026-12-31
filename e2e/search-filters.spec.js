@@ -11,7 +11,7 @@ test('creature search filters results by a trait chip', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
   // Baseline: the exact query surfaces the (non-undead) Adult Cinder Dragon.
-  await page.getByTestId('creature-search').fill('adult cinder dragon')
+  await page.getByTestId('rules-search').fill('adult cinder dragon')
   await expect(
     page.locator('[data-testid="search-result"][data-name="Adult Cinder Dragon"]'),
   ).toBeVisible()
@@ -37,8 +37,8 @@ test('creature search filters results by a trait chip', async ({ page }) => {
 test('item search filters by category then subcategory', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-  await expect(page.getByTestId('item-search')).toBeVisible()
+  await page.getByTestId('type-Items').click()
+  await expect(page.getByTestId('rules-search')).toBeVisible()
 
   const category = page.getByTestId('ItemSearch-category')
   // Category options are populated from /search/facets.
@@ -46,26 +46,26 @@ test('item search filters by category then subcategory', async ({ page }) => {
 
   // Filtered to Armor, the Striking rune is excluded from a "striking" search.
   await category.selectOption('Armor')
-  await page.getByTestId('item-search').fill('striking')
+  await page.getByTestId('rules-search').fill('striking')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]'),
+    page.locator('[data-testid="search-result"][data-name="Striking"]'),
   ).toHaveCount(0)
 
   // Switch to Runes → Striking appears.
   await category.selectOption('Runes')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]').first(),
+    page.locator('[data-testid="search-result"][data-name="Striking"]').first(),
   ).toBeVisible()
 
   // Its own subcategory keeps it; a sibling subcategory excludes it.
   const sub = page.getByTestId('ItemSearch-subcategory')
   await sub.selectOption('Fundamental Weapon Runes')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]').first(),
+    page.locator('[data-testid="search-result"][data-name="Striking"]').first(),
   ).toBeVisible()
   await sub.selectOption('Weapon Property Runes') // Striking is Fundamental, not Property
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]'),
+    page.locator('[data-testid="search-result"][data-name="Striking"]'),
   ).toHaveCount(0)
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
@@ -74,21 +74,21 @@ test('item search filters by category then subcategory', async ({ page }) => {
 test('item search filters by a trait chip', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('striking')
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('striking')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]').first(),
+    page.locator('[data-testid="search-result"][data-name="Striking"]').first(),
   ).toBeVisible()
 
   // The Striking rune is Evocation/Magical, not Acid → an Acid chip excludes it.
-  await page.getByTestId('ItemSearch-trait-input').fill('acid')
+  await page.getByTestId('CreatureSearch-trait-input').fill('acid')
   const opt = page
-    .locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Acid$/ })
+    .locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Acid$/ })
     .first()
   await expect(opt).toBeVisible()
   await opt.click()
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]'),
+    page.locator('[data-testid="search-result"][data-name="Striking"]'),
   ).toHaveCount(0)
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
@@ -99,7 +99,7 @@ test('removing a trait chip broadens the results again (Enter adds, remove resto
 }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('creature-search').fill('adult cinder dragon')
+  await page.getByTestId('rules-search').fill('adult cinder dragon')
   const cinder = page.locator('[data-testid="search-result"][data-name="Adult Cinder Dragon"]')
   await expect(cinder).toBeVisible()
 
@@ -125,16 +125,16 @@ test('removing a trait chip broadens the results again (Enter adds, remove resto
 test('changing category resets the subcategory filter', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
+  await page.getByTestId('type-Items').click()
   const category = page.getByTestId('ItemSearch-category')
   const sub = page.getByTestId('ItemSearch-subcategory')
 
   // Narrow to Runes → Fundamental Weapon Runes; Striking matches.
   await category.selectOption('Runes')
   await sub.selectOption('Fundamental Weapon Runes')
-  await page.getByTestId('item-search').fill('striking')
+  await page.getByTestId('rules-search').fill('striking')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]').first(),
+    page.locator('[data-testid="search-result"][data-name="Striking"]').first(),
   ).toBeVisible()
 
   // Switching category must reset the (now-invalid) subcategory to "All", not
@@ -149,7 +149,7 @@ test('changing category resets the subcategory filter', async ({ page }) => {
   await category.selectOption('Runes')
   await expect(sub).toHaveValue('')
   await expect(
-    page.locator('[data-testid="item-search-result"][data-name="Striking"]').first(),
+    page.locator('[data-testid="search-result"][data-name="Striking"]').first(),
   ).toBeVisible()
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
@@ -158,21 +158,21 @@ test('changing category resets the subcategory filter', async ({ page }) => {
 test('item trait suggestions are narrowed by the selected category', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
+  await page.getByTestId('type-Items').click()
 
   // Narrow to Armor, then open the trait typeahead with prefix "a".
   await page.getByTestId('ItemSearch-category').selectOption('Armor')
-  const traitInput = page.getByTestId('ItemSearch-trait-input')
+  const traitInput = page.getByTestId('CreatureSearch-trait-input')
   await traitInput.click()
   await traitInput.fill('a')
 
   // The typeahead runs under the facet — an Armor trait shows…
   await expect(
-    page.locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Abjuration$/ }).first(),
+    page.locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Abjuration$/ }).first(),
   ).toBeVisible()
   // …but Acid — an "a"-prefix trait on other items, not Armor — is filtered out.
   await expect(
-    page.locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Acid$/ }),
+    page.locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Acid$/ }),
   ).toHaveCount(0)
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
@@ -181,14 +181,14 @@ test('item trait suggestions are narrowed by the selected category', async ({ pa
 test('trait suggestions refetch after the category changes (blur → refocus)', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-  const traitInput = page.getByTestId('ItemSearch-trait-input')
+  await page.getByTestId('type-Items').click()
+  const traitInput = page.getByTestId('CreatureSearch-trait-input')
 
   // Focus with no facet, type "a" → Acid is offered.
   await traitInput.click()
   await traitInput.fill('a')
   await expect(
-    page.locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Acid$/ }).first(),
+    page.locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Acid$/ }).first(),
   ).toBeVisible()
 
   // Change the category (this blurs the trait input), then refocus WITHOUT
@@ -196,31 +196,27 @@ test('trait suggestions refetch after the category changes (blur → refocus)', 
   await page.getByTestId('ItemSearch-category').selectOption('Armor')
   await traitInput.click()
   await expect(
-    page.locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Abjuration$/ }).first(),
+    page.locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Abjuration$/ }).first(),
   ).toBeVisible()
   await expect(
-    page.locator('[data-testid="ItemSearch-trait-option"]', { hasText: /^Acid$/ }),
+    page.locator('[data-testid="CreatureSearch-trait-option"]', { hasText: /^Acid$/ }),
   ).toHaveCount(0)
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
 })
 
-test('picking a filter populates the list without typing (filter-only browse)', async ({ page }) => {
+test('a type alone lists it, and a filter narrows it without typing', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-
-  // No query + no filter → the list is empty.
-  await expect(page.locator('[data-testid="item-search-result"]')).toHaveCount(0)
-
-  // Pick a category → the list populates with matching items, no typing needed.
+  await expect(page.getByTestId('search-result')).toHaveCount(0)
+  await page.getByTestId('type-Items').click()
+  await expect(page.getByTestId('search-result')).toHaveCount(50)
+  const total = () => page.locator('.rules-list [role=status]').innerText().then((t) => Number(t.replace(/\D/g, '')))
+  const all = await total()
   await page.getByTestId('ItemSearch-category').selectOption('Runes')
-  await expect(page.locator('[data-testid="item-search-result"]').first()).toBeVisible()
-
-  // Clearing the filter (still no query) closes the list again.
+  await expect.poll(total).toBeLessThan(all)
   await page.getByTestId('ItemSearch-category').selectOption('')
-  await expect(page.locator('[data-testid="item-search-result"]')).toHaveCount(0)
-
+  await expect.poll(total).toBe(all)
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])
 })
 
@@ -229,7 +225,7 @@ test('creature search filters by a level range', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
   const cinder = page.locator('[data-testid="search-result"][data-name="Adult Cinder Dragon"]')
-  await page.getByTestId('creature-search').fill('adult cinder dragon')
+  await page.getByTestId('rules-search').fill('adult cinder dragon')
   await expect(cinder).toBeVisible() // Adult Cinder Dragon is level 14
 
   // Cap the level at 5 → the level-14 dragon drops out.
@@ -246,18 +242,18 @@ test('creature search filters by a level range', async ({ page }) => {
 test('item search filters by a level range', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
+  await page.getByTestId('type-Items').click()
 
-  const striking = page.locator('[data-testid="item-search-result"][data-name="Striking"]')
-  await page.getByTestId('item-search').fill('striking')
+  const striking = page.locator('[data-testid="search-result"][data-name="Striking"]')
+  await page.getByTestId('rules-search').fill('striking')
   await expect(striking.first()).toBeVisible() // the Striking rune is level 4
 
   // Require level >= 10 → the level-4 rune drops out.
-  await page.getByTestId('ItemSearch-level-min').fill('10')
+  await page.getByTestId('CreatureSearch-level-min').fill('10')
   await expect(striking).toHaveCount(0)
 
   // Lower the floor → it returns.
-  await page.getByTestId('ItemSearch-level-min').fill('1')
+  await page.getByTestId('CreatureSearch-level-min').fill('1')
   await expect(striking.first()).toBeVisible()
 
   expect(apiErrors, 'no pfsrd2 API call should 4xx/5xx').toEqual([])

@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import { EMPTY, GROUPS, countFilters, entryIn, entryPath, flat, groupsWith, kindAndLevel, levelsCrossed, openInAddress, readAddress, requests, settle, writeAddress } from './rulesSearch.js'
 
 // pfsrd2-data-api's /types on 2026-12-31. The e2e suite compares the table with the live one.
-const TYPES = 'actions ancestries animal_companions armor armor_groups backgrounds classes companion_advancements conditions curses deities deity_categories diseases domains equipment feats hazards heritages languages license monster_abilities monster_families monster_templates monsters npcs planes rituals shields siege_weapons skills sources spells subclasses traits vehicles weapon_groups weapons weatherhazards'.split(' ')
+const TYPES = 'actions ancestries animal_companions archetypes armor armor_groups backgrounds classes companion_advancements conditions curses deities deity_categories diseases domains equipment feats hazards heritages languages license monster_abilities monster_families monster_templates monsters npcs planes rituals shields siege_weapons skills sources spells subclasses traits vehicles weapon_groups weapons weatherhazards'.split(' ')
 const all = (p, k) => p.getAll(k)
 const page = { limit: 50, offset: 0, counts: true }
 

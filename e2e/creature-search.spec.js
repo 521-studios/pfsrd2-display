@@ -53,7 +53,7 @@ test('an old link to a creature that shares its game_id with a spell opens the c
 
 test('a link to nothing says it could not be opened', async ({ page }) => {
   await page.goto('/?creature=no-such-entry', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByText('Error: Could not load this entry (404).')).toBeVisible()
+  await expect(page.getByText('That entry isn’t here any more.')).toBeVisible()
 })
 
 // A slow answer about a link must not replace the creature picked since.

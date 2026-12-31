@@ -30,8 +30,9 @@ const saveEdition = (e) => {
   try { localStorage.setItem(EDITION_KEY, e) } catch { /* it still works until a reload */ }
 }
 
-// What a link in the rules can open: every kind the API has an entry for.
-const LINKED = new Set([...ENTRY_KINDS, 'Monsters', 'NPCs', 'Equipment', 'Weapons', 'Armor', 'Shields', 'Spells', 'Rituals', 'Conditions', 'Skills', 'Hazards', 'WeatherHazards', 'Curses', 'Diseases'])
+// What a link in the rules can open: every kind the API has entries for.
+// Archetypes aside: only the class ones have an entry yet (PFSRD2-Parser-phf0), so most links would lead nowhere.
+const LINKED = new Set([...ENTRY_KINDS.filter((k) => k !== 'Archetypes'), 'Monsters', 'NPCs', 'Equipment', 'Weapons', 'Armor', 'Shields', 'Spells', 'Rituals', 'Conditions', 'Skills', 'Hazards', 'WeatherHazards', 'Curses', 'Diseases'])
 const canOpen = (link) => LINKED.has(link['game-obj']) && link.aonid != null
 
 const fromAddress = () => {
@@ -44,9 +45,9 @@ const depth = () => window.history.state?.depth || 0
 const goTo = (query, state, push = true) =>
   window.history[push ? 'pushState' : 'replaceState'](state, '', window.location.pathname + query)
 
-// Entry({ entry, stack, onStackUsed, onOpen }) draws an open entry and LabEntry({ creature,
-// onOpen }) a Monster Lab one. searchLab is null where there's no sign-in, so no Monster Lab.
-export default function RulesSearch({ Entry, LabEntry, searchLab, signedIn, onSignIn }) {
+// Entry({ entry, stack, onStackUsed, onOpen }) draws an open entry and
+// labEntry(creature, onOpen) a Monster Lab one. searchLab is null where there's no sign-in, so no Monster Lab.
+export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSignIn }) {
   const start = useMemo(fromAddress, [])
   const [filters, setFilters] = useState(start.search) // all but the words, which the hook has
   const [open, setOpen] = useState(start.open) // { id, entry?, stack?, problem? } or { lab }
@@ -69,7 +70,7 @@ export default function RulesSearch({ Entry, LabEntry, searchLab, signedIn, onSi
   const fetchPage = useCallback(async (q, f, { limit, offset, counts }) => {
     const [page, rest] = await Promise.all(requests(groupsNow.current, { ...EMPTY, ...f, q }, { limit, offset, counts })
       .map((p) => fetch(`${API}/search?${p}`).then(answer)))
-    return { results: page.results.map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
+    return { results: (page.results || []).map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
   }, [])
   const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: true, minChars: 1, initialQuery: start.search.q })
   const words = found.query.trim()
@@ -257,7 +258,7 @@ export default function RulesSearch({ Entry, LabEntry, searchLab, signedIn, onSi
       <div className="rules-entry" ref={pane} tabIndex={-1} role="region" aria-label={open ? 'Entry' : 'Browse'}>
         {open ? <button type="button" className="to-results" onClick={showResults}>‹ Results</button> : null}
         <EntryLinksProvider value={links}>
-          {open?.lab ? <LabEntry creature={open.lab} onOpen={openEntry} />
+          {open?.lab ? labEntry(open.lab, openEntry)
             : open?.entry ? <Entry entry={open.entry} stack={open.stack} onStackUsed={() => setOpen((o) => o && { ...o, stack: null })} onOpen={openEntry} />
             : open?.problem === 'gone' ? <p className="rules-note" role="alert">That entry isn’t here any more.</p>
             : open?.problem ? <p className="rules-note" role="alert">Couldn’t load this entry. <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>

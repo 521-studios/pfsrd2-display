@@ -342,6 +342,17 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
     assert.match(render(EntryCard, { 'game-obj': 'Eidolons', name: 'X', subclass: { sections: [{ name: 'Size', text: 'Medium' }] } }), /aria-expanded.*Size/)
   })
 
+  it('a class archetype prints its adjustments open, then folds its features', () => {
+    const html = render(EntryCard, { 'game-obj': 'Archetypes', name: 'Avenger', archetype: { name: 'Avenger', category: 'class', prerequisite: 'You must be a rogue.', text: 'You hunt.', dedication: { name: 'Avenger Dedication' },
+      adjustments: [{ name: 'Avenger Adjustments', text: 'Choose a deity.', success: 'It works.' }, { text: 'Unnamed.' }], sections: [{ name: 'Avenger Racket', level: 1, text: 'x' }] } })
+    assert.match(text(html), /AvengerClass Archetype.*Prerequisites You must be a rogue\..*You hunt\.\s*Dedication Avenger Dedication\s*Avenger Adjustments\s*Choose a deity\.\s*Success It works\.\s*Unnamed\..*Avenger Racket \(level 1\)/)
+    assert.equal(html.match(/aria-expanded="false"/g).length, 1)
+  })
+
+  it('a kind it has never met still prints its rules', () => {
+    assert.match(card('MythicCallings', 'Sage', { mythic_calling: { name: 'Sage', level: 3, text: 'You know.' }, archetype: { name: 'Other' } }), /Mythic Calling 3\s*You know\./)
+  })
+
   it('a ritual is a spell card with casters, checks, degrees and its affliction', () => {
     const t = text(render(SpellCard, { name: 'Plague Shot', edition: 'remastered', 'game-obj': 'Rituals', ritual: {
       rank: 5, cast: { time: '4 hours' }, cost: '5 gp', secondary_casters: { text: '1, must be ill', note: 'must be ill' }, primary_check: { text: 'Medicine (expert)' }, secondary_checks: { text: 'Warfare Lore' },

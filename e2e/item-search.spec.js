@@ -9,15 +9,15 @@ test('item search selects an item and renders its ItemCard', async ({ page }) =>
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
   // Switch to the item search mode.
-  await page.getByTestId('mode-items').click()
-  const search = page.getByTestId('item-search')
+  await page.getByTestId('type-Items').click()
+  const search = page.getByTestId('rules-search')
   await expect(search).toBeVisible()
   await search.fill('sword')
 
   // Pick a specific result and confirm ItemCard renders it.
-  const results = page.getByTestId('item-search-result')
+  const results = page.getByTestId('search-result')
   await expect(results.first()).toBeVisible()
-  const swordCane = page.locator('[data-testid="item-search-result"][data-name="Sword Cane"]').first()
+  const swordCane = page.locator('[data-testid="search-result"][data-name="Sword Cane"]').first()
   await expect(swordCane, 'Sword Cane should be in the item results').toBeVisible()
   await swordCane.click()
 
@@ -31,10 +31,10 @@ test('item search selects an item and renders its ItemCard', async ({ page }) =>
 
 test('a bare item search renders the first result', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('shield')
-  const results = page.getByTestId('item-search-result')
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('shield')
+  const results = page.getByTestId('search-result')
   await expect(results.first()).toBeVisible()
-  await results.first().click()
-  await expect(page.getByTestId('item-detail').locator('.Monster__name')).not.toBeEmpty()
+  await results.first().click() // a weapon group, so not an item card
+  await expect(page.locator('.rules-entry .Monster__name').first()).toContainText(/shield/i)
 })

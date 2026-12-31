@@ -15,7 +15,7 @@ export const GROUPS = [
   ['Afflictions', ['curses', 'diseases'], 'curses and diseases'],
   ['Traits', ['traits']],
   ['Skills', ['skills']],
-  ['Characters', ['ancestries', 'heritages', 'backgrounds', 'classes', 'subclasses', 'animal_companions', 'companion_advancements'], 'ancestries, classes, backgrounds'],
+  ['Characters', ['ancestries', 'heritages', 'backgrounds', 'classes', 'archetypes', 'subclasses', 'animal_companions', 'companion_advancements'], 'ancestries, classes, backgrounds'],
   ['Deities', ['deities', 'deity_categories', 'domains'], 'and domains'],
   ['Templates and families', ['monster_templates', 'monster_families'], 'for monsters'],
   ['World', ['languages', 'planes'], 'languages and planes'],

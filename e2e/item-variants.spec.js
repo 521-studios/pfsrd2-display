@@ -8,9 +8,9 @@ test('versions: stacked choice → lock in collapses to one → change reopens',
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('striking')
-  const striking = page.locator('[data-testid="item-search-result"][data-name="Striking"]').first()
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('striking')
+  const striking = page.locator('[data-testid="search-result"][data-name="Striking"]').first()
   await expect(striking).toBeVisible()
   await striking.click()
 
@@ -64,9 +64,9 @@ test('versions: stacked choice → lock in collapses to one → change reopens',
 test('a wide table scrolls itself inside a grid host, not the page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('barding')
-  await page.locator('[data-testid="item-search-result"][data-name="Barding"]').first().click()
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('barding')
+  await page.locator('[data-testid="search-result"][data-name="Barding"]').first().click()
   const table = page.getByTestId('item-detail').locator('.Markdown__table').first()
   await expect(table).toBeVisible()
   await page.getByTestId('item-detail').evaluate((el) => {

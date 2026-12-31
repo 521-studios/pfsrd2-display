@@ -16,7 +16,7 @@ import { Abilities, AfflictionLines, KINDS, levelled } from './entryKinds'
 export default function EntryCard({ data }) {
   const display = useCardDisplay(data?.name)
   if (!data) return null
-  const { label, body, traits, abilitiesFirst, before, after, end, folded, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || {}
+  const { label, body, traits, abilitiesFirst, before, after, end, folded, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || newKind(data)
   const e = data[body] || data
   const kind = typeof label === 'function' ? label(e) : label
   const links = e.links
@@ -64,6 +64,12 @@ export default function EntryCard({ data }) {
     </DisplayProvider>
   )
 }
+
+// A kind added to the data since this was built: its rules are in the part that repeats its name.
+const newKind = (data) => ({
+  label: String(data['game-obj'] || '').replace(/([a-z])(?=[A-Z])/g, '$1 ').replace(/s$/, ''),
+  body: Object.keys(data).find((k) => data[k]?.name === data.name),
+})
 
 // The game-objs it draws.
 export const ENTRY_KINDS = Object.keys(KINDS)
