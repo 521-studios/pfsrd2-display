@@ -62,7 +62,13 @@ export const settle = (s) => ({
   ...(onlySpells(s) ? {} : { tradition: '' }),
 })
 
-export const levelsCrossed = ({ levelMin, levelMax }) => levelMin !== '' && levelMax !== '' && Number(levelMin) > Number(levelMax)
+// Why these levels can't be searched, or ''. The API refuses "1.5".
+export const levelProblem = ({ levelMin, levelMax }) =>
+  [levelMin, levelMax].some((n) => !/^(-?\d+)?$/.test(n)) ? 'Levels are whole numbers.'
+    : levelMin !== '' && levelMax !== '' && Number(levelMin) > Number(levelMax) ? 'The lowest level is above the highest.'
+    : ''
+// Pressed, or let go. In the buttons' order, as the address reads them back.
+export const pressType = (types, name) => GROUPS.map((g) => g.name).filter((n) => types.includes(n) !== (n === name))
 export const hasFilters = (s) => !!(s.traits.length || s.levelMin !== '' || s.levelMax !== '' || s.category || s.tradition)
 export const countFilters = (s) => s.traits.length + [s.levelMin !== '' || s.levelMax !== '', s.category, s.tradition].filter(Boolean).length
 
@@ -103,6 +109,7 @@ export const countOf = (counts, group) => counts?.[group.types.join(',')]
 // --- The address ---
 // q, type (a button's name), min, max, trait, category, subcategory, tradition; then the open
 // entry: `creature` (with v and stack, as links always had) or `entry`. mode=lab is Monster Lab.
+export const MAX_WORDS = 200 // the API refuses more
 const TRADITIONS = ['arcane', 'divine', 'occult', 'primal']
 export const readAddress = (search, groups = GROUPS) => {
   const p = new URLSearchParams(search)
@@ -111,7 +118,7 @@ export const readAddress = (search, groups = GROUPS) => {
   const lab = p.get('mode') === 'lab'
   return {
     ...settle({
-      q: p.get('q') || '',
+      q: (p.get('q') || '').slice(0, MAX_WORDS),
       types: lab ? [] : groups.map((g) => g.name).filter((n) => asked.includes(n.toLowerCase())),
       levelMin: number('min'),
       levelMax: number('max'),

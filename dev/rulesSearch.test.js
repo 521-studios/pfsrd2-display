@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { EMPTY, GROUPS, countFilters, entryIn, entryPath, flat, groupsWith, kindAndLevel, levelsCrossed, openInAddress, readAddress, requests, settle, writeAddress } from './rulesSearch.js'
+import { EMPTY, GROUPS, countFilters, entryIn, entryPath, flat, groupsWith, kindAndLevel, levelProblem, openInAddress, pressType, readAddress, requests, settle, writeAddress } from './rulesSearch.js'
 
 // pfsrd2-data-api's /types on 2026-12-31. The e2e suite compares the table with the live one.
 const TYPES = 'actions ancestries animal_companions archetypes armor armor_groups backgrounds classes companion_advancements conditions curses deities deity_categories diseases domains equipment feats hazards heritages languages license monster_abilities monster_families monster_templates monsters npcs planes rituals shields siege_weapons skills sources spells subclasses traits vehicles weapon_groups weapons weatherhazards'.split(' ')
@@ -75,10 +75,16 @@ describe('rulesSearch', () => {
     for (const t of TYPES) assert.doesNotMatch(said(t), /_|^[a-z]|s$(?<!ss)/, t)
   })
 
-  it('counts filters by control and knows crossed levels', () => {
+  it("counts filters by control and says what's wrong with levels", () => {
     assert.equal(countFilters({ ...EMPTY, levelMin: '1', levelMax: '3', traits: ['Evil', 'Orc'], category: 'Runes', subcategory: 'x' }), 4)
-    assert.ok(levelsCrossed({ levelMin: '10', levelMax: '9' }))
-    assert.ok(!levelsCrossed({ levelMin: '10', levelMax: '' }))
+    assert.match(levelProblem({ levelMin: '10', levelMax: '9' }), /above/)
+    assert.match(levelProblem({ levelMin: '1.5', levelMax: '' }), /whole/)
+    assert.equal(levelProblem({ levelMin: '-1', levelMax: '' }), '')
+  })
+
+  it("keeps pressed types in the buttons' order, as the address does", () => {
+    assert.deepEqual(pressType(['Spells'], 'Creatures'), ['Creatures', 'Spells'])
+    assert.deepEqual(pressType(['Creatures', 'Spells'], 'Creatures'), ['Spells'])
   })
 
   it('finds an entry by id or by a link, and a creature first when several share one', () => {

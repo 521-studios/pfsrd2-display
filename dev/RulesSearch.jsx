@@ -7,7 +7,7 @@ import { capitalize } from '../src/shared/utils.js'
 import { EntryLinksProvider, LabCreatureSearch, ENTRY_KINDS, entryKey } from '../src/index.js'
 import {
   CREATURES, EMPTY, GROUPS, countFilters, countOf, entryIn, entryPath, flat, groupsWith, hasFilters, kindAndLevel,
-  levelsCrossed, onlyItems, onlySpells, openInAddress, readAddress, requests, settle, writeAddress,
+  MAX_WORDS, levelProblem, onlyItems, onlySpells, openInAddress, pressType, readAddress, requests, settle, writeAddress,
 } from './rulesSearch.js'
 
 // The rules reference's one search (rkqgy): the bar, the results, and the open entry beside
@@ -57,12 +57,13 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const [showFilters, setShowFilters] = useState(false)
   const box = useRef(null)
   const list = useRef(null)
+  const typeRow = useRef(null)
   const pane = useRef(null)
   const lab = filters.lab && !!searchLab
 
-  // Crossed levels keep the last results.
-  const crossed = levelsCrossed(filters)
-  const usable = useRef(filters)
+  // Levels that can't be searched keep the last results.
+  const crossed = levelProblem(filters)
+  const usable = useRef({ ...filters, levelMin: '', levelMax: '' })
   if (!crossed) usable.current = filters
   const { q: _, lab: __, ...asked } = usable.current
   const groupsNow = useRef(groups)
@@ -72,18 +73,22 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
       .map((p) => fetch(`${API}/search?${p}`).then(answer)))
     return { results: (page.results || []).map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
   }, [])
-  const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: true, minChars: 1, initialQuery: start.search.q })
+  const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: groups, minChars: 1, initialQuery: start.search.q })
   const words = found.query.trim()
-  const counts = (found.asked && found.counts) || idle
+  const isIdle = !lab && !found.asked && !crossed
+  // No number is better than one for another search.
+  const counts = isIdle || lab ? idle : crossed ? null : found.counts
 
   useEffect(() => {
     fetchPage('', EMPTY, { limit: 1, offset: 0, counts: true }).then((r) => setIdle(r.counts), (e) => console.error('No counts:', e))
+  }, [groups, fetchPage])
+  useEffect(() => {
     fetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
     if (window.matchMedia('(pointer: fine)').matches) box.current?.focus()
     const back = () => {
       const { search, open: now } = fromAddress()
       setFilters(search)
-      found.setQuery(search.q)
+      found.setQuery((was) => (was.trim() === search.q ? was : search.q)) // the same words keep the rows
       setOpen((was) => (was?.id && was.id === now?.id ? was : now))
     }
     window.addEventListener('popstate', back)
@@ -92,12 +97,30 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
 
   // Typing and filters replace the address; opening an entry adds a step.
   useEffect(() => {
-    goTo(writeAddress(window.location.search, { ...filters, q: found.query }), window.history.state, false)
+    // Safari refuses more than 100 of these in 10 seconds; the next change catches up.
+    try { goTo(writeAddress(window.location.search, { ...filters, q: found.query }), window.history.state, false) } catch (e) { console.warn(e) }
   }, [filters, found.query])
 
+  // Another search starts at its top; coming back to this one doesn't move it.
+  const searched = writeAddress('', { ...filters, q: found.query })
+  useEffect(() => {
+    list.current.scrollTop = 0
+    if (isPhone()) window.scrollTo(0, 0)
+  }, [searched])
+
+  // A phone's types are one line that scrolls: one that's pressed is in sight. The counts move them.
+  useEffect(() => {
+    const row = typeRow.current.getBoundingClientRect()
+    const pressed = [...typeRow.current.querySelectorAll('[aria-pressed=true]')].map((b) => b.getBoundingClientRect())
+    if (pressed.length && !pressed.some((b) => b.left >= row.left && b.right <= row.right)) typeRow.current.scrollLeft += pressed[0].left - row.left - 12
+  }, [filters.types, lab, counts])
+
+  const openNow = useRef(open)
+  openNow.current = open
   const openEntry = useCallback((what) => { // a result, or an id or a link's "Feats:12"
     const entry = typeof what === 'string' ? null : what
     const id = entry ? entryKey(entry) : what
+    if (openNow.current?.entry && openNow.current.id === id) return // its templates and runes stay
     goTo(openInAddress(window.location.search, id, CREATURES.has(entry?.type)), { depth: depth() + 1 })
     setOpen({ id, entry })
   }, [])
@@ -152,7 +175,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   if (lastOpen.current === null && !openKey) lastOpen.current = undefined
 
   const change = (now) => setFilters((was) => settle({ ...was, ...now }))
-  const press = (name) => change({ lab: false, types: filters.types.includes(name) ? filters.types.filter((t) => t !== name) : [...filters.types, name] })
+  const press = (name) => change({ lab: false, types: pressType(filters.types, name) })
   const clearFilters = () => change({ levelMin: '', levelMax: '', traits: [], category: '', tradition: '' })
   const links = useMemo(() => ({
     canOpen,
@@ -160,7 +183,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     // Finds the others: the trait is added, the words and types go. A phone shows the list.
     onTrait: (names) => {
       const phone = isPhone()
-      goTo(phone ? openInAddress(window.location.search, null) : window.location.search, { depth: phone ? 0 : depth() + 1 })
+      goTo(phone ? openInAddress(window.location.search, null) : window.location.search, phone ? null : { ...window.history.state, depth: depth() + 1 })
       if (phone) setOpen(null)
       setFilters((was) => settle({ ...was, lab: false, types: [], traits: [...new Set([...was.traits, ...names])] }))
       found.setQuery('')
@@ -192,7 +215,6 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     next.focus()
   }
 
-  const isIdle = !lab && !found.asked && !crossed
   const set = countFilters(filters)
   const state = ['rules', open && 'is-open', isIdle && 'is-idle', showFilters && 'filters-open'].filter(Boolean).join(' ')
   return (
@@ -202,7 +224,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
           <div className="rules-row">
             <input
               ref={box} type="search" className="CreatureSearch__input rules-box" data-testid="rules-search"
-              aria-label="Search the rules" placeholder="Search all the rules" autoComplete="off" enterKeyHint="search"
+              aria-label="Search the rules" placeholder="Search all the rules" autoComplete="off" maxLength={MAX_WORDS} enterKeyHint="search"
               value={found.query} onChange={(e) => found.setQuery(e.target.value)}
             />
             <button type="button" className={`filters-toggle${set || showFilters ? ' is-set' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters((o) => !o)}>
@@ -211,7 +233,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
             <EditionToggle edition={edition} onChange={(e) => { setEdition(e); saveEdition(e) }} />
           </div>
         )}
-        <div className="rules-types" role="group" aria-label="Type">
+        <div className="rules-types" ref={typeRow} role="group" aria-label="Type">
           {groups.map((g) => {
             const n = countOf(counts, g)
             const pressed = !lab && filters.types.includes(g.name)
@@ -255,7 +277,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
         )}
       </div>
 
-      <div className="rules-entry" ref={pane} tabIndex={-1} role="region" aria-label={open ? 'Entry' : 'Browse'}>
+      <div className="rules-entry" ref={pane} tabIndex={-1} role="region" aria-label={isIdle && !open ? 'Browse' : 'Entry'}>
         {open ? <button type="button" className="to-results" onClick={showResults}>‹ Results</button> : null}
         <EntryLinksProvider value={links}>
           {open?.lab ? labEntry(open.lab, openEntry)
@@ -264,6 +286,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
             : open?.problem ? <p className="rules-note" role="alert">Couldn’t load this entry. <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>
             : open ? <p className="rules-note" role="status">Loading…</p>
             : lab ? (signedIn ? <p className="rules-note">Choose one of your Monster Lab creatures.</p> : null)
+            : !isIdle ? <p className="rules-note">Choose a result to read it here.</p>
             : <Browse groups={groups} counts={idle} lab={!!searchLab} onPick={(name) => change({ ...EMPTY, types: [name] })} onLab={() => change({ ...EMPTY, lab: true })} />}
         </EntryLinksProvider>
       </div>
@@ -308,7 +331,7 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
   return (
     <>
       <p className="rules-note" role="status">
-        {crossed ? 'The lowest level is above the highest.'
+        {crossed ? crossed
           : loading ? 'Searching…'
           : failed ? 'The search didn’t answer.'
           : shown ? `${count(total)} ${total === 1 ? 'result' : 'results'}.${leveled ? ' Entries with no level are left out.' : ''}`

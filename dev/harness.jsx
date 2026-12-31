@@ -213,7 +213,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
       }
     })()
     return () => { cancelled = true }
-  }, [creature, attempt])
+  }, [creature, attempt, !!user]) // eslint-disable-line react-hooks/exhaustive-deps -- a reload has the creature before the sign-in
 
   return (
     <div className="detail-panel">
@@ -242,27 +242,20 @@ function LabDetail({ creature, user, onLoadMonster }) {
 // (fetchEligible), chain applies onto the in-progress item (applyItemEffect via the
 // signed POST), name the result, and render it through ItemCard with change-
 // highlighting (mergeItemPatches → patches). Consumers copy this pattern.
+// What's been put on it is kept with this step of the history, so Back from a link and a
+// reload still have it. Mounted once per item (its key).
 function ItemDetail({ item }) {
+  const [kept] = useState(() => window.history.state?.custom || {})
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
-  const [variant, setVariant] = useState(-1)
+  const [variant, setVariant] = useState(kept.variant ?? -1)
   const [customizing, setCustomizing] = useState(false)
   const [eligibility, setEligibility] = useState(null)
-  const [stack, setStack] = useState([])
-  const [name, setName] = useState('')
+  const [stack, setStack] = useState(kept.stack || [])
+  const [name, setName] = useState(kept.name || '')
   const [applying, setApplying] = useState(false)
 
   useEffect(() => {
-    setError(null)
-    setVariant(-1) // reset the variant selection when the item changes
-    setCustomizing(false)
-    setEligibility(null)
-    setStack([])
-    setName('')
-    if (!item) {
-      setData(null)
-      return
-    }
     let cancelled = false
     ;(async () => {
       try {
@@ -293,6 +286,16 @@ function ItemDetail({ item }) {
       setCustomizing(false) // restore the Customize button so the GM can retry
     }
   }, [item])
+
+  useEffect(() => {
+    if (kept.stack?.length) startCustomize()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const { custom: _, ...state } = window.history.state || {}
+    try {
+      window.history.replaceState(variant >= 0 || stack.length || name ? { ...state, custom: { variant, stack, name } } : state, '')
+    } catch (e) { console.warn('Not kept for Back:', e) } // too big for the browser
+  }, [variant, stack, name])
 
   // Chain one effect onto the current item state (base item, or the last result).
   const applyEffect = useCallback(
@@ -676,6 +679,12 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   useEffect(() => {
     if (initialStack?.length) return
     writeDeepLink(selected, schemaVersion, defaultVersion, templateStack)
+    // Back to a step from before a template was added: it's still on, so the address says so.
+    const back = () => {
+      if (new URLSearchParams(window.location.search).get('creature') === entryKey(selected)) writeDeepLink(selected, schemaVersion, defaultVersion, templateStack)
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
   }, [selected, schemaVersion, defaultVersion, templateStack, initialStack])
 
   // Compute the displayed creature and merged patches
@@ -1233,7 +1242,7 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
   // A link's templates belong to its own creature, and are put on once.
   const initialStack = useMemo(() => (stack ? decodeStack(stack) : null), [stack])
   if (CREATURES.has(entry.type)) return <DetailPanel selected={entry} onLoadMonster={onOpen} initialStack={initialStack} onInitialStackConsumed={onStackUsed} />
-  return ITEMS.has(entry.type) ? <ItemDetail item={entry} /> : <RulesDetail entry={entry} />
+  return ITEMS.has(entry.type) ? <ItemDetail key={entryKey(entry)} item={entry} /> : <RulesDetail entry={entry} />
 }
 
 function App() {
