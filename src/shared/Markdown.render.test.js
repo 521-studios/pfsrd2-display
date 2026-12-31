@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Markdown from './Markdown.js'
+import Action from '../creatures/components/Action.js'
 
 // Render-level tests for the two rendering modes the public Markdown export
 // supports. The distinction matters: inline is for short flavor strings inside a
@@ -36,8 +37,8 @@ describe('Markdown images', () => {
   it('draws no image, but keeps the action icons', () => {
     for (const block of [false, true]) {
       const html = renderToStaticMarkup(<Markdown block={block} text={'![x](https://example.com/a.png) ![y][r] [#] Strike\n\n[r]: https://example.com/b.png'} />)
-      assert.doesNotMatch(html, /<img[^>]*src="(?!data:)/)
-      assert.match(html, /<img src="data:[^>]*alt="One Action"/)
+      assert.doesNotMatch(html, /<img/)
+      assert.match(html, /aria-label="One Action"/)
     }
   })
 })
@@ -46,13 +47,19 @@ describe('Markdown images', () => {
 describe('Markdown action icons', () => {
   it('draws each icon and nothing else', () => {
     const html = renderToStaticMarkup(<Markdown text='takes [##] or [#][@]' />)
-    assert.deepStrictEqual([...html.matchAll(/alt="([^"]+)"/g)].map((m) => m[1]), ['Two Actions', 'One Action', 'Reaction'])
-    assert.strictEqual(html.replace(/<[^>]+>/g, ''), 'takes  or ')
+    assert.deepStrictEqual([...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]), ['Two Actions', 'One Action', 'Reaction'])
+    assert.strictEqual(html.replace(/<[^>]+>/g, ''), 'takes D or AR')
   })
 
   it('draws an icon once inside an unclosed bracket', () => {
     const html = renderToStaticMarkup(<Markdown text='[x [@]' />)
-    assert.strictEqual((html.match(/<img/g) || []).length, 1)
+    assert.strictEqual((html.match(/role="img"/g) || []).length, 1)
+  })
+
+  it('draws the same mark as the stat block (37xg)', () => {
+    for (const [mark, name] of Object.entries({ '[#]': 'One Action', '[##]': 'Two Actions', '[###]': 'Three Actions', '[@]': 'Reaction', '[-]': 'Free Action' })) {
+      assert.ok(renderToStaticMarkup(<Markdown text={mark} />).includes(renderToStaticMarkup(<Action name={name} tight />)), name)
+    }
   })
 })
 

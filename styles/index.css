@@ -543,6 +543,7 @@
 }
 
 /* Markdown */
+.Markdown .Monster__actionIcon { font-style: normal; font-weight: normal; }
 .Markdown em {
   font-style: italic;
 }
