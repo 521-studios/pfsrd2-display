@@ -31,6 +31,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     openSections: Boolean(openSections),
     imageBaseUrl: imageBaseUrl || '',
     monsterName: data.name || '',
+    homebrew: !data['game-id'] && data.aonid == null, // every published creature has one
     changedPaths,
     appliedTemplates: appliedTemplates || null,
   }
