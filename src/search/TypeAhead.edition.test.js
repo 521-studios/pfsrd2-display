@@ -89,10 +89,27 @@ describe('Remastered / Legacy toggle (nj4bp)', () => {
     await act(async () => document.querySelector('input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
     const before = row()
     await s.click(s.all('edition-legacy')[0])
-    assert.strictEqual(row(), before, 'the row stays in place')
+    assert.ok(row() === before, 'the row stays in place') // strictEqual would print the whole page
     assert.strictEqual(row().getAttribute('aria-selected'), 'true')
     assert.match(row().textContent, /^Magic Missile · open/)
     assert.deepStrictEqual(s.other(), ['↔ Force Barrage (remastered)'])
+    await s.close()
+  })
+
+  it('a filter set in the search leads with the half that fits it, and the host can put a button beside the toggle', async () => {
+    const s = await open((props) => (
+      <CreatureSearch {...props} search={async () => [{ ...barrage, level: 18, alternate: { ...missile, level: 17 } }]} levelFilter edition="remastered" onEditionChange={() => {}} besideEdition={<button data-testid="beside">Filters</button>} />
+    ))
+    assert.deepStrictEqual(s.names(), ['Force Barrage'])
+    const max = s.all('CreatureSearch-level-max')[0]
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(max, '17')
+      max.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    assert.deepStrictEqual(s.names(), ['Magic Missile'])
+    assert.strictEqual(s.all('beside').length, 1)
+    assert.strictEqual(document.querySelectorAll('.CreatureSearch--editions').length, 1) // the 44px rule's hook
     await s.close()
   })
 
