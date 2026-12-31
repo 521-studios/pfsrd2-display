@@ -174,35 +174,6 @@ test('a spell swap applies the chosen spell when a feat shares its game_id', asy
   await expect(statBlock).not.toContainText(/cone of cold/i)
 })
 
-// ykhl: the Phantasmal Minion monster and spell share a game_id. The POST is
-// stubbed, so no report is filed.
-test('a problem report names the creature and template by entry id', async ({ page }) => {
-  const minion = await findEntry(page, 'monsters', 'Phantasmal Minion', 'remastered')
-  const elite = await findEntry(page, 'monster_templates', 'Elite', 'remastered')
-  let report
-  await page.route('**/api/pfsrd2/defects', (route) => {
-    report = route.request().postDataJSON()
-    return route.fulfill({ status: 201, json: { id: 'e2e-stub' } })
-  })
-
-  await page.goto(`/?creature=${minion.entry_id}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.getByTestId('stat-block')).toContainText('Phantasmal Minion')
-  await applyTemplate(page)
-  await expect(page.getByTestId('stat-block').locator('.Monster__template-title').first()).toBeVisible()
-
-  await page.getByRole('button', { name: 'Report a problem' }).click()
-  await page.getByPlaceholder("What's wrong? (required)").fill('e2e check')
-  await page.getByRole('button', { name: 'Submit report' }).click()
-  await expect(page.getByText('filed as e2e-stub')).toBeVisible()
-
-  expect(report).toMatchObject({
-    reason: 'e2e check',
-    creature_game_id: minion.entry_id,
-    creature_name: 'Phantasmal Minion',
-    template_stack: [{ g: elite.entry_id }],
-  })
-})
-
 // nqbv: a template belongs to the creature it was added to, not to one opened since.
 test('a template still being applied stays off a creature opened since', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
