@@ -184,7 +184,7 @@ function ClassRules({ of: c }) {
 // "Launch (attack) 5d6 bludgeoning, DC 18 Reflex, single target": a siege weapon's plain words
 // where a creature's ability has structured damage.
 const plainAttack = ({ damage, saving_throw: save, target, ...a }) => (
-  typeof damage === 'string' || target ? { ...a, text: [damage, save?.text, target, a.text].filter(Boolean).join(', ') } : { ...a, damage, saving_throw: save }
+  typeof damage === 'string' || target ? { ...a, text: [[damage, save?.text, target].filter(Boolean).join(', '), a.text].filter(Boolean).join('. ') } : { ...a, damage, saving_throw: save }
 )
 
 // A vehicle or a siege weapon, in the order the books print them.
@@ -289,10 +289,10 @@ function SpellChoices({ of, data }) {
 
 // The rules a template or a family changes a creature by. Changes that its sections print aren't repeated.
 const TemplateRules = ({ of, data }) => (
-  <>
+  <div className="Monster__entry-rules">
     <TemplateChanges {...partitionTemplateRules(of, printedText(data))} AbilityView={CardAbility} />
     <SpellChoices of={of} data={data} />
-  </>
+  </div>
 )
 
 const subclass = {
@@ -305,6 +305,8 @@ const SUBCLASSES = [
   'Instincts', 'DruidicOrders', 'Eidolons', 'Causes', 'Styles', 'Muses', 'Methodologies', 'HybridStudies', 'ResearchFields',
   'Elements', 'ConsciousMinds', 'SubconsciousMinds', 'Doctrines', 'Practices',
 ]
+
+const facts = (e) => (e.sections || []).slice(0, (e.sections || []).findIndex((s) => s.name === 'Eidolon Abilities') + 1)
 
 const domainSpells = (d) => [
   <List key="first" label="Domain Spell" of={d.domain_spell && [d.domain_spell]} />,
@@ -363,6 +365,12 @@ export const KINDS = {
   },
 
   ...Object.fromEntries(SUBCLASSES.map((k) => [k, subclass])),
+  Eidolons: {
+    ...subclass,
+    // Its short facts, which the data has as sections: Size, Speed and the rest, as lines.
+    after: (e) => facts(e).map((s) => <Line key={s.name} parts={[[s.name, s.text]]} links={s.links} />),
+    folded: (e) => (e.sections || []).slice(facts(e).length),
+  },
 
   AnimalCompanions: companion,
   UniqueCompanions: companion,
@@ -385,6 +393,8 @@ export const KINDS = {
 
   MonsterFamilies: {
     label: 'Family',
+    // "Creating a Vampire" has the first steps of the changes listed under it, so it starts open.
+    sections: ({ sections, of }) => <Sections sections={of.monster_family?.changes ? sections?.map((s) => ({ ...s, open: /^(Creat|Build)ing /.test(s.name) })) : sections} />,
     end: (e, data) => <TemplateRules of={data.monster_family} data={data} />, // its text prints its table
   },
 

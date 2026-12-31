@@ -1332,6 +1332,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 
 /* As far from the line above as a paragraph is. */
+.Monster__sections + .Monster__entry-rules { margin-top: 14px; }
 .Monster__entry-heading {
   margin-top: 14px;
 }

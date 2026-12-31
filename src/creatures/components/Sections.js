@@ -40,6 +40,7 @@ const Section = ({ section, isTopLevel, inSidebar }) => {
   return <ProseSection section={section} isTopLevel={isTopLevel} inSidebar={inSidebar} />
 }
 
+// `open` on a section starts it unfolded: a card sets it, the data never does.
 const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   const { monsterName, sectionEnd, openSections } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
@@ -78,7 +79,7 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
   return (
     <div className="Monster__section" data-section={section.name}>
       {hasTitle ? (
-        <Collapsible headerClassName="Monster__section-title" header={section.name} defaultOpen={openSections}>{content}</Collapsible>
+        <Collapsible headerClassName="Monster__section-title" header={section.name} defaultOpen={openSections || section.open}>{content}</Collapsible>
       ) : content}
     </div>
   )
