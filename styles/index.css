@@ -1048,7 +1048,8 @@
 @media (pointer: coarse) {
   .ItemSlotPicker__filter,
   .ItemSlotPicker__name-input,
-  .ItemSlotPicker__spell-input {
+  .ItemSlotPicker__spell-input,
+  .ItemSlotPicker__spell-tradition {
     min-height: 44px;
   }
 }
@@ -1164,7 +1165,24 @@
   border-radius: 3px;
   color: #e0e0e0;
 }
+.ItemSlotPicker__spell-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ItemSlotPicker__spell-search > .ItemSlotPicker__spell-input {
+  flex: 1 1 10rem;
+  width: auto;
+}
+.ItemSlotPicker__spell-tradition {
+  padding: 4px 8px;
+  background: #1a1a1a;
+  border: 1px solid #777;
+  border-radius: 3px;
+  color: #e0e0e0;
+}
 .ItemSlotPicker__spell-results {
+  flex-basis: 100%;
   list-style: none;
   margin: 0.2rem 0 0;
   padding: 0;

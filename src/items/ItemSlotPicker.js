@@ -272,13 +272,18 @@ export function materialGradeOptions(material) {
 // rank/type boundary, so an over-rank/cantrip pick is refused server-side.
 function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
   const [query, setQuery] = useState('')
+  const [tradition, setTradition] = useState('')
   const [results, setResults] = useState([])
+  const asked = useRef(0) // an answer to an older search is dropped
   const excluded = (spells.excluded_types || []).join(', ')
 
-  const runSearch = async (q) => {
+  const runSearch = async (q, trad) => {
     setQuery(q)
+    setTradition(trad)
+    const seq = ++asked.current
     if (!searchSpells || q.trim().length < 2) { setResults([]); return }
-    try { setResults((await searchSpells(q)) || []) } catch { setResults([]) }
+    const found = await searchSpells(q, trad ? { tradition: trad } : {}).catch(() => [])
+    if (seq === asked.current) setResults(found || [])
   }
 
   return (
@@ -303,8 +308,19 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
             value={query}
             placeholder="Search a spell…"
             disabled={loading}
-            onChange={(e) => runSearch(e.target.value)}
+            onChange={(e) => runSearch(e.target.value, tradition)}
           />
+          <select
+            className="ItemSlotPicker__spell-tradition"
+            data-testid="spell-tradition"
+            aria-label="Spell tradition"
+            value={tradition}
+            disabled={loading}
+            onChange={(e) => runSearch(query, e.target.value)}
+          >
+            <option value="">Any tradition</option>
+            {['Arcane', 'Divine', 'Occult', 'Primal'].map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
+          </select>
           {results.length > 0 && (
             <ul className="ItemSlotPicker__spell-results">
               {results.map((s) => (
@@ -314,7 +330,7 @@ function SpellSection({ spells, searchSpells, onApplySpell, loading }) {
                     className="ItemSlotPicker__spell-option"
                     data-testid="apply-spell"
                     disabled={loading}
-                    onClick={() => { onApplySpell && onApplySpell(s); setQuery(''); setResults([]) }}
+                    onClick={() => { onApplySpell && onApplySpell(s); runSearch('', tradition) }}
                   >
                     {s.name}
                   </button>
@@ -377,7 +393,7 @@ ItemSlotPicker.propTypes = {
   onApplySpell: PropTypes.func, // (spell) => void
   onRemoveLast: PropTypes.func,
   onClearAll: PropTypes.func,
-  searchSpells: PropTypes.func, // (query) => Promise<[{entry_id,game_id,name}]>
+  searchSpells: PropTypes.func, // (query, { tradition? }) => Promise<[{entry_id,game_id,name}]>
   loading: PropTypes.bool,
 }
 

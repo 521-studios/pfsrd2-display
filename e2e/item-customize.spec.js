@@ -87,6 +87,10 @@ test('customize: slot a spell into a wand holder', async ({ page }) => {
 
   // Search a spell and slot it.
   await picker.getByTestId('spell-search').fill('fireball')
+  await expect(picker.getByTestId('apply-spell').first()).toBeVisible()
+  await picker.getByLabel('Spell tradition').selectOption('Divine')
+  await expect(picker.getByTestId('apply-spell').filter({ hasText: /^Fireball$/ })).toHaveCount(0)
+  await picker.getByLabel('Spell tradition').selectOption('Arcane')
   const fireball = picker.getByTestId('apply-spell').filter({ hasText: 'Fireball' }).first()
   await expect(fireball).toBeVisible()
   await fireball.click()
