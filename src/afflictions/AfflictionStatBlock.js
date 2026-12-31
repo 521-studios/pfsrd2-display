@@ -4,6 +4,7 @@ import Traits from '../creatures/components/Traits'
 import Modifiers from '../creatures/components/Modifiers'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
+import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
 
 // Renders an affliction (curse or disease) from its JSON. Afflictions are flat under
@@ -26,7 +27,7 @@ export default function AfflictionStatBlock({ data, get = null }) {
       <div className="Monster" data-testid="affliction-stat-block">
         <div className="Monster__header">
           <div className="Monster__name">{a.name}</div>
-          <div className="Monster__level">{levelLabel}</div>
+          <div className="Monster__level">{levelLabel}<EditionMark data={data} /></div>
         </div>
         <hr />
         <Traits traits={a.traits} />

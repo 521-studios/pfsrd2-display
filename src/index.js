@@ -33,6 +33,7 @@ export {
   customizedItem,
 } from './items/items'
 export { DisplayProvider, useDisplay, useIsChanged } from './context/DisplayContext'
+export { EntryLinksProvider } from './context/EntryLinks'
 export { buildChangedPaths } from './shared/patches'
 export { entryKey } from './shared/entryKey'
 export {

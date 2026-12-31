@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react'
 import PropTypes from 'prop-types'
 import MarkdownIt from 'markdown-it'
 import { useDisplay } from '../context/DisplayContext'
-import { escapeHtml, openableFrom, ruleKey, linkPayload, injectLinks } from './links'
+import { escapeHtml, ruleKey, linkPayload, injectLinks, useLinks } from './links'
 import { changeSources, isPathChanged } from './patches'
 import { joinSigns } from './repeats'
 
@@ -138,10 +138,10 @@ export const headTables = (text) =>
 // highlight, if path changed. They must be in range, not overlap,
 // and text must hold no MARKS.
 const Markdown = ({ text, block = false, links, edits = [] }) => {
-  const display = useDisplay()
-  const { onOpenLink, rules, onEdit, editing, changedPaths } = display
+  const { onOpenLink, rules, onEdit, editing, changedPaths } = useDisplay()
+  const { opens, inPlace, openEntry } = useLinks()
   const id = useId()
-  const openable = text && links ? links.filter(openableFrom(display)) : []
+  const openable = text && links ? links.filter(opens) : []
   let html = ''
   if (text) {
     const marked = [...edits].sort((a, b) => b.start - a.start)
@@ -165,7 +165,7 @@ const Markdown = ({ text, block = false, links, edits = [] }) => {
   const expand = edits.length > 0 || (rules && count > 0) ? (el) => el?.querySelectorAll('[data-edit], [data-link]').forEach((b) => {
     if (!own(b, el)) return
     if (b.hasAttribute('data-edit')) return b.setAttribute('aria-expanded', String(editing === b.getAttribute('data-edit')))
-    if (!rules) return
+    if (!rules || !inPlace(openable[Number(b.getAttribute('data-link'))])) return
     const rule = `${id}${b.getAttribute('data-link')}`
     b.setAttribute('aria-expanded', String(rules.isOpen(rule)))
     if (rules.isOpen(rule)) b.setAttribute('aria-controls', `${rule}-rule`)
@@ -178,8 +178,10 @@ const Markdown = ({ text, block = false, links, edits = [] }) => {
       if (!b || !own(b, e.currentTarget)) return
       if (b.hasAttribute('data-edit')) return onEdit(b.getAttribute('data-edit'))
       const i = b.getAttribute('data-link')
-      if (rules) rules.toggle(`${id}${i}`, openable[Number(i)], b)
-      else onOpenLink(linkPayload(openable[Number(i)]))
+      const link = openable[Number(i)]
+      if (!inPlace(link)) openEntry(link)
+      else if (rules) rules.toggle(`${id}${i}`, link, b)
+      else onOpenLink(linkPayload(link))
     }
   }
   const Tag = block ? 'div' : 'span'

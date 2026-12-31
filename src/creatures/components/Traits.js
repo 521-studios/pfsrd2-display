@@ -1,6 +1,16 @@
 import React from 'react'
 import Changed, { Editable } from '../../shared/Changed'
 import { AddToList } from '../../shared/Add'
+import { useEntryLinks } from '../../context/EntryLinks'
+
+// One badge. On a page of rules it's a button that finds the others (EntryLinks).
+const Badge = ({ name, kind, finds }) => {
+  const { onTrait } = useEntryLinks()
+  const className = `Monster__trait Monster__trait--${kind}`
+  return onTrait && finds?.length
+    ? <button type="button" className={className} title="Show others with this trait" onClick={() => onTrait(finds)}>{name}</button>
+    : <span className={className}>{name}</span>
+}
 
 const Traits = (props) => {
   const { traits, creatureTypes } = props
@@ -21,7 +31,7 @@ const Traits = (props) => {
   return (
     <div className='Monster__traits'>
       {renderTraits.map((trait, i) => {
-        const badge = <span className={`Monster__trait Monster__trait--${trait.class}`}>{trait.name}</span>
+        const badge = <Badge name={trait.name} kind={trait.class} finds={trait.finds || [trait.trait.name]} />
         // A trait REPLACED in place by a template (Miniature's Small→Tiny) highlights,
         // keyed on its original creature_type.traits index. The merged alignment
         // abbreviation has no single source index, so it isn't highlighted (tee); its edit
@@ -36,9 +46,7 @@ const Traits = (props) => {
       })}
       {extraTypes.map((ct, i) => (
         <Changed key={`ct-${i}`} path="/stat_block/creature_type/creature_types">
-          <span className={`Monster__trait Monster__trait--${ct.class}`}>
-            {ct.name}
-          </span>
+          <Badge name={ct.name} kind={ct.class} finds={[ct.name]} />
         </Changed>
       ))}
       <AddToList list="/stat_block/creature_type/traits" />
@@ -89,7 +97,7 @@ const traitlist = traits => {
   let renderTraits = []
   rarityTraits.forEach(t => { renderTraits.push(t) })
   if (alignmentAbbrev) {
-    renderTraits.push({ 'name': alignmentAbbrev, 'class': 'alignment' })
+    renderTraits.push({ 'name': alignmentAbbrev, 'class': 'alignment', 'finds': alignmentAbbrev === 'Any' ? [] : alignmentTraits.flatMap(t => t.name.split(' ')) })
   }
   sizeTraits.forEach(t => { renderTraits.push(t) })
   newTraits.forEach(t => { renderTraits.push(t) })
