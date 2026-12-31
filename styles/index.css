@@ -916,6 +916,7 @@
 
 .TemplatePicker__remove:focus-visible {
   outline-color: #1a1a1a; /* the shared ring is the tag's own orange */
+  outline-offset: -3px; /* inside the tag, not on the dark panel */
 }
 
 .TemplatePicker__select[aria-disabled] {
