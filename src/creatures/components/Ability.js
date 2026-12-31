@@ -6,7 +6,7 @@ import Changed, { EditNote, Editable } from '../../shared/Changed'
 import { useDisplay } from '../../context/DisplayContext'
 import { SAVE_NAMES } from '../../shared/pf2e'
 import UMAExpansion from '../../shared/UMAExpansion'
-import { inlineTraits } from '../../shared/utils'
+import { damageText, inlineTraits } from '../../shared/utils'
 import { isPathAdded, isPathChanged } from '../../shared/patches'
 import Markdown, { MARKS } from '../../shared/Markdown'
 
@@ -14,18 +14,27 @@ import Markdown, { MARKS } from '../../shared/Markdown'
 const wordRe = (s, flags = '') =>
   new RegExp(`(?<!\\w)${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|[+−–-]\\d)`, flags)
 
-// A changed save DC or damage is highlighted wherever the ability's text says it, since
-// the stat line that would show the highlight is usually not printed (y57m). An ability
+const list = (v) => (Array.isArray(v) ? v : v ? [v] : [])
+
+// A changed save DC, check DC or damage is highlighted wherever the ability's text says it,
+// since the stat line that would show the highlight is usually not printed (y57m). One of a
+// degree's own (degree_effects) is highlighted in that degree's text only (1n2za). An ability
 // that is new as a whole has its block highlight instead.
 // ponytail: dice only, as a flat "5" would also match "5 feet"; one published creature has flat damage.
-const changedNumbers = (ability, basePath, saves, changedPaths) => {
+// ponytail: a save and a check with the same number are both marked if only one changed.
+const numbersOf = (part, path) => [
+  ...list(part.saving_throw).map((st, j) => ({
+    path: `${path}/saving_throw${Array.isArray(part.saving_throw) ? `/${j}` : ''}`, says: st.dc && `DC ${st.dc}`,
+  })),
+  ...list(part.checks).map((c, j) => ({ path: `${path}/checks/${j}`, says: c.dc && `DC ${c.dc}` })),
+  ...list(part.damage).map((d, j) => ({ path: `${path}/damage/${j}`, says: /\dd\d/.test(d.formula) && d.formula })),
+]
+const changedNumbers = (ability, basePath, changedPaths) => {
   if (!basePath || isPathAdded(changedPaths, basePath)) { return [] }
-  const damage = Array.isArray(ability.damage) ? ability.damage : []
   return [
-    ...saves.map((st, j) => ({
-      path: `${basePath}/saving_throw${Array.isArray(ability.saving_throw) ? `/${j}` : ''}`, says: st.dc && `DC ${st.dc}`,
-    })),
-    ...damage.map((d, j) => ({ path: `${basePath}/damage/${j}`, says: /\dd\d/.test(d.formula) && d.formula })),
+    ...numbersOf(ability, basePath),
+    ...list(ability.degree_effects).flatMap((d, k) => (
+      numbersOf(d, `${basePath}/degree_effects/${k}`).map((n) => ({ ...n, degree: d.degree })))),
   ].filter((n) => n.says && isPathChanged(changedPaths, n.path))
 }
 
@@ -54,9 +63,7 @@ const Ability = (props) => {
   // template-changed DC (absent from the unchanged text) still shows (lcyx).
   const prose = [ability.text, ability.effect].filter(Boolean).join(' ')
   const says = (s) => !!s && wordRe(s).test(prose)
-  const saves = ability.saving_throw
-    ? (Array.isArray(ability.saving_throw) ? ability.saving_throw : [ability.saving_throw])
-    : []
+  const saves = list(ability.saving_throw)
   const isActivation = ability.subtype === 'activation'
   const show = {
     area: !!ability.area && ability.area.length > 0 && !ability.area.every((a) => says(a.text)),
@@ -88,8 +95,9 @@ const Ability = (props) => {
   if (editDamage.some((e) => !e.field)) show.damage = true
   const inProse = [...(show.save ? [] : editSaves), ...(show.damage ? [] : editDamage)]
 
-  const changed = changedNumbers(ability, basePath, saves, changedPaths)
-  const highlights = (content, buttons = []) => withHighlights(content, buttons, changed)
+  const changed = changedNumbers(ability, basePath, changedPaths)
+  const highlights = (content, buttons = [], degree) =>
+    withHighlights(content, buttons, changed.filter((n) => !n.degree || n.degree === degree))
 
   const renderAction = (ability) => {
     const action = ability.action_type || ability.action
@@ -176,9 +184,6 @@ const Ability = (props) => {
   }
 
   const renderDamage = (ability) => {
-    const _dam = (d) =>
-      [d.formula, d.persistent ? 'persistent' : null, d.damage_type, d.notes].filter(Boolean).join(' ')
-
     if (!show.damage) { return null }
     return (
       <Changed path={basePath ? `${basePath}/damage` : null} edit={false}>
@@ -189,7 +194,7 @@ const Ability = (props) => {
           {ability.damage.map((d, j) => (
             <React.Fragment key={j}>
               {j > 0 ? ', ' : ''}
-              <Editable path={basePath ? `${basePath}/damage/${j}` : null}>{_dam(d)}</Editable>
+              <Editable path={basePath ? `${basePath}/damage/${j}` : null}>{damageText(d)}</Editable>
             </React.Fragment>
           ))}
         </span>
@@ -197,13 +202,14 @@ const Ability = (props) => {
     )
   }
 
-  const renderSuccess = (success, name) => {
+  const renderSuccess = (degree, name) => {
+    const success = ability[degree]
     if (!success) { return null }
     return (
       <div className='Monster__ability_success' key={name}>
         <RuleHost>
           <strong className="Monster__ability-label">{name}</strong>
-          {' '}<Markdown text={success} links={ability.links} edits={highlights(success)} />
+          {' '}<Markdown text={success} links={ability.links} edits={highlights(success, [], degree)} />
         </RuleHost>
       </div>
     )
@@ -248,10 +254,10 @@ const Ability = (props) => {
       : isActivation && segments.length > 0 ? ';' : ''
 
   const degrees = [
-    renderSuccess(ability.critical_success, 'Critical Success'),
-    renderSuccess(ability.success, 'Success'),
-    renderSuccess(ability.failure, 'Failure'),
-    renderSuccess(ability.critical_failure, 'Critical Failure'),
+    renderSuccess('critical_success', 'Critical Success'),
+    renderSuccess('success', 'Success'),
+    renderSuccess('failure', 'Failure'),
+    renderSuccess('critical_failure', 'Critical Failure'),
   ].filter(Boolean)
   const note = <EditNote path={basePath} />
 

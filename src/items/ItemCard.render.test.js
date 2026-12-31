@@ -298,6 +298,13 @@ describe('ItemCard weapon lines', () => {
     assert.doesNotMatch(t, /Melee/, 'a single mode is not labelled')
   })
 
+  it('says which damage is persistent (3ilr6), and prints a damage that is only a note', () => {
+    const damage = (d) => strip(html({ offense: { weapon_modes: [{ damage: d }] } }))
+    assert.match(damage([{ formula: '1d8', damage_type: 'slashing' }, { formula: '1d6', damage_type: 'bleed', persistent: true }]),
+      /Damage 1d8 slashing plus 1d6 persistent bleed/)
+    assert.match(damage([{ notes: 'varies' }]), /Damage varies/) // the alchemical bomb
+  })
+
   it('longbow: Range, Reload 0, Ammunition', () => {
     const t = strip(html({
       offense: { weapon_modes: [{ weapon_type: 'Ranged', hands: '1+', weapon_group: { name: 'Bow' },

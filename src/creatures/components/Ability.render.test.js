@@ -256,6 +256,38 @@ describe('Ability (render) — a changed number is highlighted in the text (y57m
     assert.deepStrictEqual(marked(render(odd, '/a/saving_throw/0/dc')), ['DC 22'])
   })
 
+  // The shapes of PFSRD2-Parser-2cby.
+  const engulf = {
+    name: 'Engulf',
+    text: 'DC 27 Reflex save, Escape DC 25, and a DC 31 Thievery check.',
+    failure: 'Stuck: Escape DC 29.',
+    critical_failure: 'Stuck and prone (DC 29 Athletics), taking 3d6 acid. DC 30 Fortitude save.',
+    saving_throw: [{ dc: 27, save_type: 'Ref' }],
+    checks: [{ subtype: 'action_check', text: 'Escape DC 25', dc: 25 }, { subtype: 'skill_check', text: 'DC 31 Thievery check', dc: 31 }],
+    degree_effects: [
+      { degree: 'failure', checks: [{ subtype: 'action_check', text: 'Escape DC 29', dc: 29 }] },
+      { degree: 'critical_failure', damage: [{ formula: '3d6', damage_type: 'acid' }], saving_throw: [{ dc: 30, save_type: 'Fort' }] },
+    ],
+  }
+
+  it('marks a changed check, and leaves the other DCs alone (1n2za)', () => {
+    assert.deepStrictEqual(marked(render(engulf, '/a/checks/0/dc')), ['DC 25'])
+    assert.deepStrictEqual(marked(render(engulf, '/a/checks/1/dc')), ['DC 31'])
+    assert.deepStrictEqual(marked(render(engulf, '/a/saving_throw/0/dc')), ['DC 27'])
+  })
+
+  it('marks a number of one degree in that degree only (1n2za)', () => {
+    const html = render(engulf, '/a/degree_effects/0/checks/0/dc')
+    assert.deepStrictEqual(marked(html), ['DC 29'])
+    assert.match(html, /prone \(DC 29 Athletics\)/) // the other degree's, unmarked
+    assert.deepStrictEqual(marked(render(engulf, '/a/degree_effects/1/saving_throw/0/dc')), ['DC 30'])
+    assert.deepStrictEqual(marked(render(engulf, '/a/degree_effects/1/damage/0/formula')), ['3d6'])
+  })
+
+  it('prints a check only where the text says it', () => {
+    assert.strictEqual(render({ ...engulf, checks: [{ text: 'DC 99 Arcana check', dc: 99 }] }, '/a/name').includes('99'), false)
+  })
+
   it('leaves a flat damage number alone, as it could be any number', () => {
     const flat = { name: 'Constrict', text: '5 bludgeoning within 5 feet', damage: [{ formula: '5', damage_type: 'bludgeoning' }] }
     assert.deepStrictEqual(marked(render(flat, '/a/damage/0/formula')), [])

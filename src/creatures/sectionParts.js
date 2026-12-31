@@ -6,7 +6,7 @@ const words = (s) => s.toLowerCase().replace(/\]\([^)]*\)/g, '] ').replace(/[−
 
 // Every string and number the ability itself prints.
 const UNPRINTED = ['universal_monster_ability', 'links', 'link', 'type', 'subtype', 'ability_type', 'ability_category', 'action_type',
-  'degree_effects', 'rupture', 'restricted_to', 'target_size']
+  'degree_effects', 'checks', 'rupture', 'restricted_to', 'target_size']
 const strings = (v) => {
   if (typeof v === 'string' || typeof v === 'number') return [String(v)]
   if (!v || typeof v !== 'object') return []

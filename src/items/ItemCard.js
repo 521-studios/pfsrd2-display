@@ -7,6 +7,7 @@ import Changed from '../shared/Changed'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
 import { itemPrice, priceText } from '../shared/pf2e'
+import { damageText } from '../shared/utils'
 import { entryKey } from '../shared/entryKey'
 
 // Renders any item/equipment JSON handed to it: a pristine pfsrd2-data
@@ -272,7 +273,7 @@ const WeaponMode = ({ mode, index, labelled, hands }) => {
             <React.Fragment key={j}>
               {j > 0 ? ' plus ' : ''}
               <Changed path={`/stat_block/offense/weapon_modes/${index}/damage/${j}/formula`}>
-                <span>{d.formula}{d.damage_type ? ` ${d.damage_type}` : ''}</span>
+                <span>{damageText(d)}</span>
               </Changed>
             </React.Fragment>
           ))}
