@@ -144,7 +144,7 @@ function SearchPanel({ onSelect, mode, onModeChange, phone }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
+        <ModeToggle mode={mode} onChange={onModeChange} />
         <CreatureSearch
           search={searchCreatures}
           suggestTraits={suggestCreatureTraits}
@@ -152,6 +152,8 @@ function SearchPanel({ onSelect, mode, onModeChange, phone }) {
           onSelect={onSelect}
           current={phone?.current}
           onFilterCount={phone?.onFilterCount}
+          {...phone?.edition}
+          besideEdition={phone?.filters}
         />
         {phone?.results}
       </div>
@@ -180,8 +182,8 @@ function RulesPanel({ onSelect, mode, onModeChange, phone }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
-        <CreatureSearch search={searchRules} onSelect={onSelect} />
+        <ModeToggle mode={mode} onChange={onModeChange} />
+        <CreatureSearch search={searchRules} onSelect={onSelect} current={phone?.current} {...phone?.edition} />
         {phone?.results}
       </div>
     </div>
@@ -384,7 +386,7 @@ function ItemPanel({ onSelect, mode, onModeChange, phone }) {
   return (
     <div className="search-panel">
       <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
+        <ModeToggle mode={mode} onChange={onModeChange} />
         <ItemSearch
           search={searchItems}
           suggestTraits={suggestItemTraits}
@@ -393,6 +395,8 @@ function ItemPanel({ onSelect, mode, onModeChange, phone }) {
           onSelect={onSelect}
           current={phone?.current}
           onFilterCount={phone?.onFilterCount}
+          {...phone?.edition}
+          besideEdition={phone?.filters}
         />
         {phone?.results}
       </div>
@@ -1408,6 +1412,15 @@ const signInToLab = () => {
   return auth.signIn()
 }
 
+// Which edition leads a result, kept on this device. Blocked storage starts on Remastered.
+const EDITION_KEY = 'rules-reference:edition'
+const savedEdition = () => {
+  try { return localStorage.getItem(EDITION_KEY) === 'legacy' ? 'legacy' : 'remastered' } catch { return 'remastered' }
+}
+const saveEdition = (e) => {
+  try { localStorage.setItem(EDITION_KEY, e) } catch { /* it still works until a reload */ }
+}
+
 function App() {
   const [mode, setMode] = useState(startMode)
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
@@ -1421,6 +1434,7 @@ function App() {
   const [selectedRule, setSelectedRule] = useState(null)
   const [selectedLab, setSelectedLab] = useState(null)
   const [initialStack, setInitialStack] = useState(null)
+  const [edition, setEdition] = useState(savedEdition)
   const selectedNow = useRef(null)
   selectedNow.current = selected
   // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
@@ -1481,6 +1495,8 @@ function App() {
   const phone = {
     current: pickedId,
     onFilterCount: setFilterCount,
+    // nj4bp: one setting for creatures, items and rules.
+    edition: { edition, onEditionChange: (e) => { setEdition(e); saveEdition(e) } },
     filters:
       mode === 'rules' ? null : (
         <button

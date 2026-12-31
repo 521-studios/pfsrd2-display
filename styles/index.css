@@ -686,6 +686,35 @@
   font-size: 13px;
 }
 
+/* nj4bp: which edition leads a row that has both. */
+.CreatureSearch__edition,
+.ItemSearch__edition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.EditionToggle { display: flex; flex: 1; }
+.EditionToggle__option {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #555;
+  border-radius: 4px 0 0 4px;
+  background: #1a1a1a;
+  color: #aaa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.EditionToggle__option + .EditionToggle__option { border-left: 0; border-radius: 0 4px 4px 0; }
+.EditionToggle__option[aria-pressed="true"] {
+  background: #F79639;
+  border-color: #F79639;
+  color: #1a1a1a;
+  font-weight: bold;
+}
+.EditionToggle__option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; position: relative; }
+
 /* LabCreatureSearch's My creatures / Community tabs (its list uses CreatureSearch's classes). */
 .LabCreatureSearch__tabs {
   display: flex;
@@ -726,7 +755,9 @@
 @media (pointer: coarse) {
   .LabCreatureSearch__tab, .LabCreatureSearch__sign-in { min-height: 44px; }
   .CreatureSearch__level-input, .ItemSearch__level-input { min-height: 44px; box-sizing: border-box; }
-  .CreatureSearch__input, .ItemSearch__input { min-height: 44px; }
+  .CreatureSearch__input, .ItemSearch__input, .EditionToggle__option { min-height: 44px; }
+  /* Only with the toggle, so other apps' rows keep their height. */
+  .CreatureSearch--editions .CreatureSearch__alternate, .ItemSearch--editions .ItemSearch__alternate { min-height: 44px; }
 }
 
 /* Search filters — trait chips + cascading category/subcategory dropdowns.
