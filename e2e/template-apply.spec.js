@@ -216,8 +216,16 @@ test('a template is taken off from under others, or put back if that fails, and 
   expect(page.url()).toBe(airLink)
   await page.unroute('**/templates/apply')
 
+  let finish
+  const late = new Promise((resolve) => (finish = resolve))
+  await page.route('**/templates/apply', async (route) => {
+    await late
+    return route.continue()
+  })
   await remove(page, 'Air')
   await expect(alert).toHaveCount(0)
+  await expect(spores).toBeDisabled() // a choice that failed now would bring Air back
+  finish()
   await expect.poll(() => statText(page)).toBe(wanted)
   expect(await tags(page)).toEqual(['Dragon, Horned', 'Elite'])
   await expect(spores).toBeChecked()
@@ -448,9 +456,16 @@ for (const [what, change] of [
 
     await change(page)
     await expect(page.getByTestId('template-tag')).toHaveCount(0)
+    if (/removed/.test(what)) await expect(page.getByTestId('template-select')).toBeFocused()
     finish()
     await expect(page.getByTestId('template-select')).toBeEnabled()
     await expect(page.getByTestId('template-tag')).toHaveCount(0)
     await expect(statBlock.locator('.Monster__changed')).toHaveCount(0)
   })
 }
+
+test("a list of templates that doesn't load says so", async ({ page }) => {
+  await page.route(/types?=monster_templates/, (route) => route.fulfill({ status: 503, json: { error: 'no' } }))
+  await page.goto('/?creature=47f53dede945fa6055ffe427092bb39e', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.TemplatePicker').getByRole('alert')).toHaveText('Could not load the templates. Reload the page to try again.')
+})

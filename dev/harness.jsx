@@ -544,6 +544,7 @@ function FormatPicker({ versions, current, onChange }) {
 // onApply -> applyTemplate) the apply + patch merge.
 function TemplateBar({ edition, templateStack, onApply, onRemove, onClearAll, error }) {
   const [templates, setTemplates] = useState([])
+  const [listFailed, setListFailed] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -552,12 +553,17 @@ function TemplateBar({ edition, templateStack, onApply, onRemove, onClearAll, er
       try {
         const get = async (path) => {
           const res = await fetch(`${API}${path}`)
+          if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
           return res.json()
         }
+        setListFailed(false)
         const all = await listTemplates({ get, edition })
         if (!cancelled) setTemplates(all)
       } catch (e) {
         console.error('Failed to load templates:', e)
+        if (cancelled) return
+        setTemplates([])
+        setListFailed(true)
       }
     })()
     return () => {
@@ -583,7 +589,7 @@ function TemplateBar({ edition, templateStack, onApply, onRemove, onClearAll, er
       onRemove={onRemove}
       onClearAll={onClearAll}
       loading={loading}
-      error={error}
+      error={error || (listFailed ? 'Could not load the templates. Reload the page to try again.' : null)}
     />
   )
 }
@@ -884,7 +890,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
               onChange={(choices) => applyPicks(templateStack, { ...unsettled, [i]: choices }, undo)}
               busy={draft?.picks[i] && draft.busy}
               error={draft?.picks[i] ? draft.error : null}
-              frozen={tmplBusy}
+              frozen={tmplBusy || !!undo}
             />
           ))}
           <div style={styles.statBlock} data-testid="stat-block">

@@ -908,9 +908,19 @@
 }
 
 .TemplatePicker__remove {
-  margin-left: 4px;
+  min-width: 24px;
+  margin-right: -8px; /* up to the tag's edge */
   cursor: pointer;
   font-weight: normal;
+}
+
+.TemplatePicker__remove:focus-visible {
+  outline-color: #1a1a1a; /* the shared ring is the tag's own orange */
+}
+
+.TemplatePicker__select[aria-disabled] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .TemplatePicker__clear {

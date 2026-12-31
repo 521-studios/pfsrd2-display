@@ -35,11 +35,11 @@ export default function TemplatePicker({
           className="TemplatePicker__select"
           aria-label={label}
           data-testid="template-select"
-          disabled={loading}
+          aria-disabled={loading || undefined} // not disabled: that would drop the focus
           defaultValue=""
           onChange={(e) => {
             const t = templates.find((t) => entryKey(t) === e.target.value)
-            if (t) onApply(t)
+            if (t && !loading) onApply(t)
             e.target.value = '' // reset so the same template can be applied again (stacking)
           }}
         >
