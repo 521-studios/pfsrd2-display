@@ -49,6 +49,17 @@ test('the address keeps the search; more results and the open entry survive Back
   await expect(rows(page)).toHaveCount(100)
 })
 
+test('one letter waits for a second', async ({ page }) => {
+  const asked = []
+  page.on('request', (r) => { const q = new URL(r.url()).searchParams.get('q'); if (/\/search\?/.test(r.url()) && q) asked.push(q) })
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('g')
+  await expect(page.getByText('Type one more letter to search.')).toBeVisible()
+  await page.getByRole('searchbox').fill('go')
+  await expect(page.getByText(/^[\d,]+ results\./)).toBeVisible()
+  expect(asked.filter((q) => q.length < 2)).toEqual([])
+})
+
 test('a trait on an open entry finds the others that have it', async ({ page }) => {
   await page.goto('/?q=imp&type=Creatures', { waitUntil: 'domcontentloaded' })
   await rows(page).first().click()

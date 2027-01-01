@@ -73,7 +73,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
       .map((p) => fetch(`${API}/search?${p}`).then(answer)))
     return { results: (page.results || []).map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
   }, [])
-  const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: groups, minChars: 1, initialQuery: start.search.q })
+  const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: groups, initialQuery: start.search.q })
   const words = found.query.trim()
   const isIdle = !lab && !found.asked && !crossed
   // No number is better than one for another search.
@@ -273,7 +273,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
         {lab ? (
           <LabCreatureSearch search={searchLab} signedIn={signedIn} onSignIn={onSignIn} levelFilter onSelect={openLab} current={open?.lab?.id} autoFocus={!isPhone()} />
         ) : isIdle ? (
-          <p className="rules-note">Type a name, or pick a type.</p>
+          <p className="rules-note">{words ? 'Type one more letter to search.' : 'Type a name, or pick a type.'}</p>
         ) : (
           <Results found={found} words={words} filters={filters} crossed={crossed} current={openKey} onOpen={openEntry} onClear={clearFilters} />
         )}

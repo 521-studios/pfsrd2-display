@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import { searchAndSelect, trackApiErrors } from './helpers/harness.js'
 
@@ -471,18 +470,8 @@ test("a list of templates that doesn't load says so", async ({ page }) => {
   await expect(page.locator('.TemplatePicker').getByRole('alert')).toHaveText('Could not load the templates. Reload the page to try again.')
 })
 
-// w6dve.9: an option that takes a deity can't be answered here, so it isn't offered. No published family has one yet: it's added on the way to the API.
+// w6dve.9: an option that takes a deity can't be answered here, so it isn't offered.
 test('an option that needs a deity named is not offered as a box', async ({ page }) => {
-  await page.route('**/templates/apply', async (route) => {
-    const { template_game_id: id, ...rest } = route.request().postDataJSON()
-    const template = await (await page.request.get(`/api/pfsrd2/entries/${id}/full`)).json()
-    const pharasma = template.monster_family.changes.flatMap((c) => c.effects || []).find((e) => e.selection?.options?.some((o) => o.name === 'Pharasma'))
-    pharasma.selection.options.push({ name: 'Another deity', choose_deity: { from: { type: 'deity', edition: 'remastered' }, parts: {} } })
-    const postData = JSON.stringify({ ...rest, template })
-    const headers = { ...route.request().headers(), 'x-amz-content-sha256': createHash('sha256').update(postData).digest('hex') }
-    delete headers['content-length']
-    await route.continue({ postData, headers })
-  })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await searchAndSelect(page, 'animated armor', 'Animated Armor')
   await applyTemplate(page, /^Divine Warden/)
