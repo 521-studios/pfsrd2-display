@@ -159,3 +159,16 @@ test('qw4rw: the licence an entry is under, in short', () => {
   for (const [license, want] of [[orc('Monster Core'), 'ORC'], [ogl('Bestiary'), 'OGL'], [orc('Monster Core', [ogl('Bestiary')]), 'ORC'], [nested(orc('A'), ogl('B')), 'both'], [nested(orc('A')), 'ORC'], [{ name: 'House rules' }, ''], [null, '']]) assert.equal(licenceOf({ license }), want)
   assert.equal(licenceOf(null), '')
 })
+
+test('qw4rw: the entry’s own book, when its licence credits none, comes from the book’s record or is named as missing', () => {
+  const bare = { name: 'ORC Notice', license: 'Open RPG Creative license', sections: [{ name: 'Attribution', sections: [] }] }
+  const of = [{ name: 'Bagman', license: bare, entry: { sources: [{ name: 'Feybound' }, { name: 'Masterwork Tools' }] } }]
+  assert.deepEqual(booksToRead(of), ['Feybound'])
+  assert.deepEqual(unreadBooks(of, { Feybound: null }), ['Feybound'])
+  assert.deepEqual(unreadBooks(of, { Feybound: { line: '', ogl: false } }), ['Feybound'])
+  assert.deepEqual(gatherLicences(of, { Feybound: { line: 'Feybound © 2026', ogl: false } }).orc, ['Feybound © 2026'])
+  const old = gatherLicences(of, { Feybound: { line: 'Feybound © 2026', ogl: true } })
+  assert.deepEqual([old.orc, old.older.lines], [[], ['Feybound © 2026']])
+  const { ogl } = gatherLicences([{ ...of[0], license: { name: 'OPEN GAME LICENSE Version 1.0a' } }], { Feybound: { line: 'Feybound © 2026', ogl: true } })
+  assert.deepEqual(ogl[0].lines, ['Feybound © 2026'])
+})

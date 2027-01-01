@@ -4,6 +4,7 @@ import Traits from '../creatures/components/Traits'
 import Modifiers from '../creatures/components/Modifiers'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
+import SourceLines from '../shared/SourceLines'
 import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
 
@@ -60,6 +61,7 @@ export default function AfflictionStatBlock({ data, get = null }) {
 
           {a.special ? <Line label="Special"><Markdown text={a.special} links={a.links} /></Line> : null}
         </div>
+        <SourceLines sources={data.sources} />
       </div>
     </DisplayProvider>
   )

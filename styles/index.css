@@ -442,7 +442,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 /* An entry's licence and credits (EntryLicence) */
 .Licence {
-  margin: 8px 0;
+  margin: 4px 0 8px;
   font-size: 13px;
   color: var(--pf-text, inherit);
   overflow-wrap: anywhere;
@@ -451,6 +451,12 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Licence summary {
   width: fit-content;
   cursor: pointer;
+}
+
+/* The closed line reads on from the source line over it. */
+.Licence > summary {
+  font-size: 12px;
+  color: var(--pf-faint);
 }
 
 .Licence summary:focus-visible {

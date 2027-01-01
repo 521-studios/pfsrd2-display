@@ -7,8 +7,8 @@ const OGL = 'OPEN GAME LICENSE Version 1.0a'
 const isOrc = (l) => l.name === ORC || l.license === 'Open RPG Creative license'
 export const isOgl = (l) => l.name === OGL || l.license === OGL
 const part = (l, name) => l.sections?.find((s) => s.name === name)?.sections || []
-const line = ({ name = '', text = '' }) => {
-  const t = text.trim()
+const line = ({ name = '', text }) => {
+  const t = (text || '').trim()
   return name && !t.toLowerCase().includes(name.toLowerCase()) ? `${name} ${t}`.trim() : t
 }
 const FIXED = ['Attribution', 'Attributing us', 'Reserved Material', 'Expressly Designated Licensed Material']
@@ -47,13 +47,16 @@ export const bookLine = (l, book) => (l?.sections || []).reduce((was, s) => was 
 // The same in all of a piece's licences: its own, and those beside it for what came from elsewhere (4qayb).
 const lineOf = ({ license, entry }, book) => bookLine({ sections: [license, ...(entry?.other_licenses || [])].filter(Boolean) }, book)
 
+// The books the entry itself is from that its licences don't credit: every Feybound creature's notice lists no book.
+const uncredited = (p) => (p.license ? (p.entry?.sources || []).map((s) => s.name).filter((b) => b && b !== OURS && !lineOf(p, b)) : [])
+
 // The books whose own record we need: for a credit line the piece's licence doesn't have, or to tell if it's under the OGL.
-export const booksToRead = (pieces) => [...new Set(pieces.flatMap((p) =>
-  sourced(p.entry).filter((t) => !t.orc).flatMap((t) => t.books.filter((b) => !t.old || !lineOf(p, b)))))].sort()
+export const booksToRead = (pieces) => [...new Set(pieces.flatMap((p) => [...uncredited(p),
+  ...sourced(p.entry).filter((t) => !t.orc).flatMap((t) => t.books.filter((b) => !t.old || !lineOf(p, b)))]))].sort()
 
 // Of those, the ones with no record, or with no credit line where one is due.
 export const unreadBooks = (pieces, books) => {
-  const due = new Set(pieces.flatMap((p) => olderText(p.entry, books).flatMap((t) => t.books).filter((b) => !lineOf(p, b))))
+  const due = new Set(pieces.flatMap((p) => [...uncredited(p), ...olderText(p.entry, books).flatMap((t) => t.books).filter((b) => !lineOf(p, b))]))
   return booksToRead(pieces).filter((b) => !books[b] || (due.has(b) && !books[b].line))
 }
 
@@ -100,6 +103,13 @@ export function gatherLicences(pieces, books = {}) {
       const pieces = sourced(entry).filter((t) => t.orc), named = new Set(pieces.flatMap((t) => t.books))
       const beside = (entry?.other_licenses || []).filter(isOrc).flatMap((l) => part(l, 'Attribution'))
       into(except, name, [...pieces.map(label), ...beside.map((s) => s.name).filter((b) => b && !named.has(b))])
+    }
+    for (const b of uncredited(piece)) {
+      const l = books[b]?.line
+      if (!l) continue // unreadBooks names it
+      if (isOgl(license)) into(ogl, name, [l])
+      else if (books[b].ogl) listed.push({ name: b, text: l })
+      else lines.add(l)
     }
     const text = olderText(entry, books)
     const told = new Set(text.flatMap((t) => t.books))

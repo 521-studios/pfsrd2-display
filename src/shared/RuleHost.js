@@ -1,10 +1,11 @@
-import React, { Component, useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import React, { Component, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import PropTypes from 'prop-types'
 import ConditionCard from '../entries/ConditionCard'
 import SkillCard from '../entries/SkillCard'
 import SpellCard from '../entries/SpellCard'
 import { DisplayProvider, useDisplay } from '../context/DisplayContext'
+import EntryLicence, { LicenceContext } from '../licences/EntryLicence'
 import { entryKey } from './entryKey'
 import { ruleKey } from './links'
 import { fetchRule, ruleState } from './ruleData'
@@ -26,6 +27,7 @@ class CardBoundary extends Component {
 
 const Rule = ({ link, onPick }) => {
   const display = useDisplay()
+  const licence = useContext(LicenceContext)
   const [get] = useState(() => display.get) // answers are kept per function, and an app may pass a new one each render
   const [picked, setPicked] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -55,7 +57,7 @@ const Rule = ({ link, onPick }) => {
         </>
       ) : data ? (
         <DisplayProvider value={{ ...display, around: [...(display.around || []), ruleKey(link)] }}>
-          <CardBoundary name={link.name}><Card data={data} /></CardBoundary>
+          <CardBoundary name={link.name}><Card data={data} />{licence && <EntryLicence data={data} {...licence} />}</CardBoundary>
         </DisplayProvider>
       ) : choices?.map((e) => (
         <div key={entryKey(e)}>

@@ -11,6 +11,7 @@ import {
   SkillCard,
   EntryCard,
   EntryLicence,
+  LicenceContext,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -41,7 +42,12 @@ const fetchJson = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() 
 
 // The page that lists every 521 app's licences. Staging only until it's on in production (9z7eo), where it's a 404.
 const LICENSES_URL = /\.staging\./.test(window.location.hostname) ? 'https://auth.staging.521studios.com/licenses' : null
-const Licence = ({ data }) => <EntryLicence data={data} get={fetchJson} licensesUrl={LICENSES_URL} />
+const LICENCE = { get: fetchJson, licensesUrl: LICENSES_URL }
+// `added`: the licences of what was put on it here, templates or runes, until the apply routes send `other_licenses`.
+const Licence = ({ data, added = [] }) => {
+  const of = added.length && !data.other_licenses ? { ...data, other_licenses: added } : data
+  return <ErrorBoundary><EntryLicence data={of} {...LICENCE} /></ErrorBoundary>
+}
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -237,7 +243,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
             <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} get={fetchJson} imageBaseUrl={`${API}/images`} />
           </ErrorBoundary>
           <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
-          <ErrorBoundary><Licence data={block} /></ErrorBoundary>
+          <Licence data={block} />
         </div>
       )}
     </div>
@@ -318,7 +324,7 @@ function ItemDetail({ item }) {
       setApplying(true)
       setError(null)
       try {
-        const res = await applyItemEffect({
+        const [res, effect] = await Promise.all([applyItemEffect({
           post: signedPost,
           itemGameId: entryKey(item),
           item: current,
@@ -326,8 +332,8 @@ function ItemDetail({ item }) {
           grade,
           form,
           price,
-        })
-        setStack((s) => [...s, res])
+        }), fetchJson(`/entries/${effectGameId}/full`).catch(() => null)])
+        setStack((s) => [...s, { ...res, license: (effect?.entry || effect)?.license || {} }])
       } catch (e) {
         setError(e.status === 409 ? `Not allowed: ${e.body || 'ineligible'}` : String(e.message || e))
       } finally {
@@ -375,7 +381,7 @@ function ItemDetail({ item }) {
         />
       )}
       {shown && <ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} />}
-      {shown && <ErrorBoundary key={`licence-${entryKey(item)}`}><Licence data={shown} /></ErrorBoundary>}
+      {shown && <Licence key={entryKey(item)} data={shown} added={stack.map((s) => s.license || {})} />}
     </div>
   )
 }
@@ -754,7 +760,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
                 get={fetchJson} // opt-in: linked conditions, spells and skills open in place
                 imageBaseUrl={`${API}/images`}
               />
-              <Licence key={entryKey(selected)} data={displayedCreature} />
+              <Licence key={entryKey(selected)} data={displayedCreature} added={templateStack.map((e) => e.templateData?.license || {})} />
             </ErrorBoundary>
           </div>
           <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
@@ -1278,13 +1284,15 @@ function App() {
         <AppMenu />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
-      <RulesSearch
-        Entry={Entry}
-        labEntry={(creature, onOpen) => <LabDetail creature={creature} user={user} onLoadMonster={onOpen} />}
-        searchLab={lab}
-        signedIn={!!user}
-        onSignIn={signInToLab}
-      />
+      <LicenceContext.Provider value={LICENCE}>
+        <RulesSearch
+          Entry={Entry}
+          labEntry={(creature, onOpen) => <LabDetail creature={creature} user={user} onLoadMonster={onOpen} />}
+          searchLab={lab}
+          signedIn={!!user}
+          onSignIn={signInToLab}
+        />
+      </LicenceContext.Provider>
     </>
   )
 }
