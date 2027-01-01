@@ -4,6 +4,7 @@ import Ability from '../creatures/components/Ability'
 import Traits from '../creatures/components/Traits'
 import Markdown from '../shared/Markdown'
 import Changed from '../shared/Changed'
+import SourceLines from '../shared/SourceLines'
 import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
 import { buildChangedPaths } from '../shared/patches'
@@ -228,6 +229,7 @@ const ItemCard = ({ data, masked, maskLabel, variant = -1, onVariantChange, head
           onCommit={selectable ? (i) => { onVariantChange(i); commitFocus.current = true; setChoosing(false) } : undefined}
         />
       ) : null}
+      <SourceLines sources={data.sources} />
     </div>
     </DisplayProvider>
   )

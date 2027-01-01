@@ -10,6 +10,8 @@ import {
   SpellCard,
   SkillCard,
   EntryCard,
+  EntryLicence,
+  LicenceContext,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -37,6 +39,15 @@ const API = '/api/pfsrd2'
 // Consumer-owned GET for the library's `get` seam (applyTemplate/listTemplates):
 // returns the parsed JSON for an /api/pfsrd2 path, or null on a non-OK response.
 const fetchJson = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null))
+
+// The page that lists every 521 app's licences. Staging only until it's on in production (9z7eo), where it's a 404.
+const LICENSES_URL = /\.staging\./.test(window.location.hostname) ? 'https://auth.staging.521studios.com/licenses' : null
+const LICENCE = { get: fetchJson, licensesUrl: LICENSES_URL }
+// `added`: the licences of what was put on it here, templates or runes, until the apply routes send `other_licenses`.
+const Licence = ({ data, added = [] }) => {
+  const of = added.length && !data.other_licenses ? { ...data, other_licenses: added } : data
+  return <ErrorBoundary><EntryLicence data={of} {...LICENCE} /></ErrorBoundary>
+}
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -134,6 +145,7 @@ function RulesDetail({ entry }) {
             <ErrorBoundary key={entryKey(entry)}>
               {/* get: linked conditions, spells and skills open in place, as on a stat block. */}
               <DisplayProvider value={{ get: fetchJson, edition: data.edition }}><Card data={data} get={fetchJson} /></DisplayProvider>
+              <Licence data={data} />
             </ErrorBoundary>
           </div>
         </>
@@ -231,6 +243,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
             <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} get={fetchJson} imageBaseUrl={`${API}/images`} />
           </ErrorBoundary>
           <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
+          <Licence data={block} />
         </div>
       )}
     </div>
@@ -308,10 +321,12 @@ function ItemDetail({ item }) {
   const applyEffect = useCallback(
     async (effectGameId, grade, form, price) => {
       const current = stack.length > 0 ? stack[stack.length - 1].item : data
+      // A rune is credited; a spell or a material isn't (521-architect content-ref.md).
+      const rune = [...(eligibility?.runes?.fundamental || []), ...(eligibility?.runes?.property || [])].some((c) => entryKey(c) === effectGameId)
       setApplying(true)
       setError(null)
       try {
-        const res = await applyItemEffect({
+        const [res, effect] = await Promise.all([applyItemEffect({
           post: signedPost,
           itemGameId: entryKey(item),
           item: current,
@@ -319,15 +334,15 @@ function ItemDetail({ item }) {
           grade,
           form,
           price,
-        })
-        setStack((s) => [...s, res])
+        }), rune && fetchJson(`/entries/${effectGameId}/full`).catch(() => null)])
+        setStack((s) => [...s, { ...res, license: rune ? (effect?.entry || effect)?.license || {} : null }])
       } catch (e) {
         setError(e.status === 409 ? `Not allowed: ${e.body || 'ineligible'}` : String(e.message || e))
       } finally {
         setApplying(false)
       }
     },
-    [stack, data, item],
+    [stack, data, item, eligibility],
   )
 
   const searchSpells = useCallback(async (q, { tradition } = {}) => {
@@ -368,6 +383,7 @@ function ItemDetail({ item }) {
         />
       )}
       {shown && <ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} />}
+      {shown && <Licence key={entryKey(item)} data={shown} added={stack.map((s) => s.license).filter(Boolean)} />}
     </div>
   )
 }
@@ -749,6 +765,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
                 get={fetchJson} // opt-in: linked conditions, spells and skills open in place
                 imageBaseUrl={`${API}/images`}
               />
+              <Licence key={entryKey(selected)} data={displayedCreature} added={templateStack.map((e) => e.templateData?.license || {})} />
             </ErrorBoundary>
           </div>
           {pickFormat && <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />}
@@ -1272,13 +1289,15 @@ function App() {
         <AppMenu />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
-      <RulesSearch
-        Entry={Entry}
-        labEntry={(creature, onOpen) => <LabDetail creature={creature} user={user} onLoadMonster={onOpen} />}
-        searchLab={lab}
-        signedIn={!!user}
-        onSignIn={signInToLab}
-      />
+      <LicenceContext.Provider value={LICENCE}>
+        <RulesSearch
+          Entry={Entry}
+          labEntry={(creature, onOpen) => <LabDetail creature={creature} user={user} onLoadMonster={onOpen} />}
+          searchLab={lab}
+          signedIn={!!user}
+          onSignIn={signInToLab}
+        />
+      </LicenceContext.Provider>
     </>
   )
 }
