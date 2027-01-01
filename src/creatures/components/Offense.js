@@ -7,6 +7,7 @@ import Attack from './Attack'
 import MythicAbility from './MythicAbility'
 import Speed from './Speed'
 import Spells from './Spells'
+import { DisplayProvider, useDisplay } from '../../context/DisplayContext'
 
 // Renderers keyed by offensive_action_type — replaces an if/else-if chain (llu). Each
 // takes (oa, i) and returns the element; an unknown type maps to nothing.
@@ -44,8 +45,17 @@ const OFFENSIVE_ACTIONS = {
   ),
 }
 
+// fc82.111: struck through, and nothing in it rolls. The words are for a screen reader, which doesn't say a line.
+const Crossed = ({ children }) => (
+  <div className="Monster__crossed">
+    <span className="Monster__unseen">Crossed out: </span>
+    <DisplayProvider value={{ ...useDisplay(), onRoll: null }}>{children}</DisplayProvider>
+  </div>
+)
+
 const Offense = (props) => {
   const { offense } = props
+  const { crossed } = useDisplay()
 
   if (!offense) { return null }
 
@@ -54,7 +64,8 @@ const Offense = (props) => {
       <Speed speed={offense.speed} />
       {(offense.offensive_actions || []).map((oa, i) => {
         const render = OFFENSIVE_ACTIONS[oa.offensive_action_type]
-        return render ? render(oa, i) : null
+        if (!render) return null
+        return crossed?.has(`/stat_block/offense/offensive_actions/${i}`) ? <Crossed key={i}>{render(oa, i)}</Crossed> : render(oa, i)
       })}
       <AddBar abilities="/stat_block/offense/offensive_actions"
         lists={[['/stat_block/offense/speed/movement', 'Speed', offense.speed?.movement], ['/stat_block/offense/offensive_actions', 'Strike', null, 'attack'], ['/stat_block/offense/offensive_actions', 'Spells', null, 'spells']]} />
