@@ -468,11 +468,14 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   text-indent: -1.5em;
 }
 
-/* fc82.111: crossed out on a character. A button doesn't take its parent's line, so it gets its own. */
+/* fc82.111: crossed out on a character. A button doesn't take its parent's line, so it gets its own,
+   and its dots are a border: one text-decoration can't be a plain line and a dotted one. */
 .Monster__crossed,
 .Monster__crossed .Monster__edit {
   text-decoration: line-through;
 }
+.Monster__crossed .Monster__edit:not(.Monster__edit--quiet) { border-bottom: 1px dotted; }
+.Monster__crossed .Monster__edit:hover { text-decoration: underline line-through; }
 .Monster__unseen {
   position: absolute;
   width: 1px;
