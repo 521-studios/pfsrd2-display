@@ -10,6 +10,7 @@ import {
   SpellCard,
   SkillCard,
   EntryCard,
+  EntryLicence,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -37,6 +38,10 @@ const API = '/api/pfsrd2'
 // Consumer-owned GET for the library's `get` seam (applyTemplate/listTemplates):
 // returns the parsed JSON for an /api/pfsrd2 path, or null on a non-OK response.
 const fetchJson = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null))
+
+// The page that lists every 521 app's licences. Staging only until it's on in production (9z7eo), where it's a 404.
+const LICENSES_URL = /\.staging\./.test(window.location.hostname) ? 'https://auth.staging.521studios.com/licenses' : null
+const Licence = ({ data }) => <EntryLicence data={data} get={fetchJson} licensesUrl={LICENSES_URL} />
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -134,6 +139,7 @@ function RulesDetail({ entry }) {
             <ErrorBoundary key={entryKey(entry)}>
               {/* get: linked conditions, spells and skills open in place, as on a stat block. */}
               <DisplayProvider value={{ get: fetchJson, edition: data.edition }}><Card data={data} get={fetchJson} /></DisplayProvider>
+              <Licence data={data} />
             </ErrorBoundary>
           </div>
         </>
@@ -231,6 +237,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
             <CreatureStatBlock data={{ ...block, alternate_link: undefined }} onLoadMonster={onLoadMonster} get={fetchJson} imageBaseUrl={`${API}/images`} />
           </ErrorBoundary>
           <div className="Monster__source" data-testid="lab-source">{labSource(creature, base)}</div>
+          <ErrorBoundary><Licence data={block} /></ErrorBoundary>
         </div>
       )}
     </div>
@@ -368,6 +375,7 @@ function ItemDetail({ item }) {
         />
       )}
       {shown && <ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} />}
+      {shown && <ErrorBoundary key={`licence-${entryKey(item)}`}><Licence data={shown} /></ErrorBoundary>}
     </div>
   )
 }
@@ -746,6 +754,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
                 get={fetchJson} // opt-in: linked conditions, spells and skills open in place
                 imageBaseUrl={`${API}/images`}
               />
+              <Licence key={entryKey(selected)} data={displayedCreature} />
             </ErrorBoundary>
           </div>
           <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />

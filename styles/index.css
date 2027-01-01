@@ -440,6 +440,53 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   color: var(--pf-faint);
 }
 
+/* An entry's licence and credits (EntryLicence) */
+.Licence {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--pf-text, inherit);
+  overflow-wrap: anywhere;
+}
+
+.Licence summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.Licence summary:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+}
+
+.Licence__body {
+  max-width: 70ch;
+  line-height: 1.5;
+}
+
+.Licence h4 {
+  margin: 12px 0 4px;
+}
+
+.Licence p {
+  margin: 6px 0;
+}
+
+.Licence a {
+  color: var(--pf-accent);
+}
+
+.Licence__lines {
+  margin: 4px 0;
+  padding-left: 1.25em;
+}
+
+@media (pointer: coarse) {
+  .Licence summary {
+    min-height: 44px;
+    line-height: 44px;
+  }
+}
+
 /* Monster family */
 .Monster__family {
   margin-top: 4px;
