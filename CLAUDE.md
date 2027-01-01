@@ -85,6 +85,7 @@ import '@521studios/pfsrd2-display/style.css'
 Pass a character's whole `json` as `data`, not only its `stat_block`: a crossed-out Strike keeps its
 numbers, and only `character.crossed[].strikes` says it doesn't count (521-architect labs.md section 7).
 Those are struck through and have no roll buttons. A host with a list of Strikes of its own leaves them out.
+The pointers go by position: a host that removes or reorders Strikes must fix `crossed` too.
 
 ## The edition toggle (nj4bp)
 
