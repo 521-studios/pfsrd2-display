@@ -111,6 +111,9 @@
     /* Over the page's foot: an open entry on a phone covers everything else, and the search box stays in reach. */
     .too-many { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; }
     .too-many p { margin: 0; padding: 10px 16px; background: #5e0000; color: #fff; text-align: center; }
+    /* Room for it, so it covers no last line. */
+    #root:has(.too-many p) { padding-bottom: 54px; }
+    #root:has(.too-many p) .is-open > .rules-entry { padding-bottom: 54px; }
     .rules-note { margin: 0; padding: 10px 16px; color: #b5b5b5; }
     .rules-entry { overflow-y: auto; outline: none; }
     .rules-entry > .rules-note { padding: 24px; }

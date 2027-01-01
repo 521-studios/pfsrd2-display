@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { apiFetch } from './apiFetch.js'
+import { apiFetch, useTooMany } from './apiFetch.js'
 import useRulesSearch from '../src/search/useRulesSearch.js'
 import { EditionToggle, partners } from '../src/search/editions.js'
 import { FacetSelect, LevelRange, TraitChips } from '../src/search/filters.js'
@@ -15,6 +15,8 @@ import {
 // them, or over them on a phone. 521-Design's build spec says how it behaves.
 const API = '/api/pfsrd2'
 const PAGE = 50
+// Said where the failure is too: a phone's keyboard covers the bar at the foot (TooMany.jsx).
+const TOO_MANY = 'Too many requests. Wait a minute, then try again.'
 const isPhone = () => window.matchMedia('(max-width: 760px)').matches
 const count = (n) => n.toLocaleString('en')
 const answer = async (res) => {
@@ -56,6 +58,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const [groups, setGroups] = useState(GROUPS)
   const [idle, setIdle] = useState(null) // the counts with nothing asked for
   const [showFilters, setShowFilters] = useState(false)
+  const tooMany = useTooMany()
   const box = useRef(null)
   const list = useRef(null)
   const typeRow = useRef(null)
@@ -286,7 +289,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
           {open?.lab ? labEntry(open.lab, openEntry)
             : open?.entry ? <Entry entry={open.entry} stack={open.stack} onStackUsed={() => setOpen((o) => o && { ...o, stack: null })} onOpen={openEntry} />
             : open?.problem === 'gone' ? <p className="rules-note" role="alert">That entry isn’t here any more.</p>
-            : open?.problem ? <p className="rules-note" role="alert">Couldn’t load this entry. <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>
+            : open?.problem ? <p className="rules-note" role="alert">{tooMany ? TOO_MANY : 'Couldn’t load this entry.'} <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>
             : open ? <p className="rules-note" role="status">Loading…</p>
             : lab ? (signedIn ? <p className="rules-note">Choose one of your Monster Lab creatures.</p> : null)
             : !isIdle ? <p className="rules-note">Choose a result to read it here.</p>
@@ -319,6 +322,7 @@ function Browse({ groups, counts, lab, onPick, onLab }) {
 
 function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
   const { results, total, loading, failed, more } = found
+  const tooMany = useTooMany()
   const rows = useRef(null)
   const shown = results.length
   const leveled = filters.levelMin !== '' || filters.levelMax !== ''
@@ -336,7 +340,7 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
       <p className="rules-note" role="status">
         {crossed ? crossed
           : loading ? 'Searching…'
-          : failed ? 'The search didn’t answer.'
+          : failed ? (tooMany ? TOO_MANY : 'The search didn’t answer.')
           : shown ? `${count(total)} ${total === 1 ? 'result' : 'results'}.${leveled ? ' Entries with no level are left out.' : ''}`
           : hasFilters(filters) ? `Nothing matches${what ? ` ${what} with` : ''} these filters.`
           : `Nothing matches ${what}${words && filters.types.length ? ` in ${filters.types.join(' or ')}` : ''}.`}
