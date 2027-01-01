@@ -533,7 +533,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
-          const prev = linkedVersion || schemaVersion
+          const prev = linkedVersion || (pickFormat ? schemaVersion : null) // with no menu there'd be no way back
           const match = prev && data.versions.find((v) => v.schema_version === prev)
           setSchemaVersion(match ? prev : data.entry.current_schema_version)
         }

@@ -339,7 +339,7 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
           : shown ? `${count(total)} ${total === 1 ? 'result' : 'results'}.${leveled ? ' Entries with no level are left out.' : ''}`
           : hasFilters(filters) ? `Nothing matches${what ? ` ${what} with` : ''} these filters.`
           : `Nothing matches ${what}${words && filters.types.length ? ` in ${filters.types.join(' or ')}` : ''}.`}
-        {!crossed && !loading && !failed && !shown && words ? <span className="rules-hint">Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.</span> : null}
+        {!crossed && !loading && !failed && !shown && words && !hasFilters(filters) && !filters.types.length ? <span className="rules-hint">Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.</span> : null}
       </p>
       {failed && !loading ? <button type="button" className="text-btn" onClick={found.retry}>Try again</button> : null}
       {!shown && !failed && !loading && !crossed && hasFilters(filters) ? <button type="button" className="text-btn" onClick={onClear}>Clear the filters</button> : null}
