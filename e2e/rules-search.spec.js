@@ -69,11 +69,16 @@ test('a trait on an open entry finds the others that have it', async ({ page }) 
   await expect(rows(page)).toHaveCount(50)
 })
 
+test('the spelling isn’t blamed when a type or a filter may be why', async ({ page }) => {
+  await page.goto('/?q=zzzqx&type=Feats', { waitUntil: 'domcontentloaded' })
+  await expect(note(page)).toHaveText('Nothing matches “zzzqx” in Feats.')
+})
+
 test('says so when nothing matches, when an entry is gone and when the search fails', async ({ page }) => {
   await page.goto('/?entry=not-an-entry', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.rules-entry')).toContainText('That entry isn’t here any more.')
   await box(page).fill('zzzqx')
-  await expect(note(page)).toHaveText('Nothing matches “zzzqx”.')
+  await expect(note(page)).toHaveText('Nothing matches “zzzqx”.Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.')
   await page.route('**/api/pfsrd2/search?*q=orc*', (r) => r.abort())
   await box(page).fill('orc')
   await expect(note(page)).toHaveText('The search didn’t answer.')

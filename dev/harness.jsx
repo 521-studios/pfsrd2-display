@@ -524,6 +524,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // stays on screen meanwhile, and a template added to it would land on the new pick.
   const baseLoaded = useRef(false)
 
+  // b68i3: our files' formats mean nothing to a visitor, so they're offered only to someone whose link names one.
+  const [pickFormat] = useState(() => new URLSearchParams(window.location.search).has('v'))
+
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
     if (!selected) return
@@ -546,7 +549,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
-          const prev = linkedVersion || schemaVersion
+          const prev = linkedVersion || (pickFormat ? schemaVersion : null) // with no menu there'd be no way back
           const match = prev && data.versions.find((v) => v.schema_version === prev)
           setSchemaVersion(match ? prev : data.entry.current_schema_version)
         }
@@ -765,7 +768,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
               <Licence key={entryKey(selected)} data={displayedCreature} added={templateStack.map((e) => e.templateData?.license || {})} />
             </ErrorBoundary>
           </div>
-          <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
+          {pickFormat && <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />}
         </>
       )}
       {rolls.length > 0 && (
