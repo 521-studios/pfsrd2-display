@@ -7,6 +7,7 @@ import Save from '../creatures/components/Save'
 import Protection from '../creatures/components/Protection'
 import Markdown from '../shared/Markdown'
 import RuleHost from '../shared/RuleHost'
+import SourceLines from '../shared/SourceLines'
 import { inlineTraits } from '../shared/utils'
 import { EditionMark } from '../context/EntryLinks'
 import { DisplayProvider } from '../context/DisplayContext'
@@ -119,6 +120,7 @@ export default function HazardStatBlock({ data, onRoll = () => {}, get = null })
         {h.reset ? <hr /> : null}
         <TextLine label="Reset" text={h.reset} links={h.links} />
         <TextLine label="Special" text={h.special} links={h.links} />
+        <SourceLines sources={data.sources} />
       </div>
     </DisplayProvider>
   )
