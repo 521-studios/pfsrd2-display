@@ -6,6 +6,7 @@ import React, { act } from 'react'
 const dom = new JSDOM('<!doctype html><html><body><div></div></body></html>')
 globalThis.window = dom.window
 globalThis.document = dom.window.document
+if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator // Node 20 (CI) has none, and react-dom reads it
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
 const { default: EntryLicence } = await import('./EntryLicence.js')
