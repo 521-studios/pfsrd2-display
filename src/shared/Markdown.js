@@ -51,38 +51,21 @@ function markdown_inline(text) {
   }
 }
 
+const ACTIONS = {
+  '[#]': ['A', 'One Action'],
+  '[##]': ['D', 'Two Actions'],
+  '[###]': ['T', 'Three Actions'],
+  '[@]': ['R', 'Reaction'],
+  '[-]': ['F', 'Free Action'],
+}
+
 function pathfinder_actions(state, silent) {
-  if (state.src.charAt(state.pos) !== '[') {
-    return false
-  }
-  const actions = {
-    '[#]': ['A', 'One Action'],
-    '[##]': ['D', 'Two Actions'],
-    '[###]': ['T', 'Three Actions'],
-    '[@]': ['R', 'Reaction'],
-    '[-]': ['F', 'Free Action'],
-  }
-  var endPos = state.pos
-  var tag = null
-  var tag_data = '['
-  while (!tag) {
-    endPos += 1
-    if (endPos > state.src.length) {
-      return false
-    }
-    if (['#', '@', '-'].indexOf(state.src.charAt(endPos)) > -1) {
-      tag_data = tag_data + state.src.charAt(endPos)
-    } else if (state.src.charAt(endPos) === ']') {
-      tag_data = tag_data + state.src.charAt(endPos)
-      tag = actions[tag_data]
-    } else {
-      return false
-    }
-  }
+  const mark = /^\[(?:#{1,3}|@|-)\]/.exec(state.src.slice(state.pos, state.pos + 5))?.[0]
+  if (!mark) return false
   if (!silent) {
-    state.push('action', '', 0).meta = tag
+    state.push('action', '', 0).meta = ACTIONS[mark]
   }
-  state.pos = endPos + 1
+  state.pos += mark.length
   return true // without it markdown-it adds the next character, "undefined" at the text's end
 }
 
@@ -110,7 +93,8 @@ function injectEdits(html, edits, changedPaths) {
   let i = 0
   const close = []
   // A line may break on either side of a button; keep "(DC 22)" together.
-  html = html.replace(/([^\s<>\uE000\uE001]*)(\uE000[^\uE001]*\uE001)([^\s<>\uE000\uE001]*)/g, (all, before, edit, after) =>
+  // The lookbehind starts a word at its first letter only.
+  html = html.replace(/((?:(?<![^\s<>\uE000\uE001])[^\s<>\uE000\uE001]+)?)(\uE000[^\uE001]*\uE001)([^\s<>\uE000\uE001]*)/g, (all, before, edit, after) =>
     (before || after ? `<span class="Markdown__joined">${all}</span>` : all))
   return html.replace(/[\uE000\uE001]/g, (c) => {
     if (c === '\uE001') return close.pop()

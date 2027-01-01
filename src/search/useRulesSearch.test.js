@@ -143,6 +143,18 @@ describe('useRulesSearch', () => {
     await s.close()
   })
 
+  it('i6vzx: spaces don’t count towards minChars', async () => {
+    const asked = []
+    const s = await use({ search: async (q) => { asked.push(q); return rows(q) } })
+    for (const q of ['g ', '  ', ' g']) {
+      await s.type(q)
+      assert.deepStrictEqual([asked, s.at().asked, s.at().loading], [[], false, false])
+    }
+    await s.type('gh ')
+    assert.deepStrictEqual([asked, s.at().asked], [['gh '], true])
+    await s.close()
+  })
+
   it('an error body is a failure, not an empty list, and minChars 0 lists everything', async () => {
     const s = await use({ limit: 5, minChars: 0, search: async (q) => (q ? { error: 'no' } : { results: rows('all'), total: 1 }) })
     await wait()

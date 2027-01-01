@@ -56,6 +56,10 @@ describe('Markdown action icons', () => {
     assert.strictEqual((html.match(/role="img"/g) || []).length, 1)
   })
 
+  it('leaves anything else in brackets as text', () => {
+    for (const text of ['[]#]', '[####]', '[#@]', '[]', '[#', '[--]']) assert.strictEqual(renderToStaticMarkup(<Markdown text={text} />).replace(/<[^>]+>/g, ''), text)
+  })
+
   it('draws the same mark as the stat block (37xg)', () => {
     for (const [mark, name] of Object.entries({ '[#]': 'One Action', '[##]': 'Two Actions', '[###]': 'Three Actions', '[@]': 'Reaction', '[-]': 'Free Action' })) {
       assert.ok(renderToStaticMarkup(<Markdown text={mark} />).includes(renderToStaticMarkup(<Action name={name} tight />)), name)
