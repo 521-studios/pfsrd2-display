@@ -39,6 +39,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     setMore('')
   }
   useEffect(dropPage, [resetKey])
+  const long = query.trim().length >= minChars // a space is no letter
   const filtersKey = filters ? JSON.stringify(filters) : ''
   const countsKey = JSON.stringify(wantCounts)
   // An active filter lets the search run on an empty or short query.
@@ -61,7 +62,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     const mine = ++seq.current
     setFailed(false)
     dropPage()
-    if (query.length < minChars && !hasActiveFilter) {
+    if (!long && !hasActiveFilter) {
       setFound({ rows: [] })
       setLoading(false)
       return
@@ -112,7 +113,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     found: found.rows, // the same results as the API sent them: key a row by found[i]
     total: found.total, // undefined when search() returned a plain array
     counts: found.counts,
-    asked: query.length >= minChars || hasActiveFilter, // so no results means nothing matched
+    asked: long || hasActiveFilter, // so no results means nothing matched
     loading,
     failed,
     retry: () => setTries((n) => n + 1), // the same search again
