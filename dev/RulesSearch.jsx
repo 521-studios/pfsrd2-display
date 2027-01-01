@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { apiFetch, useTooMany } from './apiFetch.js'
+import { apiFetch, TOO_MANY, useTooMany } from './apiFetch.js'
 import useRulesSearch from '../src/search/useRulesSearch.js'
 import { EditionToggle, partners } from '../src/search/editions.js'
 import { FacetSelect, LevelRange, TraitChips } from '../src/search/filters.js'
@@ -15,8 +15,6 @@ import {
 // them, or over them on a phone. 521-Design's build spec says how it behaves.
 const API = '/api/pfsrd2'
 const PAGE = 50
-// Said where the failure is too: a phone's keyboard covers the bar at the foot (TooMany.jsx).
-const TOO_MANY = 'Too many requests. Wait a minute, then try again.'
 const isPhone = () => window.matchMedia('(max-width: 760px)').matches
 const count = (n) => n.toLocaleString('en')
 const answer = async (res) => {

@@ -14,11 +14,21 @@ const subscribe = (fn) => {
 }
 export const useTooMany = () => useSyncExternalStore(subscribe, () => refused > 0)
 
+// Said where the failure is too: a phone's keyboard covers the bar at the foot (TooMany.jsx).
+export const TOO_MANY = 'Too many requests. Wait a minute, then try again.'
+
 export async function apiFetch(...args) {
   const asked = performance.now()
-  const res = await fetch(...args)
+  const ends = () => refused && asked > refused && set(0)
+  let res
+  try {
+    res = await fetch(...args)
+  } catch (e) {
+    if (e.name !== 'AbortError') ends() // it's the connection now
+    throw e
+  }
   if (res.status === 429) set(performance.now())
   // Of calls made together some get in and some don't, so only one asked after the refusal ends it.
-  else if (refused && asked > refused) set(0)
+  else ends()
   return res
 }

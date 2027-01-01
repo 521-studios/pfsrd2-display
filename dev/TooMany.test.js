@@ -30,6 +30,13 @@ test('a refused call says so until a later call is let in, not one that was aske
   assert.match(host.textContent, /Too many/)
   await answer(ask(), 200)
   assert.equal(host.textContent, '')
+
+  // A refusal, then no connection: that's not too many requests.
+  await answer(ask(), 429)
+  assert.match(host.textContent, /Too many/)
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch') }
+  await act(async () => { await assert.rejects(apiFetch('/x'), TypeError) })
+  assert.equal(host.textContent, '')
   await act(async () => root.unmount())
 })
 
