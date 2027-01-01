@@ -42,7 +42,7 @@ const Section = ({ section, isTopLevel, inSidebar }) => {
 
 // `open` on a section starts it unfolded: a card sets it, the data never does.
 const ProseSection = ({ section, isTopLevel, inSidebar }) => {
-  const { monsterName, sectionEnd, openSections } = useDisplay()
+  const { monsterName, homebrew, sectionEnd, openSections } = useDisplay()
   const hasTitle = isTopLevel ? section.name !== monsterName : !!section.name
 
   const content = (
@@ -55,7 +55,7 @@ const ProseSection = ({ section, isTopLevel, inSidebar }) => {
           <Sections sections={ability.sections} inSidebar />
         </div>
       ) : (
-        <div className={inSidebar ? undefined : 'Monster__section-text'} key={i}>
+        <div className={inSidebar ? undefined : `Monster__section-text${homebrew ? ' Monster__section-text--rules' : ''}`} key={i}>
           <RuleHost><Markdown text={text} links={section.links} /></RuleHost>
         </div>
       )))}

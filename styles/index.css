@@ -328,6 +328,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   color: var(--pf-muted);
   font-style: italic;
 }
+/* A homebrew creature's text is its attacks and rules, not a description (el09h) */
+.Monster__section-text--rules { color: inherit; font-style: normal; }
 
 .Monster__sidebar {
   margin: 8px 0;

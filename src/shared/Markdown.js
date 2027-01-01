@@ -8,7 +8,13 @@ import { joinSigns } from './repeats'
 
 // No images: a creature another user wrote could make the reader's browser fetch from
 // any site (4bwx). The action marks are their own rule, and text.
-const configure = () => MarkdownIt({ breaks: true }).disable('image').use(actions_plugin).use(scroll_tables_plugin)
+const configure = () => {
+  const md = MarkdownIt({ breaks: true }).disable('image').use(actions_plugin).use(scroll_tables_plugin)
+  // Someone else may have written the text (65f2k): a link goes to a web page, or a
+  // place in this one (Encounter Builder's room links), never to an app or a script.
+  md.validateLink = (url) => /^(https?:\/\/|#)/i.test(url)
+  return md
+}
 
 function markdown(text) {
   let configured_md = configure()

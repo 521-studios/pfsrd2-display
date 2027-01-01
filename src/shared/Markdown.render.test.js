@@ -77,8 +77,8 @@ describe('tables with a blank header row (xaad)', () => {
   })
 
   it('leaves a link in a heading alone', () => {
-    const html = table('| [Rules](https://example.com/a/b) | [GM](/gm) |', '| 1 | Red |')
-    assert.match(html, /<th><a href="https:\/\/example\.com\/a\/b">Rules<\/a><\/th>\s*<th><a href="\/gm">/)
+    const html = table('| [Rules](https://example.com/a/b) | [GM](https://example.com/gm) |', '| 1 | Red |')
+    assert.match(html, /<th><a href="https:\/\/example\.com\/a\/b">Rules<\/a><\/th>\s*<th><a href="https:\/\/example\.com\/gm">/)
     assert.doesNotMatch(table('| https://example.com/a/b | example.com/a |', '| 1 | Red |'), /\u200B/)
   })
 
@@ -92,4 +92,23 @@ it('wraps a table so it can scroll inside the record, in both modes (fppg)', () 
     const html = renderToStaticMarkup(<Markdown block={block} text={'Before.\n\n| A |\n| --- |\n| 1 |\n\nAfter.'} />)
     assert.match(html, /<div class="Markdown__table" tabindex="0" role="group" aria-label="Table"><table>[^]*<\/table><\/div>[^]*After\./)
   }
+})
+
+// The text may be someone else's, drawn in a signed-in page (65f2k).
+describe('Markdown written by someone else', () => {
+  it('links only to web pages and places in this page', () => {
+    for (const block of [false, true]) {
+      const draw = (url) => renderToStaticMarkup(<Markdown block={block} text={`[go](${url})`} />)
+      for (const url of ['https://example.com/a', 'http://example.com', 'HTTPS://example.com', '#eb-encounter-1']) assert.match(draw(url), /<a href=/, url)
+      for (const url of ['javascript:alert(1)', 'data:text/html,x', 'vbscript:x', 'steam://run/1', 'mailto:a@example.com', '//example.com', '/account', 'java&#115;cript:alert(1)']) assert.doesNotMatch(draw(url), /<a/, url)
+    }
+  })
+
+  it('draws HTML as text', () => {
+    for (const block of [false, true]) {
+      const html = renderToStaticMarkup(<Markdown block={block} text={'<script>x</script> <img src=x onerror=x> **a<b onclick=x>** `<i>`\n\n<div>\n\n[<u>](https://example.com "\\"><u>")'} />)
+      assert.doesNotMatch(html, /<(script|img|b|i|u|div)[ >](?!class|span)/i)
+      assert.match(html, /&lt;script&gt;/)
+    }
+  })
 })
