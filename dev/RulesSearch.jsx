@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { apiFetch } from './apiFetch.js'
 import useRulesSearch from '../src/search/useRulesSearch.js'
 import { EditionToggle, partners } from '../src/search/editions.js'
 import { FacetSelect, LevelRange, TraitChips } from '../src/search/filters.js'
@@ -70,7 +71,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   groupsNow.current = groups
   const fetchPage = useCallback(async (q, f, { limit, offset, counts }) => {
     const [page, rest] = await Promise.all(requests(groupsNow.current, { ...EMPTY, ...f, q }, { limit, offset, counts })
-      .map((p) => fetch(`${API}/search?${p}`).then(answer)))
+      .map((p) => apiFetch(`${API}/search?${p}`).then(answer)))
     return { results: (page.results || []).map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
   }, [])
   const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: groups, initialQuery: start.search.q })
@@ -85,7 +86,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     return () => { live = false }
   }, [groups, fetchPage])
   useEffect(() => {
-    fetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
+    apiFetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
     if (window.matchMedia('(pointer: fine)').matches) box.current?.focus()
     const back = () => {
       const { search, open: now } = fromAddress()
@@ -143,7 +144,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     let live = true
     ;(async () => {
       try {
-        const res = await fetch(API + entryPath(open.id))
+        const res = await apiFetch(API + entryPath(open.id))
         const entry = res.status === 409 ? entryIn(await res.json()) : res.status === 404 ? null : entryIn(await answer(res))
         if (!live) return
         if (!entry) return setOpen({ ...open, problem: 'gone' })
@@ -197,12 +198,12 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     const p = new URLSearchParams({ limit: '10', ...(prefix && { q: prefix }), ...(context?.category && { category: context.category }), ...(context?.subcategory && { subcategory: context.subcategory }) })
     for (const t of pressedTypes.length ? pressedTypes : groups.flatMap((g) => g.types)) p.append('type', t)
     for (const t of selected) p.append('trait', t)
-    return answer(await fetch(`${API}/search/traits?${p}`))
+    return answer(await apiFetch(`${API}/search/traits?${p}`))
   }
   const loadFacets = async () => {
     const p = new URLSearchParams()
     for (const t of GROUPS.find((g) => g.name === 'Items').types) p.append('type', t)
-    return (await answer(await fetch(`${API}/search/facets?${p}`))).categories
+    return (await answer(await apiFetch(`${API}/search/facets?${p}`))).categories
   }
 
   // Down and up from the box move through the rows.
