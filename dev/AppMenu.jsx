@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { createAccess } from '@521studios/access'
 
 // srpk: the app menu every 521 app carries, as Let's Roll's (_navigation_bar.html.erb).
 // The rows open each app's home page in the environment this page is served from.
@@ -7,15 +8,28 @@ const RETURN_TO = `https://display.pfsrd2${env}.521studios.com/`
 const CLIENT = `rules-reference-web-${env ? 'staging' : 'production'}`
 const ACCOUNT = `https://auth${env}.521studios.com/account?${new URLSearchParams({ client_id: CLIENT, return_to: RETURN_TO })}`
 const APPS = [
-  ["Let's Roll", null, `https://lets-roll${env}.521studios.com`],
-  ['Encounter Builder', '(Alpha)', `https://encounters${env}.521studios.com`],
-  ['Party Treasure', '(Alpha)', `https://party-treasure${env}.521studios.com`],
-  ['Monster Lab', '(Alpha)', `https://monsterlab${env}.521studios.com`],
-  ['Rules reference', '(Beta)', `https://display.pfsrd2${env}.521studios.com`],
+  // name in the list, name here, tag, address
+  ['lets-roll', "Let's Roll", null, `https://lets-roll${env}.521studios.com`],
+  ['encounter-builder', 'Encounter Builder', '(Alpha)', `https://encounters${env}.521studios.com`],
+  ['party-treasure', 'Party Treasure', '(Alpha)', `https://party-treasure${env}.521studios.com`],
+  ['monster-lab', 'Monster Lab', '(Alpha)', `https://monsterlab${env}.521studios.com`],
+  ['rules-reference', 'Rules reference', '(Beta)', `https://display.pfsrd2${env}.521studios.com`],
 ]
 const HERE = 'Rules reference'
+const access = createAccess({ app: 'rules-reference', authority: `https://auth${env}.521studios.com` })
 
-export default function AppMenu() {
+// 04mpl.7: an app someone can't see isn't in the menu (521-architect admin-app.md section 3). `user` is the one signed
+// in, null for nobody and undefined until that's known. Until the answer comes there's only this app and the account.
+export default function AppMenu({ user }) {
+  const sub = user?.profile?.sub
+  const [answer, setAnswer] = useState({})
+  const seen = answer.seen && answer.sub === sub ? answer.seen : access.checking // never someone else's
+  useEffect(() => {
+    if (user === undefined) return undefined
+    let live = true
+    access.check({ token: user?.access_token }).then((s) => live && setAnswer({ sub, seen: s }))
+    return () => { live = false }
+  }, [user, sub])
   const menu = useRef(null)
   useEffect(() => {
     const close = (e) => {
@@ -39,7 +53,7 @@ export default function AppMenu() {
         <span className="app-menu-caret" aria-hidden="true">▼</span>
       </summary>
       <ul>
-        {APPS.map(([name, tag, url]) => (
+        {APPS.filter(([id, name]) => name === HERE || seen.can(id)).map(([, name, tag, url]) => (
           <li key={name}>
             <a href={url} aria-current={name === HERE ? 'page' : undefined}>
               <span className="app-menu-check" aria-hidden="true">{name === HERE ? '✓' : ''}</span>

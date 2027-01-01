@@ -1271,7 +1271,7 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
 
 function App() {
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(undefined) // until we know
   useEffect(() => {
     auth.getUser().then(setUser)
     return auth.onUserChange(setUser)
@@ -1283,7 +1283,7 @@ function App() {
     <>
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
       <header className="brand-band">
-        <AppMenu />
+        <AppMenu user={user} />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
       <LicenceContext.Provider value={LICENCE}>

@@ -19,10 +19,35 @@ after(() => {
   dom.window.close()
 })
 
+const ALL = ['lets-roll', 'encounter-builder', 'party-treasure', 'monster-lab', 'rules-reference', 'account']
+let open = ALL
+globalThis.fetch = async (url) => {
+  assert.strictEqual(url, 'https://auth.staging.521studios.com/apps.json')
+  return { status: 200, json: async () => ({ apps: open }) }
+}
+const token = (apps) => `x.${btoa(JSON.stringify({ sub: 'u', iat: 1, apps }))}.x`
+const names = () => [...document.querySelectorAll('.app-menu li a')].map((a) => a.textContent.replace('✓', '').split('\u00a0')[0])
+
 describe('AppMenu', () => {
+  it('leaves out what this person can’t see, and shows only itself and the account until it knows (04mpl.7)', async () => {
+    open = ['rules-reference', 'monster-lab', 'account']
+    const root = createRoot(document.body.appendChild(document.createElement('div')))
+    const show = (user) => act(async () => root.render(React.createElement(AppMenu, { user })))
+    await show(undefined)
+    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    await show({ profile: { sub: 'u' }, access_token: token(ALL) })
+    assert.strictEqual(names().length, 6)
+    await show(null) // signed out: what's open to everyone
+    assert.deepStrictEqual(names(), ['Monster Lab', 'Rules reference', 'Your account'])
+    await show({ profile: { sub: 'u' }, access_token: token(['account']) })
+    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    await act(async () => root.unmount())
+    open = ALL
+  })
+
   it('lists every 521 app in this environment, marks this one, and closes on Escape or a click outside', async () => {
     const root = createRoot(document.body.appendChild(document.createElement('div')))
-    await act(async () => root.render(React.createElement(AppMenu)))
+    await act(async () => root.render(React.createElement(AppMenu, { user: null })))
     const menu = document.querySelector('.app-menu')
     assert.deepStrictEqual([...menu.querySelectorAll('li a')].map((a) => [a.textContent, a.getAttribute('href')]), [
       ["Let's Roll", 'https://lets-roll.staging.521studios.com'],
