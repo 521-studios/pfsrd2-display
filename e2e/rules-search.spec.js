@@ -73,7 +73,7 @@ test('says so when nothing matches, when an entry is gone and when the search fa
   await page.goto('/?entry=not-an-entry', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.rules-entry')).toContainText('That entry isn’t here any more.')
   await box(page).fill('zzzqx')
-  await expect(note(page)).toHaveText('Nothing matches “zzzqx”.')
+  await expect(note(page)).toHaveText('Nothing matches “zzzqx”.Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.')
   await page.route('**/api/pfsrd2/search?*q=orc*', (r) => r.abort())
   await box(page).fill('orc')
   await expect(note(page)).toHaveText('The search didn’t answer.')

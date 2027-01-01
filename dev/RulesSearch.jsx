@@ -226,7 +226,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
           <div className="rules-row">
             <input
               ref={box} type="search" className="CreatureSearch__input rules-box" data-testid="rules-search"
-              aria-label="Search the rules" placeholder="Search all the rules" autoComplete="off" maxLength={MAX_WORDS} enterKeyHint="search"
+              aria-label="Search creatures, spells, items, feats" placeholder="Search creatures, spells, items, feats…" autoComplete="off" maxLength={MAX_WORDS} enterKeyHint="search"
               value={found.query} onChange={(e) => found.setQuery(e.target.value)}
             />
             <button type="button" className={`filters-toggle${set || showFilters ? ' is-set' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters((o) => !o)}>
@@ -300,7 +300,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
 function Browse({ groups, counts, lab, onPick, onLab }) {
   return (
     <div className="browse">
-      <p>Look up any creature, item or rule from Pathfinder Second Edition. No account needed.</p>
+      <p>Look up creatures, items, spells, feats, conditions and more from Pathfinder Second Edition. No account needed.</p>
       <div className="browse-types">
         {groups.map((g) => {
           const n = countOf(counts, g)
@@ -339,6 +339,7 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
           : shown ? `${count(total)} ${total === 1 ? 'result' : 'results'}.${leveled ? ' Entries with no level are left out.' : ''}`
           : hasFilters(filters) ? `Nothing matches${what ? ` ${what} with` : ''} these filters.`
           : `Nothing matches ${what}${words && filters.types.length ? ` in ${filters.types.join(' or ')}` : ''}.`}
+        {!crossed && !loading && !failed && !shown && words ? <span className="rules-hint">Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.</span> : null}
       </p>
       {failed && !loading ? <button type="button" className="text-btn" onClick={found.retry}>Try again</button> : null}
       {!shown && !failed && !loading && !crossed && hasFilters(filters) ? <button type="button" className="text-btn" onClick={onClear}>Clear the filters</button> : null}

@@ -397,6 +397,14 @@ test('a template still being applied stays off a creature opened since', async (
   await expect(page.getByTestId('template-tag')).toHaveCount(1)
 })
 
+// The format menu is there only when the address names one (b68i3).
+const withFormats = async (page, statBlock) => {
+  await expect(page).toHaveURL(/creature=/)
+  await page.goto(`${page.url()}&v=1.3`, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByLabel('Data format')).toHaveValue('1.3')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Warrior')
+}
+
 for (const [what, open, name] of [
   ['another creature', (page) => searchAndSelect(page, 'goblin', 'Goblin Bat-Dog'), 'Goblin Bat-Dog'],
   ['another data format', async (page) => {
@@ -407,6 +415,7 @@ for (const [what, open, name] of [
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
   await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Warrior')
+  if (what === 'another data format') await withFormats(page, statBlock)
   await expect(page.getByTestId('template-select').locator('option:not([disabled])').first()).toBeAttached()
   let finish
   const late = new Promise((resolve) => (finish = resolve))
@@ -442,6 +451,7 @@ for (const [what, change] of [
   test(`a template still being applied is dropped when ${what}`, async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
+    if (what.includes('format')) await withFormats(page, statBlock)
     await applyTemplate(page)
     await expect(page.getByTestId('template-tag')).toHaveCount(1)
     let finish
@@ -480,4 +490,13 @@ test('an option that needs a deity named is not offered as a box', async ({ page
   await expect(box.filter({ hasText: 'Pharasma' })).toBeVisible()
   await expect(panel.getByText('Another deity: Monster Lab can')).toBeVisible()
   await expect(box.filter({ hasText: 'Another deity' })).toHaveCount(0)
+})
+
+test('the data format stays out of sight unless the address names one (b68i3)', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const statBlock = await searchAndSelect(page, 'goblin', 'Goblin Warrior')
+  await expect(statBlock.locator('.Monster__name')).toContainText('Goblin Warrior')
+  await expect(page.getByTestId('template-select').locator('option:not([disabled])').first()).toBeAttached()
+  await expect(page.getByLabel('Data format')).toHaveCount(0)
+  await withFormats(page, statBlock)
 })

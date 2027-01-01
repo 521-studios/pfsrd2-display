@@ -508,6 +508,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // stays on screen meanwhile, and a template added to it would land on the new pick.
   const baseLoaded = useRef(false)
 
+  // b68i3: our files' formats mean nothing to a visitor, so they're offered only to someone whose link names one.
+  const [pickFormat] = useState(() => new URLSearchParams(window.location.search).has('v'))
+
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
     if (!selected) return
@@ -748,7 +751,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
               />
             </ErrorBoundary>
           </div>
-          <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
+          {pickFormat && <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />}
         </>
       )}
       {rolls.length > 0 && (
