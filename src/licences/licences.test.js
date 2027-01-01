@@ -171,4 +171,5 @@ test('qw4rw: the entry’s own book, when its licence credits none, comes from t
   assert.deepEqual([old.orc, old.older.lines], [[], ['Feybound © 2026']])
   const { ogl } = gatherLicences([{ ...of[0], license: { name: 'OPEN GAME LICENSE Version 1.0a' } }], { Feybound: { line: 'Feybound © 2026', ogl: true } })
   assert.deepEqual(ogl[0].lines, ['Feybound © 2026'])
+  assert.deepEqual(booksToRead([{ ...of[0], license: { name: 'House rules', sections: [{ name: 'x', text: null }] } }]), [])
 })

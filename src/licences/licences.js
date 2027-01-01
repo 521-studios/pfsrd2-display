@@ -48,7 +48,7 @@ export const bookLine = (l, book) => (l?.sections || []).reduce((was, s) => was 
 const lineOf = ({ license, entry }, book) => bookLine({ sections: [license, ...(entry?.other_licenses || [])].filter(Boolean) }, book)
 
 // The books the entry itself is from that its licences don't credit: every Feybound creature's notice lists no book.
-const uncredited = (p) => (p.license ? (p.entry?.sources || []).map((s) => s.name).filter((b) => b && b !== OURS && !lineOf(p, b)) : [])
+const uncredited = (p) => (licenceOf(p) ? (p.entry?.sources || []).map((s) => s.name).filter((b) => b && b !== OURS && !lineOf(p, b)) : [])
 
 // The books whose own record we need: for a credit line the piece's licence doesn't have, or to tell if it's under the OGL.
 export const booksToRead = (pieces) => [...new Set(pieces.flatMap((p) => [...uncredited(p),

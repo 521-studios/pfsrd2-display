@@ -57,7 +57,8 @@ const Rule = ({ link, onPick }) => {
         </>
       ) : data ? (
         <DisplayProvider value={{ ...display, around: [...(display.around || []), ruleKey(link)] }}>
-          <CardBoundary name={link.name}><Card data={data} />{licence && <EntryLicence data={data} {...licence} />}</CardBoundary>
+          <CardBoundary name={link.name}><Card data={data} /></CardBoundary>
+          {licence && <CardBoundary name={`the license of ${link.name}`}><EntryLicence data={data} {...licence} /></CardBoundary>}
         </DisplayProvider>
       ) : choices?.map((e) => (
         <div key={entryKey(e)}>

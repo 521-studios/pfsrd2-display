@@ -321,6 +321,8 @@ function ItemDetail({ item }) {
   const applyEffect = useCallback(
     async (effectGameId, grade, form, price) => {
       const current = stack.length > 0 ? stack[stack.length - 1].item : data
+      // A rune is credited; a spell or a material isn't (521-architect content-ref.md).
+      const rune = [...(eligibility?.runes?.fundamental || []), ...(eligibility?.runes?.property || [])].some((c) => entryKey(c) === effectGameId)
       setApplying(true)
       setError(null)
       try {
@@ -332,15 +334,15 @@ function ItemDetail({ item }) {
           grade,
           form,
           price,
-        }), fetchJson(`/entries/${effectGameId}/full`).catch(() => null)])
-        setStack((s) => [...s, { ...res, license: (effect?.entry || effect)?.license || {} }])
+        }), rune && fetchJson(`/entries/${effectGameId}/full`).catch(() => null)])
+        setStack((s) => [...s, { ...res, license: rune ? (effect?.entry || effect)?.license || {} : null }])
       } catch (e) {
         setError(e.status === 409 ? `Not allowed: ${e.body || 'ineligible'}` : String(e.message || e))
       } finally {
         setApplying(false)
       }
     },
-    [stack, data, item],
+    [stack, data, item, eligibility],
   )
 
   const searchSpells = useCallback(async (q, { tradition } = {}) => {
@@ -381,7 +383,7 @@ function ItemDetail({ item }) {
         />
       )}
       {shown && <ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} />}
-      {shown && <Licence key={entryKey(item)} data={shown} added={stack.map((s) => s.license || {})} />}
+      {shown && <Licence key={entryKey(item)} data={shown} added={stack.map((s) => s.license).filter(Boolean)} />}
     </div>
   )
 }
