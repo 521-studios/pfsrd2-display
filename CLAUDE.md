@@ -14,7 +14,9 @@ pfsrd2-display/
 │   │   └── components/   # 34 presentational components (AC, Attack, Ability, etc.)
 │   └── constants/        # PropTypes shapes
 ├── dev/                  # Development harness (Vite + React)
-│   ├── harness.jsx       # Search, template application, stat block rendering
+│   ├── harness.jsx       # The open entry: stat blocks, templates, item and rules cards, sign-in
+│   ├── RulesSearch.jsx   # The search page: one box over every type, filters, results, history
+│   ├── rulesSearch.js    # Its rules, no React: type buttons (GROUPS), requests, address. New API types go here
 │   ├── vite.config.mjs   # Dev server config with JSX-in-JS plugin
 │   └── index.html        # Entry point
 ├── styles/               # CSS (extracted into dist/style.css on build)
@@ -105,7 +107,7 @@ by the half on top: one legacy entry can lead two results. Pairs come as `altern
 `/entries/<id>/full` with no version) in book order. Each takes `data` (the
 entry); a consumer picks the card by `data['game-obj']`. A remastered spell
 shows its actions by the name and a "Defense" line; a legacy one, a Cast line
-and "Saving Throw". See the harness's Rules mode for the wiring.
+and "Saving Throw". See `dev/harness.jsx` for the wiring.
 `SpellCard` draws rituals too (`Rituals`). `EntryCard` is the plain card for the rest:
 feats, actions, traits, deities, backgrounds and so on; `ENTRY_KINDS` lists its game-objs.
 A new kind goes in `src/entries/entryKinds.js`. Classes:

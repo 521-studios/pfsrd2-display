@@ -9,8 +9,9 @@ import { leadFor } from './editions'
 // `limit` it's `search(query, filters, { limit, offset, counts })` and may resolve to
 // { results, total, counts }. `counts` is passed on as given, with the first page only: one
 // group of types per button (the API's keys), as adding types up counts a pair twice.
-export default function useRulesSearch({ search, filters, edition, limit, counts: wantCounts, minChars = 2, debounceMs = 250, resetKey }) {
-  const [query, setQuery] = useState('')
+export default function useRulesSearch({ search, filters, edition, limit, counts: wantCounts, minChars = 2, debounceMs = 250, resetKey, initialQuery = '' }) {
+  const [query, setQuery] = useState(initialQuery)
+  const [tries, setTries] = useState(0)
   const [found, setFound] = useState({ rows: [] })
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -80,7 +81,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
       }
     }, debounceMs)
     return () => clearTimeout(timer) // a new keystroke cancels the pending search
-  }, [query, minChars, debounceMs, filtersKey, hasActiveFilter, limit, countsKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, minChars, debounceMs, filtersKey, hasActiveFilter, limit, countsKey, tries]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMore = found.total > found.rows.length
   const loadMore = async () => {
@@ -114,6 +115,7 @@ export default function useRulesSearch({ search, filters, edition, limit, counts
     asked: query.length >= minChars || hasActiveFilter, // so no results means nothing matched
     loading,
     failed,
+    retry: () => setTries((n) => n + 1), // the same search again
     hasMore,
     loadMore,
     more,

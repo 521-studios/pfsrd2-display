@@ -2,15 +2,14 @@ import React, { useState, useEffect, useRef, useCallback, useId, useMemo } from 
 import { createRoot } from 'react-dom/client'
 import {
   CreatureStatBlock,
-  CreatureSearch,
-  LabCreatureSearch,
-  ItemSearch,
   ItemCard,
+  AfflictionStatBlock,
   ConditionCard,
+  DisplayProvider,
+  HazardStatBlock,
   SpellCard,
   SkillCard,
   EntryCard,
-  ENTRY_KINDS,
   TemplatePicker,
   ItemSlotPicker,
   listTemplates,
@@ -30,6 +29,8 @@ import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
 import OptionWords from './OptionWords.jsx'
+import RulesSearch from './RulesSearch.jsx'
+import { CREATURES, ITEMS, openInAddress } from './rulesSearch.js'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
@@ -91,104 +92,12 @@ async function applyEntry(creature, { template, selections, templateData }) {
   return { ...applied, templateData: templateData || applied.templateData }
 }
 
-// --- Mode Toggle (creatures, items, rules) ---
-// Monster Lab needs the reference's sign-in, so it's there only where sign-in is.
-const MODES = [['creatures', 'Creatures'], ['items', 'Items'], ['rules', 'Rules'], ...(auth.enabled ? [['lab', 'Monster Lab']] : [])]
-
-function ModeToggle({ mode, onChange, extra }) {
-  return (
-    <div style={styles.modeToggle}>
-      {MODES.map(([m, label]) => (
-        <button
-          key={m}
-          onClick={() => onChange(m)}
-          data-testid={`mode-${m}`}
-          className="mode-btn"
-          style={{ ...styles.modeBtn, ...(mode === m ? styles.modeBtnActive : {}) }}
-        >
-          {label}
-        </button>
-      ))}
-      {extra}
-    </div>
-  )
-}
-
-// --- Search Panel (creatures) ---
-// Reference wiring for the library's CreatureSearch: the harness owns the data
-// (the fetch to /search/suggest/unified, querying monsters + npcs), the library
-// owns the UX (debounce, stale-response guard, result rendering + selection).
-function SearchPanel({ onSelect, mode, onModeChange, phone }) {
-  const searchCreatures = useCallback(async (query, filters) => {
-    const params = new URLSearchParams({ q: query, limit: '15' })
-    params.append('type', 'monsters')
-    params.append('type', 'npcs')
-    if (filters?.traits?.length) params.set('traits', filters.traits.join(','))
-    if (filters?.levelMin) params.set('level_min', filters.levelMin)
-    if (filters?.levelMax) params.set('level_max', filters.levelMax)
-    const res = await fetch(`${API}/search/suggest/unified?${params}`)
-    return res.json()
-  }, [])
-
-  // Co-occurring trait typeahead: pass the already-selected chips so the API only
-  // returns traits that still narrow the current creature selection.
-  const suggestCreatureTraits = useCallback(async (prefix, selected) => {
-    const params = new URLSearchParams({ limit: '10' })
-    if (prefix) params.set('q', prefix)
-    params.append('type', 'monsters')
-    params.append('type', 'npcs')
-    for (const t of selected) params.append('trait', t)
-    const res = await fetch(`${API}/search/traits?${params}`)
-    return res.json()
-  }, [])
-
-  return (
-    <div className="search-panel">
-      <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
-        <CreatureSearch
-          search={searchCreatures}
-          suggestTraits={suggestCreatureTraits}
-          levelFilter
-          onSelect={onSelect}
-          current={phone?.current}
-          onFilterCount={phone?.onFilterCount}
-          {...phone?.edition}
-          besideEdition={phone?.filters}
-        />
-        {phone?.results}
-      </div>
-    </div>
-  )
-}
-
-// --- Rules Panel ---
-// Reference wiring for conditions, spells and skills: search across the three
-// types, fetch the pick full, and render the card for its game-obj. These types
-// exist only at schema 1.0, so the fetch names no version.
-const RULE_TYPES = ['conditions', 'spells', 'skills']
+// --- Everything but creatures and items ---
+// Fetches the entry whole and draws the card for its game-obj. These types exist only at
+// schema 1.0, so the fetch names no version. A kind with no card of its own gets the plain one.
 const RULE_CARDS = {
   Conditions: ConditionCard, Spells: SpellCard, Rituals: SpellCard, Skills: SkillCard,
-  ...Object.fromEntries(ENTRY_KINDS.map((k) => [k, EntryCard])),
-}
-
-function RulesPanel({ onSelect, mode, onModeChange, phone }) {
-  const searchRules = useCallback(async (query) => {
-    const params = new URLSearchParams({ q: query, limit: '15' })
-    for (const t of RULE_TYPES) params.append('type', t)
-    const res = await fetch(`${API}/search/suggest/unified?${params}`)
-    return res.json()
-  }, [])
-
-  return (
-    <div className="search-panel">
-      <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
-        <CreatureSearch search={searchRules} onSelect={onSelect} current={phone?.current} {...phone?.edition} />
-        {phone?.results}
-      </div>
-    </div>
-  )
+  Hazards: HazardStatBlock, WeatherHazards: HazardStatBlock, Curses: AfflictionStatBlock, Diseases: AfflictionStatBlock,
 }
 
 function RulesDetail({ entry }) {
@@ -213,11 +122,22 @@ function RulesDetail({ entry }) {
     return () => { cancelled = true }
   }, [entry])
 
-  const Card = data && RULE_CARDS[data['game-obj']]
+  const Card = data && (RULE_CARDS[data['game-obj']] || EntryCard)
   return (
     <div className="detail-panel">
       {error ? <div role="alert">{error}</div> : null}
-      {Card ? <Card data={data} /> : data ? <div>No card for {data['game-obj']}.</div> : null}
+      {!data && !error ? <div style={styles.status}>Loading...</div> : null}
+      {data ? (
+        <>
+          <div style={styles.itemBar}><ShareLink key={entryKey(entry)} /></div>
+          <div style={styles.statBlock} data-testid="stat-block">
+            <ErrorBoundary key={entryKey(entry)}>
+              {/* get: linked conditions, spells and skills open in place, as on a stat block. */}
+              <DisplayProvider value={{ get: fetchJson, edition: data.edition }}><Card data={data} get={fetchJson} /></DisplayProvider>
+            </ErrorBoundary>
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }
@@ -229,33 +149,13 @@ function RulesDetail({ entry }) {
 const ML = '/api/ml'
 const labFetch = (path, user) => fetch(`${ML}${path}`, { headers: user ? { 'X-Access-Token': user.access_token } : {} })
 
-function LabPanel({ user, onSelect, mode, onModeChange, phone }) {
-  const searchLab = useCallback(async (query, { scope, levelMin, levelMax }) => {
-    const params = new URLSearchParams({ q: query, scope, limit: '50' })
-    if (levelMin) params.set('level_min', levelMin)
-    if (levelMax) params.set('level_max', levelMax)
-    const res = await labFetch(`/search?${params}`, user)
-    if (!res.ok) throw new Error(`Monster Lab search failed (${res.status})`)
-    return (await res.json()).creatures
-  }, [user])
-
-  return (
-    <div className="search-panel">
-      <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} extra={phone?.filters} />
-        {/* Community stays off until the Lab shares creatures (h1hn.20.4). */}
-        <LabCreatureSearch
-          search={searchLab}
-          signedIn={!!user}
-          onSignIn={signInToLab}
-          levelFilter
-          onSelect={onSelect}
-          current={phone?.current}
-        />
-        {phone?.results}
-      </div>
-    </div>
-  )
+const searchLab = async (user, query, { scope, levelMin, levelMax }) => {
+  const params = new URLSearchParams({ q: query, scope, limit: '50' })
+  if (levelMin) params.set('level_min', levelMin)
+  if (levelMax) params.set('level_max', levelMax)
+  const res = await labFetch(`/search?${params}`, user)
+  if (!res.ok) throw new Error(`Monster Lab search failed (${res.status})`)
+  return (await res.json()).creatures
 }
 
 // A Lab creature is its own, not the book's: say so, and name what it started from.
@@ -313,15 +213,8 @@ function LabDetail({ creature, user, onLoadMonster }) {
       }
     })()
     return () => { cancelled = true }
-  }, [creature, attempt])
+  }, [creature, attempt, !!user]) // eslint-disable-line react-hooks/exhaustive-deps -- a reload has the creature before the sign-in
 
-  if (!creature) {
-    return (
-      <div className="detail-panel">
-        {user ? <div style={styles.placeholder}>Choose one of your Monster Lab creatures</div> : null}
-      </div>
-    )
-  }
   return (
     <div className="detail-panel">
       {error ? (
@@ -344,97 +237,30 @@ function LabDetail({ creature, user, onLoadMonster }) {
   )
 }
 
-// --- Item Panel ---
-// Reference wiring for the library's ItemSearch: the harness owns the data (a
-// suggest across the item types), the library owns the UX. The picked item is
-// fetched full and rendered with the library's ItemCard.
-const ITEM_TYPES = ['equipment', 'weapons', 'armor', 'shields']
-
-function ItemPanel({ onSelect, mode, onModeChange, phone }) {
-  const searchItems = useCallback(async (query, filters) => {
-    const params = new URLSearchParams({ q: query, limit: '15' })
-    for (const t of ITEM_TYPES) params.append('type', t)
-    if (filters?.traits?.length) params.set('traits', filters.traits.join(','))
-    if (filters?.category) params.set('category', filters.category)
-    if (filters?.subcategory) params.set('subcategory', filters.subcategory)
-    if (filters?.levelMin) params.set('level_min', filters.levelMin)
-    if (filters?.levelMax) params.set('level_max', filters.levelMax)
-    const res = await fetch(`${API}/search/suggest/unified?${params}`)
-    return res.json()
-  }, [])
-
-  const suggestItemTraits = useCallback(async (prefix, selected, context) => {
-    const params = new URLSearchParams({ limit: '10' })
-    if (prefix) params.set('q', prefix)
-    for (const t of ITEM_TYPES) params.append('type', t)
-    for (const t of selected) params.append('trait', t)
-    // Narrow suggestions to the active facet so they never yield zero results.
-    if (context?.category) params.set('category', context.category)
-    if (context?.subcategory) params.set('subcategory', context.subcategory)
-    const res = await fetch(`${API}/search/traits?${params}`)
-    return res.json()
-  }, [])
-
-  // Resolve the category -> subcategories map for the cascading dropdowns.
-  const loadItemFacets = useCallback(async () => {
-    const params = new URLSearchParams()
-    for (const t of ITEM_TYPES) params.append('type', t)
-    const res = await fetch(`${API}/search/facets?${params}`)
-    const data = await res.json()
-    return data.categories
-  }, [])
-
-  return (
-    <div className="search-panel">
-      <div className="search-header">
-        <ModeToggle mode={mode} onChange={onModeChange} />
-        <ItemSearch
-          search={searchItems}
-          suggestTraits={suggestItemTraits}
-          loadFacets={loadItemFacets}
-          levelFilter
-          onSelect={onSelect}
-          current={phone?.current}
-          onFilterCount={phone?.onFilterCount}
-          {...phone?.edition}
-          besideEdition={phone?.filters}
-        />
-        {phone?.results}
-      </div>
-    </div>
-  )
-}
-
 // ItemDetail renders the selected item and — behind a "Customize" toggle — the
 // reference wiring for the library's ItemSlotPicker: fetch what can be applied
 // (fetchEligible), chain applies onto the in-progress item (applyItemEffect via the
 // signed POST), name the result, and render it through ItemCard with change-
 // highlighting (mergeItemPatches → patches). Consumers copy this pattern.
+// What's been put on it is kept with this step of the history, so Back from a link and a
+// reload still have it. Mounted once per item (its key).
 function ItemDetail({ item }) {
+  const [kept] = useState(() => window.history.state?.custom || {})
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
-  const [variant, setVariant] = useState(-1)
+  const [variant, setVariant] = useState(kept.variant ?? -1)
   const [customizing, setCustomizing] = useState(false)
   const [eligibility, setEligibility] = useState(null)
-  const [stack, setStack] = useState([])
-  const [name, setName] = useState('')
+  const [stack, setStack] = useState(kept.stack || [])
+  const [name, setName] = useState(kept.name || '')
   const [applying, setApplying] = useState(false)
 
   useEffect(() => {
-    setError(null)
-    setVariant(-1) // reset the variant selection when the item changes
-    setCustomizing(false)
-    setEligibility(null)
-    setStack([])
-    setName('')
-    if (!item) {
-      setData(null)
-      return
-    }
     let cancelled = false
     ;(async () => {
       try {
         const res = await fetch(`${API}/entries/${entryKey(item)}/full`)
+        if (!res.ok) throw new Error(`Could not load ${item.name} (${res.status}).`)
         const full = await res.json()
         if (!cancelled) setData(full.entry ? full.entry : full)
       } catch (e) {
@@ -460,6 +286,23 @@ function ItemDetail({ item }) {
       setCustomizing(false) // restore the Customize button so the GM can retry
     }
   }, [item])
+
+  useEffect(() => {
+    if (kept.stack?.length || kept.name) startCustomize()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const keep = () => {
+      const { custom: _, ...state } = window.history.state || {}
+      try {
+        window.history.replaceState(variant >= 0 || stack.length || name ? { ...state, custom: { variant, stack, name } } : state, '')
+      } catch (e) { console.warn('Not kept for Back:', e) } // too big for the browser
+    }
+    keep()
+    // Back to a step from before the last change, with this item still open: it's still on.
+    const back = () => { if (new URLSearchParams(window.location.search).get('entry') === entryKey(item)) keep() }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [variant, stack, name, item])
 
   // Chain one effect onto the current item state (base item, or the last result).
   const applyEffect = useCallback(
@@ -500,11 +343,11 @@ function ItemDetail({ item }) {
 
   return (
     <div className="detail-panel" data-testid="item-detail">
-      {!item && <div style={styles.placeholder}>Search for an item…</div>}
       {error && <div style={{ color: '#f55' }}>{error}</div>}
       {data && !customizing && (
         // ak57: its own row, right-aligned like the creature's Copy link row, clear of the title.
         <div style={styles.itemBar}>
+          <ShareLink key={entryKey(item)} />
           <button data-testid="customize" className="mode-btn" style={{ ...styles.modeBtn, flex: "none" }} onClick={startCustomize}>
             Customize
           </button>
@@ -634,14 +477,10 @@ function decodeStack(param) {
 
 // v is written only for a format other than the entry's default, so a default link stays clean.
 function writeDeepLink(selected, schemaVersion, defaultVersion, templateStack) {
-  const params = new URLSearchParams()
-  if (selected) {
-    params.set('creature', entryKey(selected))
-    if (schemaVersion && schemaVersion !== defaultVersion) params.set('v', schemaVersion)
-    if (templateStack.length > 0) params.set('stack', encodeStack(templateStack))
-  }
-  const qs = params.toString()
-  window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+  const params = new URLSearchParams(openInAddress(window.location.search, entryKey(selected), true)) // the search in it stays
+  if (schemaVersion && schemaVersion !== defaultVersion) params.set('v', schemaVersion)
+  if (templateStack.length > 0) params.set('stack', encodeStack(templateStack))
+  window.history.replaceState(window.history.state, '', `?${params}`)
 }
 
 function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackConsumed }) {
@@ -649,9 +488,6 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   const [versions, setVersions] = useState([])
   const [schemaVersion, setSchemaVersion] = useState(null)
   const [defaultVersion, setDefaultVersion] = useState(null)
-  // A deep link's ?v= (read once, at mount, before the URL is rewritten) picks the
-  // first entry's format; it was written but never read back before ak57.
-  const linkedVersion = useRef(new URLSearchParams(window.location.search).get('v'))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [rolls, setRolls] = useState([])
@@ -676,6 +512,8 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   useEffect(() => {
     if (!selected) return
     let alive = true
+    // A link's ?v= picks the format: read before the address is rewritten below.
+    const linkedVersion = new URLSearchParams(window.location.search).get('v')
     setError(null)
     setVersions([])
     setSchemaVersion(null)
@@ -692,8 +530,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
-          const prev = linkedVersion.current || schemaVersion
-          linkedVersion.current = null
+          const prev = linkedVersion || schemaVersion
           const match = prev && data.versions.find((v) => v.schema_version === prev)
           setSchemaVersion(match ? prev : data.entry.current_schema_version)
         }
@@ -845,13 +682,17 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   }, [initialStack, originalCreature])
 
   // Keep the URL shareable: creature + schema version + template stack.
-  // React runs child effects before parent effects: on first render this
-  // fires (selected=null) BEFORE App's mount effect reads the deep-link
-  // params — never clobber an unconsumed ?creature= URL.
+  // Not while a link's templates are still going on: a reload then would lose them.
   useEffect(() => {
-    if (!selected && new URLSearchParams(window.location.search).get('creature')) return
+    if (initialStack?.length) return
     writeDeepLink(selected, schemaVersion, defaultVersion, templateStack)
-  }, [selected, schemaVersion, defaultVersion, templateStack])
+    // Back to a step from before a template was added: it's still on, so the address says so.
+    const back = () => {
+      if (new URLSearchParams(window.location.search).get('creature') === entryKey(selected)) writeDeepLink(selected, schemaVersion, defaultVersion, templateStack)
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [selected, schemaVersion, defaultVersion, templateStack, initialStack])
 
   // Compute the displayed creature and merged patches
   const displayedCreature = templateStack.length > 0
@@ -863,15 +704,6 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
 
   // The applied-template sections come straight from the library helper.
   const appliedTemplates = useMemo(() => buildAppliedTemplates(templateStack), [templateStack])
-
-  if (!selected) {
-    return (
-      <div className="detail-panel">
-        {/* x65x: the first screen says what the site is for. */}
-        <div style={styles.placeholder}>Look up any creature, item or rule from Pathfinder Second Edition. No account needed.</div>
-      </div>
-    )
-  }
 
   return (
     <div className="detail-panel">
@@ -1406,123 +1238,29 @@ function ShareLink() {
 }
 
 // --- App ---
-// Signing in from the Monster Lab page comes back to it (?mode=lab).
-const startMode = () => (auth.enabled && new URLSearchParams(window.location.search).get('mode') === 'lab' ? 'lab' : 'creatures')
+// Signing in from Monster Lab comes back to it (?mode=lab).
 const signInToLab = () => {
   window.history.replaceState(null, '', '?mode=lab')
   return auth.signIn()
 }
 
-// Which edition leads a result, kept on this device. Blocked storage starts on Remastered.
-const EDITION_KEY = 'rules-reference:edition'
-const savedEdition = () => {
-  try { return localStorage.getItem(EDITION_KEY) === 'legacy' ? 'legacy' : 'remastered' } catch { return 'remastered' }
-}
-const saveEdition = (e) => {
-  try { localStorage.setItem(EDITION_KEY, e) } catch { /* it still works until a reload */ }
+// An open entry: creatures take templates, items take runes and spells, the rest is a card.
+function Entry({ entry, stack, onStackUsed, onOpen }) {
+  // A link's templates belong to its own creature, and are put on once.
+  const initialStack = useMemo(() => (stack ? decodeStack(stack) : null), [stack])
+  if (CREATURES.has(entry.type)) return <DetailPanel selected={entry} onLoadMonster={onOpen} initialStack={initialStack} onInitialStackConsumed={onStackUsed} />
+  return ITEMS.has(entry.type) ? <ItemDetail key={entryKey(entry)} item={entry} /> : <RulesDetail entry={entry} />
 }
 
 function App() {
-  const [mode, setMode] = useState(startMode)
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
   const [user, setUser] = useState(null)
   useEffect(() => {
     auth.getUser().then(setUser)
     return auth.onUserChange(setUser)
   }, [])
-  const [selected, setSelected] = useState(null)
-  const [selectedItem, setSelectedItem] = useState(null)
-  const [selectedRule, setSelectedRule] = useState(null)
-  const [selectedLab, setSelectedLab] = useState(null)
-  const [initialStack, setInitialStack] = useState(null)
-  const [edition, setEdition] = useState(savedEdition)
-  const selectedNow = useRef(null)
-  selectedNow.current = selected
-  // 2ibz: on a phone the pinned search stays short. A pick collapses the result list
-  // to one row (tap it, or focus the search, to reopen), and the level and trait
-  // filters sit behind a Filters toggle. Desktop CSS ignores both.
-  const [collapsed, setCollapsed] = useState(false)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const [filterCount, setFilterCount] = useState(0) // fm8k: "Filters (n)"
-  // fm8k: reopening the list brings the open entry's row into view.
-  const reopen = () => {
-    setCollapsed(false)
-    requestAnimationFrame(() => document.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }))
-  }
-  const pick = (setter) => (entry) => {
-    setter(entry)
-    setCollapsed(true)
-  }
-
-  // Deep-link restore: ?creature=<id>&v=<schema>&stack=<b64url>
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const gid = params.get('creature')
-    if (!gid) return
-    const stackParam = params.get('stack')
-    // A creature picked while the link was loading stays.
-    const restore = (entry) => {
-      if (selectedNow.current) return
-      if (stackParam) setInitialStack(decodeStack(stackParam))
-      setSelected(entry)
-    }
-    ;(async () => {
-      try {
-        let data = await (await fetch(`${API}/entries/${gid}`)).json()
-        // quck.6.5: an old link's game_id that a creature shares with a spell or language is a 409.
-        const shared = ['monsters', 'npcs'].map((t) => data.candidates?.find((c) => c.type === t)).find(Boolean)
-        if (shared) data = await (await fetch(`${API}/entries/${shared.entry_id}`)).json()
-        restore(data.entry ? data.entry : { game_id: gid, name: gid })
-      } catch {
-        restore({ game_id: gid, name: gid })
-      }
-    })()
-  }, [])
-
-  // A link's templates belong to its own creature, not to one opened since.
-  const openCreature = (entry) => {
-    setInitialStack(null)
-    setSelected(entry)
-  }
-  const loadMonster = useCallback((gameId) => {
-    openCreature({ game_id: gameId, name: gameId })
-    setMode('creatures') // a link in a Lab creature opens the published one
-  }, [])
-
-  const picked = { creatures: selected, items: selectedItem, rules: selectedRule, lab: selectedLab }[mode]
-  const pickedName = picked?.name
-  // LabCreatureSearch marks its open row by Lab id; the others by entryKey.
-  const pickedId = mode === 'lab' ? picked?.id : entryKey(picked)
-  const phone = {
-    current: pickedId,
-    onFilterCount: setFilterCount,
-    // nj4bp: one setting for creatures, items and rules.
-    edition: { edition, onEditionChange: (e) => { setEdition(e); saveEdition(e) } },
-    filters:
-      mode === 'rules' ? null : (
-        <button
-          type="button"
-          className="phone-only filters-toggle"
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen((o) => !o)}
-          style={{ ...styles.modeBtn, flex: '0 0 auto', ...(filtersOpen || filterCount ? { borderColor: '#F79639', color: '#F79639' } : {}) }}
-        >
-          {/* fm8k: an outlined toggle, not a mode tab; ▾/▴ says open or closed. */}
-          Filters{filterCount ? ` (${filterCount})` : ''} {filtersOpen ? '▴' : '▾'}
-        </button>
-      ),
-    results:
-      collapsed && pickedName ? (
-        <button type="button" className="phone-only results-row" onClick={reopen}>
-          ▾ {pickedName} · show results
-        </button>
-      ) : null,
-  }
-  const panelState = `panel-state${collapsed && pickedName ? ' is-collapsed' : ''}${filtersOpen ? ' filters-open' : ''}`
-  // Focusing the search box reopens the list.
-  const reopenOnSearch = (e) => {
-    if (e.target.matches('.CreatureSearch__input, .ItemSearch__input')) setCollapsed(false)
-  }
+  // Monster Lab needs the reference's sign-in, so it's there only where sign-in is.
+  const lab = useMemo(() => (auth.enabled ? (...args) => searchLab(user, ...args) : null), [user])
 
   return (
     <>
@@ -1531,46 +1269,19 @@ function App() {
         <AppMenu />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
-      <div className="harness-body">
-      {mode === 'creatures' ? (
-        <>
-          <div className={panelState} onFocus={reopenOnSearch}><SearchPanel onSelect={pick(openCreature)} mode={mode} onModeChange={setMode} phone={phone} /></div>
-          <DetailPanel
-            selected={selected}
-            onLoadMonster={loadMonster}
-            initialStack={initialStack}
-            onInitialStackConsumed={() => setInitialStack(null)}
-          />
-        </>
-      ) : mode === 'lab' ? (
-        <>
-          <div className={panelState} onFocus={reopenOnSearch}><LabPanel user={user} onSelect={pick(setSelectedLab)} mode={mode} onModeChange={setMode} phone={phone} /></div>
-          <LabDetail creature={selectedLab} user={user} onLoadMonster={loadMonster} />
-        </>
-      ) : mode === 'items' ? (
-        <>
-          <div className={panelState} onFocus={reopenOnSearch}><ItemPanel onSelect={pick(setSelectedItem)} mode={mode} onModeChange={setMode} phone={phone} /></div>
-          <ItemDetail item={selectedItem} />
-        </>
-      ) : (
-        <>
-          <div className={panelState} onFocus={reopenOnSearch}><RulesPanel onSelect={pick(setSelectedRule)} mode={mode} onModeChange={setMode} phone={phone} /></div>
-          <RulesDetail entry={selectedRule} />
-        </>
-      )}
-      </div>
+      <RulesSearch
+        Entry={Entry}
+        labEntry={(creature, onOpen) => <LabDetail creature={creature} user={user} onLoadMonster={onOpen} />}
+        searchLab={lab}
+        signedIn={!!user}
+        onSignIn={signInToLab}
+      />
     </>
   )
 }
 
 // --- Styles ---
 const styles = {
-  modeToggle: {
-    display: 'flex',
-    flexWrap: 'wrap', // lc7c: under ~384px Filters drops to its own row rather than overflow
-    gap: 4,
-    marginBottom: 8,
-  },
   modeBtn: {
     flex: 1,
     padding: '6px 10px',
@@ -1580,18 +1291,6 @@ const styles = {
     color: '#aaa',
     cursor: 'pointer',
     fontSize: 13,
-  },
-  modeBtnActive: {
-    background: '#F79639',
-    color: '#1a1a1a',
-    borderColor: '#F79639',
-    fontWeight: 'bold',
-  },
-  placeholder: {
-    color: '#999', // x65x: the site's muted text, 5.4:1 on the panel (#666 was 2.67:1)
-    textAlign: 'center',
-    marginTop: 100,
-    fontSize: 16,
   },
   status: {
     padding: 12,

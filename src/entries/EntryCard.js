@@ -16,7 +16,7 @@ import { Abilities, AfflictionLines, KINDS, levelled } from './entryKinds'
 export default function EntryCard({ data }) {
   const display = useCardDisplay(data?.name)
   if (!data) return null
-  const { label, body, traits, abilitiesFirst, before, after, end, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || {}
+  const { label, body, traits, abilitiesFirst, before, after, end, folded, sections: DocumentSections = Sections } = KINDS[data['game-obj']] || newKind(data)
   const e = data[body] || data
   const kind = typeof label === 'function' ? label(e) : label
   const links = e.links
@@ -56,14 +56,20 @@ export default function EntryCard({ data }) {
         <Line parts={[['Special', typeof e.special === 'string' && e.special]]} links={links} />
         <Heightened of={e} />
         {abilitiesFirst ? null : <Abilities of={e} />}
-        {e === data ? null : <Sections sections={levelled(e.sections)} />}
-        <DocumentSections sections={data.sections} />
+        {e === data ? null : <Sections sections={levelled(folded ? folded(e) : e.sections)} />}
+        <DocumentSections sections={data.sections} of={data} />
         {end?.(e, data)}
         <SourceLines sources={data.sources} />
       </div>
     </DisplayProvider>
   )
 }
+
+// A kind added to the data since this was built: its rules are in the part that repeats its name.
+const newKind = (data) => ({
+  label: String(data['game-obj'] || '').replace(/([a-z])(?=[A-Z])/g, '$1 ').replace(/s$/, ''),
+  body: Object.keys(data).find((k) => data[k]?.name === data.name),
+})
 
 // The game-objs it draws.
 export const ENTRY_KINDS = Object.keys(KINDS)

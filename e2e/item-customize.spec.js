@@ -9,9 +9,9 @@ test('customize: name a weapon + apply a graded rune → highlighted result', as
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('rapier')
-  const rapier = page.locator('[data-testid="item-search-result"][data-name="Rapier"]').first()
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('rapier')
+  const rapier = page.locator('[data-testid="search-result"][data-name="Rapier"]').first()
   await expect(rapier).toBeVisible()
   await rapier.click()
 
@@ -74,9 +74,9 @@ test('customize: slot a spell into a wand holder', async ({ page }) => {
   const apiErrors = trackApiErrors(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-  await page.getByTestId('mode-items').click()
-  await page.getByTestId('item-search').fill('magic wand')
-  const wand = page.locator('[data-testid="item-search-result"][data-name="Magic Wand"]').first()
+  await page.getByTestId('type-Items').click()
+  await page.getByTestId('rules-search').fill('magic wand')
+  const wand = page.locator('[data-testid="search-result"][data-name="Magic Wand"]').first()
   await expect(wand).toBeVisible()
   await wand.click()
 

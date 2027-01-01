@@ -269,8 +269,8 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
   it('a siege weapon prints its defenses and its plain-worded attack', () => {
     const t = card('SiegeWeapons', 'Falconet', { stat_block: { level: 4, price: { text: '200 gp' }, text: 'A cannon.', statistics: { usage: { text: 'mounted', modifiers: [{ name: 'black powder' }] }, crew: '2 to 3', proficiency: 'martial', space: '4 feet long' },
       defense: { ac: 16, saves: { fort: { value: 11 }, ref: { value: -1 } }, hitpoints: { hp: 30, break_threshold: 15, hardness: 8, immunities: [{ name: 'object immunities' }] }, weaknesses: [{ name: 'fire', value: 5, modifiers: [{ name: 'until broken' }] }], speed: { movement: [{ name: '20 feet', modifiers: [{ name: 'pulled or pushed' }] }] } },
-      offense: { ammunition: { text: 'iron shot' }, offensive_abilities: [{ name: 'Launch', damage: '5d6 bludgeoning', saving_throw: { text: 'DC 18 Reflex' }, target: 'single target' }] } } })
-    assert.match(t, /Price 200 gp.*A cannon\..*Usage mounted \(black powder\).*Space 4 feet long.*Crew 2 to 3; Proficiency martial.*AC 16; Fort \+11; Ref -1.*Hardness 8; HP 30 \(BT 15\); Immunities object immunities; Weaknesses fire 5 \(until broken\).*Speed 20 feet \(pulled or pushed\).*Ammunition iron shot.*Launch.*5d6 bludgeoning, DC 18 Reflex, single target/)
+      offense: { ammunition: { text: 'iron shot' }, offensive_abilities: [{ name: 'Launch', damage: '5d6 bludgeoning', saving_throw: { text: 'DC 18 Reflex' }, target: 'single target', text: 'On a failure, it is grabbed.' }] } } })
+    assert.match(t, /Price 200 gp.*A cannon\..*Usage mounted \(black powder\).*Space 4 feet long.*Crew 2 to 3; Proficiency martial.*AC 16; Fort \+11; Ref -1.*Hardness 8; HP 30 \(BT 15\); Immunities object immunities; Weaknesses fire 5 \(until broken\).*Speed 20 feet \(pulled or pushed\).*Ammunition iron shot.*Launch.*5d6 bludgeoning, DC 18 Reflex, single target\. On a failure, it is grabbed\./)
   })
 
   it('a template prints its rules open, once, with the full abilities and the table', () => {
@@ -324,6 +324,33 @@ describe('EntryCard: the kinds with lines of their own (rkqgy)', () => {
     const becomes = (kind, text) => card('SpecializedCompanions', 'Diver', { companion_advancement: { kind, text, companion_requirement: { text: 'Only marids.' } } })
     assert.match(becomes('specialization', 'It swims.'), /Companion Specialization.*Requirement Only marids\..*It swims\./)
     assert.match(becomes('advanced', 'It swims. Only marids.'), /Advanced Companion\s*It swims\. Only marids\./)
+  })
+
+  it('a family opens the section its changes carry on from, and only that one', () => {
+    const family = (monster_family) => render(EntryCard, { 'game-obj': 'MonsterFamilies', name: 'Vampire', monster_family, sections: [
+      { name: 'Creating a Vampire', text: 'Raise its level.', sections: [{ name: 'Building Vampires', text: 'x' }] }, { name: 'Lore', text: 'x' }] })
+    const folds = (html) => [...html.matchAll(/aria-expanded="(\w+)"/g)].map((m) => m[1])
+    assert.deepEqual(folds(family({ changes: [{ text: 'It gains the undead trait.' }] })), ['true', 'false', 'false'])
+    assert.deepEqual(folds(family()), ['false', 'false'])
+  })
+
+  it('an eidolon prints its facts as lines and folds its features', () => {
+    const html = render(EntryCard, { 'game-obj': 'Eidolons', name: 'Elemental', subclass: { kind: 'Eidolon', sections: [
+      { name: 'Size', text: 'Medium' }, { name: 'Eidolon Abilities', text: '*Initial* core' }, { name: 'Elemental Core', text: 'You are.' }] } })
+    assert.match(text(html), /Size Medium\s*Eidolon Abilities Initial core\s*.*Elemental Core/)
+    assert.equal(html.match(/aria-expanded/g).length, 1)
+    assert.match(render(EntryCard, { 'game-obj': 'Eidolons', name: 'X', subclass: { sections: [{ name: 'Size', text: 'Medium' }] } }), /aria-expanded.*Size/)
+  })
+
+  it('a class archetype prints its adjustments open, then folds its features', () => {
+    const html = render(EntryCard, { 'game-obj': 'Archetypes', name: 'Avenger', archetype: { name: 'Avenger', category: 'class', prerequisite: 'You must be a rogue.', text: 'You hunt.', dedication: { name: 'Avenger Dedication' },
+      adjustments: [{ name: 'Avenger Adjustments', text: 'Choose a deity.', success: 'It works.' }, { text: 'Unnamed.' }], sections: [{ name: 'Avenger Racket', level: 1, text: 'x' }] } })
+    assert.match(text(html), /AvengerClass Archetype.*Prerequisites You must be a rogue\..*You hunt\.\s*Dedication Avenger Dedication\s*Avenger Adjustments\s*Choose a deity\.\s*Success It works\.\s*Unnamed\..*Avenger Racket \(level 1\)/)
+    assert.equal(html.match(/aria-expanded="false"/g).length, 1)
+  })
+
+  it('a kind it has never met still prints its rules', () => {
+    assert.match(card('MythicCallings', 'Sage', { mythic_calling: { name: 'Sage', level: 3, text: 'You know.' }, archetype: { name: 'Other' } }), /Mythic Calling 3\s*You know\./)
   })
 
   it('a ritual is a spell card with casters, checks, degrees and its affliction', () => {
