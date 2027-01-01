@@ -6,7 +6,7 @@ import { EntryLink } from '../../shared/links'
 const Knowledges = (props) => {
   const { knowledges } = props
 
-  if (!knowledges) { return null }
+  if (!knowledges?.length) { return null }
 
   return (
     <div className='Monster__knowledge'>

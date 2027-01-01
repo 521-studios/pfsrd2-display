@@ -138,6 +138,14 @@ describe('CreatureStatBlock (render)', () => {
     assert.doesNotMatch(render(creature({ schema_version: 1.4 })), /Monster__changed/)
   })
 
+  it('draws no Recall Knowledge heading for an empty or missing list (qn2qd)', () => {
+    for (const knowledge of [[], null, undefined, [{ name: 'Humanoid', dc: 18 }]]) {
+      const data = creature()
+      data.stat_block.creature_type.knowledge = knowledge
+      assert.equal(renderToStaticMarkup(<CreatureStatBlock data={data} />).includes('Recall Knowledge'), Boolean(knowledge?.length))
+    }
+  })
+
   it('marks a Recall Knowledge DC that moved, and only that one (jmay)', () => {
     const data = creature({ schema_version: 1.4 })
     data.stat_block.creature_type.knowledge = [{ name: 'Humanoid', dc: 18 }, { name: 'Fey', dc: 24 }]
