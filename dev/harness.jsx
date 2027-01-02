@@ -26,7 +26,7 @@ import {
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
-import AppMenu, { useSeen } from './AppMenu.jsx'
+import AppMenu, { showsLab, useSeen } from './AppMenu.jsx'
 import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
@@ -1281,12 +1281,12 @@ function App() {
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
   const [user, setUser] = useState(undefined) // until we know
   useEffect(() => {
-    auth.getUser().then(setUser)
+    auth.getUser().then(setUser, () => setUser(null))
     return auth.onUserChange(setUser)
   }, [])
   const seen = useSeen(user)
   // Monster Lab needs the reference's sign-in, so it's there only where sign-in is, and for who can see it (04mpl.7).
-  const hasLab = auth.enabled && seen.can('monster-lab')
+  const hasLab = auth.enabled && showsLab(seen, window.location.search)
   const lab = useMemo(() => (hasLab ? (...args) => searchLab(user, ...args) : null), [user, hasLab])
 
   return (

@@ -10,7 +10,7 @@ globalThis.document = dom.window.document
 if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
-const { default: AppMenu, useSeen } = await import('./AppMenu.jsx')
+const { default: AppMenu, showsLab, useSeen } = await import('./AppMenu.jsx')
 const Menu = ({ user }) => React.createElement(AppMenu, { can: useSeen(user).can })
 
 after(() => {
@@ -44,6 +44,28 @@ describe('AppMenu', () => {
     assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
     await act(async () => root.unmount())
     open = ALL
+  })
+
+  it('never shows one person’s apps to the next, nor an answer that comes late', async () => {
+    const real = globalThis.fetch, waiting = []
+    globalThis.fetch = () => new Promise((done) => waiting.push((apps) => done({ status: 200, json: async () => ({ apps }) })))
+    const root = createRoot(document.body.appendChild(document.createElement('div')))
+    const show = (user) => act(async () => root.render(React.createElement(Menu, { user })))
+    await show({ profile: { sub: 'u' }, access_token: token(ALL) })
+    assert.strictEqual(names().length, 6)
+    await show(null) // signed out, and the public list is still on its way
+    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    await show({ profile: { sub: 'v' }, access_token: token(['account', 'party-treasure']) })
+    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules reference', 'Your account'])
+    await act(async () => waiting.forEach((answer) => answer(ALL)))
+    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules reference', 'Your account'])
+    await act(async () => root.unmount())
+    globalThis.fetch = real
+  })
+
+  it('has Monster Lab’s search for who can see it; a link to it waits for no answer', () => {
+    const seen = (state, lab) => ({ state, can: (app) => lab && app === 'monster-lab' })
+    assert.deepStrictEqual([showsLab(seen('open', true), ''), showsLab(seen('open', false), '?mode=lab'), showsLab(seen('unknown', false), '?mode=lab'), showsLab(seen('checking', false), ''), showsLab(seen('checking', false), '?mode=lab')], [true, false, false, false, true])
   })
 
   it('lists every 521 app in this environment, marks this one, and closes on Escape or a click outside', async () => {

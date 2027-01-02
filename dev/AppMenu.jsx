@@ -32,6 +32,10 @@ export function useSeen(user) {
   return answer.seen && answer.sub === sub ? answer.seen : access.checking // never someone else's
 }
 
+// Monster Lab's search: for who can see it. A link to it (?mode=lab) doesn't wait for the answer, or the rules
+// search would be drawn first and then taken away.
+export const showsLab = (seen, search) => seen.can('monster-lab') || (seen.state === 'checking' && new URLSearchParams(search).get('mode') === 'lab')
+
 // Until can(app) knows, there's only this app and the account.
 export default function AppMenu({ can }) {
   const menu = useRef(null)
