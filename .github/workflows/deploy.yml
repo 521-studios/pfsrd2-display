@@ -149,6 +149,10 @@ jobs:
           cache: npm
 
       - name: Install and build
+        env:
+          # 1lp8v: as staging. The client must be registered first, and /api/ml/* routed on this site.
+          VITE_OIDC_AUTHORITY: https://auth.521studios.com
+          VITE_OIDC_CLIENT_ID: rules-reference-web-production
         run: |
           npm ci
           npm run build:site
