@@ -35,7 +35,7 @@
     "prop-types": "^15.8.0"
   },
   "devDependencies": {
-    "@521studios/access": "github:521-studios/access#be7855afbb26eceb09e8df4358db735bda2cfac5",
+    "@521studios/access": "github:521-studios/access#939830840839fb61274dd74b1ed2856336677bec",
     "@babel/core": "^7.29.0",
     "@babel/preset-env": "^7.29.0",
     "@babel/preset-react": "^7.28.0",

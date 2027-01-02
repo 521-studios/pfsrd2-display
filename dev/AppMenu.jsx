@@ -13,9 +13,9 @@ const APPS = [
   ['encounter-builder', 'Encounter Builder', '(Alpha)', `https://encounters${env}.521studios.com`],
   ['party-treasure', 'Party Treasure', '(Alpha)', `https://party-treasure${env}.521studios.com`],
   ['monster-lab', 'Monster Lab', '(Alpha)', `https://monsterlab${env}.521studios.com`],
-  ['rules-reference', 'Rules reference', '(Beta)', `https://display.pfsrd2${env}.521studios.com`],
+  ['rules-reference', 'Rules Reference', '(Beta)', `https://display.pfsrd2${env}.521studios.com`],
 ]
-const HERE = 'Rules reference'
+const HERE = 'Rules Reference'
 const access = createAccess({ app: 'rules-reference', authority: `https://auth${env}.521studios.com` })
 
 // 04mpl.7: what this person can see (521-architect admin-app.md section 3): its can(app) is for the menu and for links
@@ -39,6 +39,8 @@ export const showsLab = (seen, search) => seen.can('monster-lab') || (seen.state
 // Until can(app) knows, there's only this app and the account.
 export default function AppMenu({ can }) {
   const menu = useRef(null)
+  const shown = APPS.filter(([id, name]) => name === HERE || can(id))
+  const [kept, setKept] = useState(null) // while it's open, the rows it opened with: none moves under the pointer
   useEffect(() => {
     const close = (e) => {
       const el = menu.current
@@ -55,13 +57,13 @@ export default function AppMenu({ can }) {
   }, [])
 
   return (
-    <details className="app-menu" ref={menu} data-testid="app-menu">
+    <details className="app-menu" ref={menu} data-testid="app-menu" onToggle={(e) => setKept(e.currentTarget.open ? shown : null)}>
       <summary aria-label={`${HERE} (Beta), switch app`}>
         <h1>{HERE}&nbsp;<span className="release-tag">(Beta)</span></h1>
         <span className="app-menu-caret" aria-hidden="true">▼</span>
       </summary>
       <ul>
-        {APPS.filter(([id, name]) => name === HERE || can(id)).map(([, name, tag, url]) => (
+        {(kept || shown).map(([, name, tag, url]) => (
           <li key={name}>
             <a href={url} aria-current={name === HERE ? 'page' : undefined}>
               <span className="app-menu-check" aria-hidden="true">{name === HERE ? '✓' : ''}</span>

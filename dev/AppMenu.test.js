@@ -35,13 +35,13 @@ describe('AppMenu', () => {
     const root = createRoot(document.body.appendChild(document.createElement('div')))
     const show = (user) => act(async () => root.render(React.createElement(Menu, { user })))
     await show(undefined)
-    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Rules Reference', 'Your account'])
     await show({ profile: { sub: 'u' }, access_token: token(ALL) })
     assert.strictEqual(names().length, 6)
     await show(null) // signed out: what's open to everyone
-    assert.deepStrictEqual(names(), ['Monster Lab', 'Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Monster Lab', 'Rules Reference', 'Your account'])
     await show({ profile: { sub: 'u' }, access_token: token(['account']) })
-    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Rules Reference', 'Your account'])
     await act(async () => root.unmount())
     open = ALL
   })
@@ -54,11 +54,18 @@ describe('AppMenu', () => {
     await show({ profile: { sub: 'u' }, access_token: token(ALL) })
     assert.strictEqual(names().length, 6)
     await show(null) // signed out, and the public list is still on its way
-    assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Rules Reference', 'Your account'])
     await show({ profile: { sub: 'v' }, access_token: token(['account', 'party-treasure']) })
-    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules Reference', 'Your account'])
+    const menu = document.querySelector('details.app-menu'), toggle = (open) => act(async () => { menu.open = open; await new Promise((r) => setTimeout(r, 10)) })
+    await toggle(true)
+    await show({ profile: { sub: 'v' }, access_token: token(ALL) }) // opened while the menu is: the rows stay as they are
+    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules Reference', 'Your account'])
+    await toggle(false)
+    assert.strictEqual(names().length, 6)
+    await show({ profile: { sub: 'v' }, access_token: token(['account', 'party-treasure']) })
     await act(async () => waiting.forEach((answer) => answer(ALL)))
-    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules reference', 'Your account'])
+    assert.deepStrictEqual(names(), ['Party Treasure', 'Rules Reference', 'Your account'])
     await act(async () => root.unmount())
     globalThis.fetch = real
   })
@@ -77,10 +84,10 @@ describe('AppMenu', () => {
       ['Encounter Builder\u00a0(Alpha)', 'https://encounters.staging.521studios.com'],
       ['Party Treasure\u00a0(Alpha)', 'https://party-treasure.staging.521studios.com'],
       ['Monster Lab\u00a0(Alpha)', 'https://monsterlab.staging.521studios.com'],
-      ['✓Rules reference\u00a0(Beta)', 'https://display.pfsrd2.staging.521studios.com'],
+      ['✓Rules Reference\u00a0(Beta)', 'https://display.pfsrd2.staging.521studios.com'],
       ['Your account', 'https://auth.staging.521studios.com/account?client_id=rules-reference-web-staging&return_to=https%3A%2F%2Fdisplay.pfsrd2.staging.521studios.com%2F'],
     ])
-    assert.match(menu.querySelector('[aria-current=page]').textContent, /Rules reference/)
+    assert.match(menu.querySelector('[aria-current=page]').textContent, /Rules Reference/)
     menu.open = true
     document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
     assert.strictEqual(menu.open, false)
