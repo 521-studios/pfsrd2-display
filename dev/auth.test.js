@@ -192,6 +192,33 @@ describe('renewing the sign-in', () => {
   it('gives up after 5 seconds without an answer', async () => assert.deepStrictEqual(await sentIn(5600, -60, never), [1, null]))
 })
 
+// vdsu5: the account's Dark or Light, in each new ID token.
+describe('the account’s theme', () => {
+  const idToken = (theme) => `.${btoa(JSON.stringify({ theme, iat: Math.floor(Date.now() / 1000) }))}.`
+  // Each makes auth-service give a token, or only reads the stored one.
+  const ways = {
+    'a renewal': [{}, (auth) => auth.getUser(), 0],
+    'a renewal in the frame': [{ refused: 'invalid_grant' }, (auth) => auth.getUser(), 0],
+    'the quiet check': [{}, (auth) => auth.quietSignIn(), 0],
+    'the stored sign-in, which can be older than the choice': [{}, (auth) => auth.getUser(), 300, true],
+  }
+  for (const [way, [answers, go, left, stored]] of Object.entries(ways)) {
+    it(`${stored ? 'isn’t taken from' : 'comes with'} ${way}`, async (t) => {
+      globalThis.sessionStorage = { getItem: () => null, setItem() {} }
+      t.after(() => {
+        delete globalThis.sessionStorage
+        document.cookie = 'theme-local=; Max-Age=0; Path=/; Secure'
+        document.documentElement.removeAttribute('data-theme')
+      })
+      const { auth, manager } = tab({ user: { ...user('old', left), id_token: idToken('light') } }, answers)
+      const { signinSilent } = manager
+      manager.signinSilent = async (args) => ({ ...(await signinSilent(args)), id_token: idToken('dark') })
+      await go(auth)
+      assert.strictEqual(document.documentElement.getAttribute('data-theme'), stored ? null : 'dark')
+    })
+  }
+})
+
 describe('signing out', () => {
   it('waits for another tab’s renewal, so that can’t put the sign-in back', async () => {
     const store = { user: user('old', 0) }, locks = oneAtATime(), a = tab(store, {}, locks), b = tab(store, {}, locks)
