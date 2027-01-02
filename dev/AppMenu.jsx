@@ -18,18 +18,22 @@ const APPS = [
 const HERE = 'Rules reference'
 const access = createAccess({ app: 'rules-reference', authority: `https://auth${env}.521studios.com` })
 
-// 04mpl.7: an app someone can't see isn't in the menu (521-architect admin-app.md section 3). `user` is the one signed
-// in, null for nobody and undefined until that's known. Until the answer comes there's only this app and the account.
-export default function AppMenu({ user }) {
+// 04mpl.7: what this person can see (521-architect admin-app.md section 3): its can(app) is for the menu and for links
+// to other apps. `user` is the one signed in, null for nobody and undefined until that's known.
+export function useSeen(user) {
   const sub = user?.profile?.sub
   const [answer, setAnswer] = useState({})
-  const seen = answer.seen && answer.sub === sub ? answer.seen : access.checking // never someone else's
   useEffect(() => {
     if (user === undefined) return undefined
     let live = true
     access.check({ token: user?.access_token }).then((s) => live && setAnswer({ sub, seen: s }))
     return () => { live = false }
   }, [user, sub])
+  return answer.seen && answer.sub === sub ? answer.seen : access.checking // never someone else's
+}
+
+// Until can(app) knows, there's only this app and the account.
+export default function AppMenu({ can }) {
   const menu = useRef(null)
   useEffect(() => {
     const close = (e) => {
@@ -53,7 +57,7 @@ export default function AppMenu({ user }) {
         <span className="app-menu-caret" aria-hidden="true">▼</span>
       </summary>
       <ul>
-        {APPS.filter(([id, name]) => name === HERE || seen.can(id)).map(([, name, tag, url]) => (
+        {APPS.filter(([id, name]) => name === HERE || can(id)).map(([, name, tag, url]) => (
           <li key={name}>
             <a href={url} aria-current={name === HERE ? 'page' : undefined}>
               <span className="app-menu-check" aria-hidden="true">{name === HERE ? '✓' : ''}</span>

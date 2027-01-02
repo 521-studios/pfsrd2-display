@@ -10,7 +10,8 @@ globalThis.document = dom.window.document
 if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createRoot } = await import('react-dom/client')
-const { default: AppMenu } = await import('./AppMenu.jsx')
+const { default: AppMenu, useSeen } = await import('./AppMenu.jsx')
+const Menu = ({ user }) => React.createElement(AppMenu, { can: useSeen(user).can })
 
 after(() => {
   delete globalThis.window
@@ -32,7 +33,7 @@ describe('AppMenu', () => {
   it('leaves out what this person can’t see, and shows only itself and the account until it knows (04mpl.7)', async () => {
     open = ['rules-reference', 'monster-lab', 'account']
     const root = createRoot(document.body.appendChild(document.createElement('div')))
-    const show = (user) => act(async () => root.render(React.createElement(AppMenu, { user })))
+    const show = (user) => act(async () => root.render(React.createElement(Menu, { user })))
     await show(undefined)
     assert.deepStrictEqual(names(), ['Rules reference', 'Your account'])
     await show({ profile: { sub: 'u' }, access_token: token(ALL) })
@@ -47,7 +48,7 @@ describe('AppMenu', () => {
 
   it('lists every 521 app in this environment, marks this one, and closes on Escape or a click outside', async () => {
     const root = createRoot(document.body.appendChild(document.createElement('div')))
-    await act(async () => root.render(React.createElement(AppMenu, { user: null })))
+    await act(async () => root.render(React.createElement(Menu, { user: null })))
     const menu = document.querySelector('.app-menu')
     assert.deepStrictEqual([...menu.querySelectorAll('li a')].map((a) => [a.textContent, a.getAttribute('href')]), [
       ["Let's Roll", 'https://lets-roll.staging.521studios.com'],

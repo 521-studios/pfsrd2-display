@@ -3,7 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rules reference</title>
+  <title>Rules Reference</title>
+  <link rel="icon" type="image/svg+xml" href="/rr-tab.svg" />
+  <meta name="description" content="Look up creatures, items, spells, feats, conditions and more from Pathfinder Second Edition. Free, no account needed." />
+  <meta property="og:site_name" content="521 Studios" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Rules Reference" />
+  <meta property="og:description" content="Look up creatures, items, spells, feats, conditions and more from Pathfinder Second Edition. Free, no account needed." />
+  <!-- Link previews need the whole address. Cached for a year: a new picture gets a new name. -->
+  <meta property="og:image" content="https://display.pfsrd2.521studios.com/rr-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <style>
     @font-face {
       font-family: 'Pathfinder2eActions';
@@ -108,7 +119,13 @@
     .rules-list { overflow-y: auto; border-right: 1px solid #3b3b3b; padding-bottom: 20px; }
     .rules-list > .text-btn { margin-left: 12px; }
     .rules-list > .LabCreatureSearch { padding: 12px 16px; }
+    /* Over the page's foot: an open entry on a phone covers everything else, and the search box stays in reach. */
+    .too-many { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; }
+    .too-many p { margin: 0; padding: 10px 16px; background: #5e0000; color: #fff; text-align: center; }
+    /* Room for it, so it covers no last line. */
+    #root:has(.too-many p) { padding-bottom: 54px; }
     .rules-note { margin: 0; padding: 10px 16px; color: #b5b5b5; }
+    .rules-hint { display: block; margin-top: 6px; }
     .rules-entry { overflow-y: auto; outline: none; }
     .rules-entry > .rules-note { padding: 24px; }
     .detail-panel { padding: 16px; min-width: 0; }
@@ -172,6 +189,7 @@
       .browse { padding: 14px 12px; }
       /* Hidden, not gone, so the list keeps its place. */
       .is-open > .rules-bar, .is-open > .rules-list { visibility: hidden; }
+      #root:has(.too-many p) .is-open > .rules-entry { padding-bottom: 54px; }
       .is-open > .rules-entry { display: block; position: fixed; inset: var(--band-h) 0 0; z-index: 2; background: #222; }
       .to-results { display: block; position: sticky; top: 0; z-index: 4; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-bottom: 1px solid #3b3b3b; background: #222; color: #f79639; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
       .detail-panel { padding: 12px; }

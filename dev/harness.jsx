@@ -26,19 +26,24 @@ import {
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
-import AppMenu from './AppMenu.jsx'
+import AppMenu, { useSeen } from './AppMenu.jsx'
 import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
 import OptionWords from './OptionWords.jsx'
 import RulesSearch from './RulesSearch.jsx'
+import TooMany from './TooMany.jsx'
+import { apiFetch, TOO_MANY, useTooMany } from './apiFetch.js'
 import { CREATURES, ITEMS, openInAddress } from './rulesSearch.js'
 import '../styles/index.css'
 
 const API = '/api/pfsrd2'
 // Consumer-owned GET for the library's `get` seam (applyTemplate/listTemplates):
 // returns the parsed JSON for an /api/pfsrd2 path, or null on a non-OK response.
-const fetchJson = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null))
+const fetchJson = (path) => apiFetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null))
+
+// Why an entry didn't load.
+const Why = ({ of }) => (useTooMany() ? TOO_MANY : of)
 
 // The page that lists every 521 app's licences. Staging only until it's on in production (9z7eo), where it's a 404.
 const LICENSES_URL = /\.staging\./.test(window.location.hostname) ? 'https://auth.staging.521studios.com/licenses' : null
@@ -77,7 +82,7 @@ async function sha256Hex(body) {
 // client to supply x-amz-content-sha256 for POSTs. Returns the raw Response so the
 // library helper (applyItemEffect) can read status + body on a boundary refusal.
 async function signedPost(path, body) {
-  return fetch(`${API}${path}`, {
+  return apiFetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-amz-content-sha256': await sha256Hex(body) },
     body,
@@ -122,7 +127,7 @@ function RulesDetail({ entry }) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${entryKey(entry)}/full`)
+        const res = await apiFetch(`${API}/entries/${entryKey(entry)}/full`)
         if (!res.ok) throw new Error(`Could not load ${entry.name} (${res.status}).`)
         const full = await res.json()
         if (!cancelled) setData(full.entry ? full.entry : full)
@@ -136,7 +141,7 @@ function RulesDetail({ entry }) {
   const Card = data && (RULE_CARDS[data['game-obj']] || EntryCard)
   return (
     <div className="detail-panel">
-      {error ? <div role="alert">{error}</div> : null}
+      {error ? <div role="alert"><Why of={error} /></div> : null}
       {!data && !error ? <div style={styles.status}>Loading...</div> : null}
       {data ? (
         <>
@@ -159,7 +164,7 @@ function RulesDetail({ entry }) {
 // lab-creatures-elsewhere.md): the Lab API is on this origin at /api/ml. The token
 // rides in X-Access-Token, since CloudFront OAC overwrites Authorization.
 const ML = '/api/ml'
-const labFetch = (path, user) => fetch(`${ML}${path}`, { headers: user ? { 'X-Access-Token': user.access_token } : {} })
+const labFetch = (path, user) => apiFetch(`${ML}${path}`, { headers: user ? { 'X-Access-Token': user.access_token } : {} })
 
 const searchLab = async (user, query, { scope, levelMin, levelMax }) => {
   const params = new URLSearchParams({ q: query, scope, limit: '50' })
@@ -205,7 +210,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
         let data = ref.json
         if (!data) {
           const params = new URLSearchParams(ref.version ? { version: ref.version } : {})
-          const full = await fetch(`${API}/entries/${entryKey(ref)}/full?${params}`)
+          const full = await apiFetch(`${API}/entries/${entryKey(ref)}/full?${params}`)
           if (!full.ok) throw new Error(`Could not load ${creature.name} (${full.status}).`)
           data = await full.json()
         }
@@ -215,7 +220,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
         const baseId = entryKey(ref.base) || entryKey(ref)
         if (baseId) {
           try {
-            const res = await fetch(`${API}/entries/${baseId}`)
+            const res = await apiFetch(`${API}/entries/${baseId}`)
             const entry = res.ok ? (await res.json()).entry : null
             if (!cancelled && entry) setBase(entry)
           } catch {}
@@ -231,7 +236,7 @@ function LabDetail({ creature, user, onLoadMonster }) {
     <div className="detail-panel">
       {error ? (
         <div role="alert" style={styles.status}>
-          {error.message}{' '}
+          <Why of={error.message} />{' '}
           {error.retry ? <button type="button" className="mode-btn" style={styles.modeBtn} onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}
         </div>
       ) : !block ? (
@@ -272,7 +277,7 @@ function ItemDetail({ item }) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${entryKey(item)}/full`)
+        const res = await apiFetch(`${API}/entries/${entryKey(item)}/full`)
         if (!res.ok) throw new Error(`Could not load ${item.name} (${res.status}).`)
         const full = await res.json()
         if (!cancelled) setData(full.entry ? full.entry : full)
@@ -348,7 +353,7 @@ function ItemDetail({ item }) {
   const searchSpells = useCallback(async (q, { tradition } = {}) => {
     const params = new URLSearchParams({ q, limit: '10', ...(tradition && { tradition }) })
     params.append('type', 'spells')
-    const res = await fetch(`${API}/search/suggest/unified?${params}`)
+    const res = await apiFetch(`${API}/search/suggest/unified?${params}`)
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
     return res.json()
   }, [])
@@ -358,7 +363,7 @@ function ItemDetail({ item }) {
 
   return (
     <div className="detail-panel" data-testid="item-detail">
-      {error && <div style={{ color: '#f55' }}>{error}</div>}
+      {error && <div style={{ color: '#f55' }}><Why of={error} /></div>}
       {data && !customizing && (
         // ak57: its own row, right-aligned like the creature's Copy link row, clear of the title.
         <div style={styles.itemBar}>
@@ -421,7 +426,7 @@ function TemplateBar({ edition, templateStack, onApply, onRemove, onClearAll, er
     ;(async () => {
       try {
         const get = async (path) => {
-          const res = await fetch(`${API}${path}`)
+          const res = await apiFetch(`${API}${path}`)
           if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
           return res.json()
         }
@@ -524,6 +529,9 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   // stays on screen meanwhile, and a template added to it would land on the new pick.
   const baseLoaded = useRef(false)
 
+  // b68i3: our files' formats mean nothing to a visitor, so they're offered only to someone whose link names one.
+  const [pickFormat] = useState(() => new URLSearchParams(window.location.search).has('v'))
+
   // Fetch entry metadata (versions) when selection changes
   useEffect(() => {
     if (!selected) return
@@ -539,14 +547,14 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     setTemplateStack([])
     ;(async () => {
       try {
-        const res = await fetch(`${API}/entries/${entryKey(selected)}`)
+        const res = await apiFetch(`${API}/entries/${entryKey(selected)}`)
         if (!res.ok) throw new Error(`Could not load this entry (${res.status}).`)
         const data = await res.json()
         if (!alive) return
         if (data.versions) {
           setVersions(data.versions)
           setDefaultVersion(data.entry.current_schema_version)
-          const prev = linkedVersion || schemaVersion
+          const prev = linkedVersion || (pickFormat ? schemaVersion : null) // with no menu there'd be no way back
           const match = prev && data.versions.find((v) => v.schema_version === prev)
           setSchemaVersion(match ? prev : data.entry.current_schema_version)
         }
@@ -574,7 +582,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
     ;(async () => {
       try {
         const params = new URLSearchParams({ version: schemaVersion })
-        const res = await fetch(`${API}/entries/${entryKey(selected)}/full?${params}`)
+        const res = await apiFetch(`${API}/entries/${entryKey(selected)}/full?${params}`)
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
         const data = await res.json()
         if (!alive) return
@@ -724,7 +732,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   return (
     <div className="detail-panel">
       {loading && <div style={styles.status}>Loading...</div>}
-      {error && <div style={{ ...styles.status, color: '#f55' }}>Error: {error}</div>}
+      {error && <div style={{ ...styles.status, color: '#f55' }}><Why of={`Error: ${error}`} /></div>}
       {displayedCreature && (
         <>
           <div style={styles.topBar}>
@@ -765,7 +773,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
               <Licence key={entryKey(selected)} data={displayedCreature} added={templateStack.map((e) => e.templateData?.license || {})} />
             </ErrorBoundary>
           </div>
-          <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />
+          {pickFormat && <FormatPicker versions={versions} current={schemaVersion} onChange={setSchemaVersion} />}
         </>
       )}
       {rolls.length > 0 && (
@@ -884,7 +892,7 @@ function SpellSwapBuilder({ baseCreature, selection, edition, swapped, onAdd }) 
             type: 'spells', traits: trait, level: String(rankEntry.searchRank), limit: '100',
           })
         if (edition) params.set('edition', edition)
-        const res = await fetch(`${API}/search?${params}`)
+        const res = await apiFetch(`${API}/search?${params}`)
         const data = await res.json()
         if (!cancelled) {
           setOptions((data.results || []).sort((a, b) => a.name.localeCompare(b.name)))
@@ -1276,16 +1284,19 @@ function App() {
     auth.getUser().then(setUser)
     return auth.onUserChange(setUser)
   }, [])
-  // Monster Lab needs the reference's sign-in, so it's there only where sign-in is.
-  const lab = useMemo(() => (auth.enabled ? (...args) => searchLab(user, ...args) : null), [user])
+  const seen = useSeen(user)
+  // Monster Lab needs the reference's sign-in, so it's there only where sign-in is, and for who can see it (04mpl.7).
+  const hasLab = auth.enabled && seen.can('monster-lab')
+  const lab = useMemo(() => (hasLab ? (...args) => searchLab(user, ...args) : null), [user, hasLab])
 
   return (
     <>
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
       <header className="brand-band">
-        <AppMenu user={user} />
+        <AppMenu can={seen.can} />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
+      <TooMany />
       <LicenceContext.Provider value={LICENCE}>
         <RulesSearch
           Entry={Entry}

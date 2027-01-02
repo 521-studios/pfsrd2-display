@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { apiFetch, TOO_MANY, useTooMany } from './apiFetch.js'
 import useRulesSearch from '../src/search/useRulesSearch.js'
 import { EditionToggle, partners } from '../src/search/editions.js'
 import { FacetSelect, LevelRange, TraitChips } from '../src/search/filters.js'
@@ -55,6 +56,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   const [groups, setGroups] = useState(GROUPS)
   const [idle, setIdle] = useState(null) // the counts with nothing asked for
   const [showFilters, setShowFilters] = useState(false)
+  const tooMany = useTooMany()
   const box = useRef(null)
   const list = useRef(null)
   const typeRow = useRef(null)
@@ -70,7 +72,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
   groupsNow.current = groups
   const fetchPage = useCallback(async (q, f, { limit, offset, counts }) => {
     const [page, rest] = await Promise.all(requests(groupsNow.current, { ...EMPTY, ...f, q }, { limit, offset, counts })
-      .map((p) => fetch(`${API}/search?${p}`).then(answer)))
+      .map((p) => apiFetch(`${API}/search?${p}`).then(answer)))
     return { results: (page.results || []).map(flat), total: page.total, counts: page.counts && { ...rest?.counts, ...page.counts } }
   }, [])
   const found = useRulesSearch({ search: fetchPage, filters: asked, edition, limit: PAGE, counts: groups, initialQuery: start.search.q })
@@ -85,7 +87,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     return () => { live = false }
   }, [groups, fetchPage])
   useEffect(() => {
-    fetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
+    apiFetch(`${API}/types`).then(answer).then((ts) => setGroups(groupsWith(ts.map((t) => t.type))), (e) => console.error('No types:', e))
     if (window.matchMedia('(pointer: fine)').matches) box.current?.focus()
     const back = () => {
       const { search, open: now } = fromAddress()
@@ -143,7 +145,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     let live = true
     ;(async () => {
       try {
-        const res = await fetch(API + entryPath(open.id))
+        const res = await apiFetch(API + entryPath(open.id))
         const entry = res.status === 409 ? entryIn(await res.json()) : res.status === 404 ? null : entryIn(await answer(res))
         if (!live) return
         if (!entry) return setOpen({ ...open, problem: 'gone' })
@@ -197,12 +199,12 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
     const p = new URLSearchParams({ limit: '10', ...(prefix && { q: prefix }), ...(context?.category && { category: context.category }), ...(context?.subcategory && { subcategory: context.subcategory }) })
     for (const t of pressedTypes.length ? pressedTypes : groups.flatMap((g) => g.types)) p.append('type', t)
     for (const t of selected) p.append('trait', t)
-    return answer(await fetch(`${API}/search/traits?${p}`))
+    return answer(await apiFetch(`${API}/search/traits?${p}`))
   }
   const loadFacets = async () => {
     const p = new URLSearchParams()
     for (const t of GROUPS.find((g) => g.name === 'Items').types) p.append('type', t)
-    return (await answer(await fetch(`${API}/search/facets?${p}`))).categories
+    return (await answer(await apiFetch(`${API}/search/facets?${p}`))).categories
   }
 
   // Down and up from the box move through the rows.
@@ -226,7 +228,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
           <div className="rules-row">
             <input
               ref={box} type="search" className="CreatureSearch__input rules-box" data-testid="rules-search"
-              aria-label="Search the rules" placeholder="Search all the rules" autoComplete="off" maxLength={MAX_WORDS} enterKeyHint="search"
+              aria-label="Search creatures, spells, items, feats" placeholder="Search creatures, spells, items, feats…" autoComplete="off" maxLength={MAX_WORDS} enterKeyHint="search"
               value={found.query} onChange={(e) => found.setQuery(e.target.value)}
             />
             <button type="button" className={`filters-toggle${set || showFilters ? ' is-set' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters((o) => !o)}>
@@ -285,7 +287,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
           {open?.lab ? labEntry(open.lab, openEntry)
             : open?.entry ? <Entry entry={open.entry} stack={open.stack} onStackUsed={() => setOpen((o) => o && { ...o, stack: null })} onOpen={openEntry} />
             : open?.problem === 'gone' ? <p className="rules-note" role="alert">That entry isn’t here any more.</p>
-            : open?.problem ? <p className="rules-note" role="alert">Couldn’t load this entry. <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>
+            : open?.problem ? <p className="rules-note" role="alert">{tooMany ? TOO_MANY : 'Couldn’t load this entry.'} <button type="button" className="text-btn" onClick={() => setOpen({ ...open, problem: null })}>Try again</button></p>
             : open ? <p className="rules-note" role="status">Loading…</p>
             : lab ? (signedIn ? <p className="rules-note">Choose one of your Monster Lab creatures.</p> : null)
             : !isIdle ? <p className="rules-note">Choose a result to read it here.</p>
@@ -300,7 +302,7 @@ export default function RulesSearch({ Entry, labEntry, searchLab, signedIn, onSi
 function Browse({ groups, counts, lab, onPick, onLab }) {
   return (
     <div className="browse">
-      <p>Look up any creature, item or rule from Pathfinder Second Edition. No account needed.</p>
+      <p>Look up creatures, items, spells, feats, conditions and more from Pathfinder Second Edition. No account needed.</p>
       <div className="browse-types">
         {groups.map((g) => {
           const n = countOf(counts, g)
@@ -318,6 +320,7 @@ function Browse({ groups, counts, lab, onPick, onLab }) {
 
 function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
   const { results, total, loading, failed, more } = found
+  const tooMany = useTooMany()
   const rows = useRef(null)
   const shown = results.length
   const leveled = filters.levelMin !== '' || filters.levelMax !== ''
@@ -335,10 +338,11 @@ function Results({ found, words, filters, crossed, current, onOpen, onClear }) {
       <p className="rules-note" role="status">
         {crossed ? crossed
           : loading ? 'Searching…'
-          : failed ? 'The search didn’t answer.'
+          : failed ? (tooMany ? TOO_MANY : 'The search didn’t answer.')
           : shown ? `${count(total)} ${total === 1 ? 'result' : 'results'}.${leveled ? ' Entries with no level are left out.' : ''}`
           : hasFilters(filters) ? `Nothing matches${what ? ` ${what} with` : ''} these filters.`
           : `Nothing matches ${what}${words && filters.types.length ? ` in ${filters.types.join(' or ')}` : ''}.`}
+        {!crossed && !loading && !failed && !shown && words && !hasFilters(filters) && !filters.types.length ? <span className="rules-hint">Check the spelling. Chapters of rules text, such as flanking, aren’t here yet.</span> : null}
       </p>
       {failed && !loading ? <button type="button" className="text-btn" onClick={found.retry}>Try again</button> : null}
       {!shown && !failed && !loading && !crossed && hasFilters(filters) ? <button type="button" className="text-btn" onClick={onClear}>Clear the filters</button> : null}
