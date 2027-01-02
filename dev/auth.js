@@ -1,6 +1,6 @@
 // The rules reference's optional sign-in (h1hn.20.5; 521-architect lab-creatures-elsewhere.md §3).
-// The reference stays public: a signed-out visitor never reaches the auth host until
-// they click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
+// The reference stays public: a signed-out visitor asks the auth host only for the public list of
+// apps (04mpl.7), until they click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
 // auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
 // VITE_OIDC_CLIENT_ID (local development) there's no Sign in at all.
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'

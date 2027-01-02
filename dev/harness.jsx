@@ -26,7 +26,7 @@ import {
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
 import AccountMenu from './AccountMenu.jsx'
-import AppMenu from './AppMenu.jsx'
+import AppMenu, { showsLab, useSeen } from './AppMenu.jsx'
 import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
@@ -1279,19 +1279,21 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
 
 function App() {
   // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(undefined) // until we know
   useEffect(() => {
-    auth.getUser().then(setUser)
+    auth.getUser().then(setUser, () => setUser(null))
     return auth.onUserChange(setUser)
   }, [])
-  // Monster Lab needs the reference's sign-in, so it's there only where sign-in is.
-  const lab = useMemo(() => (auth.enabled ? (...args) => searchLab(user, ...args) : null), [user])
+  const seen = useSeen(user)
+  // Monster Lab needs the reference's sign-in, so it's there only where sign-in is, and for who can see it (04mpl.7).
+  const hasLab = auth.enabled && showsLab(seen, window.location.search)
+  const lab = useMemo(() => (hasLab ? (...args) => searchLab(user, ...args) : null), [user, hasLab])
 
   return (
     <>
       {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
       <header className="brand-band">
-        <AppMenu />
+        <AppMenu can={seen.can} />
         {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
       </header>
       <TooMany />
