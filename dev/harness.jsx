@@ -1279,21 +1279,17 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
   return ITEMS.has(entry.type) ? <ItemDetail key={entryKey(entry)} item={entry} /> : <RulesDetail entry={entry} />
 }
 
-// Once the page has loaded and has nothing else to do.
-function afterLoad(fn) {
-  const idle = () => (window.requestIdleCallback || setTimeout)(fn)
-  if (document.readyState === 'complete') idle()
-  else window.addEventListener('load', idle, { once: true })
-}
-
 function App() {
   // h1hn.20.5: optional sign-in, read from storage.
   const [user, setUser] = useState(undefined) // until we know
+  const [asking, setAsking] = useState(false) // for someone signed in at another app; the page doesn't wait for it
   useEffect(() => {
     const stop = auth.onUserChange(setUser)
     const known = (u) => {
       setUser(u)
-      if (!u) afterLoad(auth.quietSignIn)
+      if (u) return
+      setAsking(true)
+      auth.quietSignIn().then(() => setAsking(false))
     }
     auth.getUser().then(known, () => known(null))
     return stop
@@ -1306,7 +1302,7 @@ function App() {
   return (
     <>
       <BrandBand app="rules-reference" authority={auth.authority} clientId={auth.clientId} seen={seen}
-        user={user && { email: user.profile.email, picture: user.profile.picture }}
+        user={user ? { email: user.profile.email, picture: user.profile.picture } : asking ? undefined : user}
         onSignIn={auth.enabled ? auth.signIn : undefined} onSignOut={auth.signOut} />
       <TooMany />
       <LicenceContext.Provider value={LICENCE}>

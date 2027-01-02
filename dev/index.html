@@ -74,9 +74,11 @@
     .result button { display: block; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .result button:focus-visible, .show-more:focus-visible, .to-results:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
     .type-btn:focus-visible, .browse-types button:focus-visible, .filters-toggle:focus-visible, .text-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
-    .result button:hover { background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.05)); } /* see-through: the open row keeps its mark */
+    .result button:hover { background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.05)); }
     .result .result-open { padding: 9px 16px 8px; }
     .result.is-current { background: var(--chosen); box-shadow: inset 4px 0 var(--fill); }
+    .result.is-current button:hover { background: none; } /* one surface, though it's two buttons */
+    .result-others button:hover { text-decoration: underline; }
     .result-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
     .result-top b { font-size: 15px; }
     .result-top > span { flex: none; max-width: 50%; color: var(--muted); text-align: right; }

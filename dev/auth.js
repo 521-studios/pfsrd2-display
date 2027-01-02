@@ -1,6 +1,7 @@
 // The rules reference's optional sign-in (h1hn.20.5; 521-architect lab-creatures-elsewhere.md §3).
-// The reference stays public: a signed-out visitor asks the auth host only for the public list of
-// apps (04mpl.7), until they click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
+// The reference stays public: for a signed-out visitor it asks the auth host only for the public list of
+// apps (04mpl.7) and, once per tab, whether they're signed in already (quietSignIn). It sends nobody to a login until they
+// click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
 // auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
 // VITE_OIDC_CLIENT_ID (local development) there's no Sign in at all.
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
@@ -21,8 +22,7 @@ const manager = enabled
       response_type: 'code',
       scope: 'openid', // auth-service adds offline_access, so a refresh token comes too
       loadUserInfo: true, // the email for the account menu
-      // ponytail: renews in every open tab; EB's cross-tab lock (keepSessionFresh) if that ever bites.
-      automaticSilentRenew: true,
+      automaticSilentRenew: false, // renew does it, one tab at a time
       userStore: new WebStorageStateStore({ store: window.localStorage }),
     })
   : null
@@ -44,32 +44,62 @@ export async function completeSignIn() {
 // A same-origin path only ('/x?y', never '//host'), so replaceState can't throw on it.
 export const returnPath = (state) => (typeof state === 'string' && /^\/(?![/\\])/.test(state) ? state : '/')
 
-// The stored user, or null. Signed out, nothing reaches the auth host. A stored user
-// whose access token has run out (15 min) renews with the refresh token, no redirect;
-// if that fails they're signed out.
-export async function getUser() {
-  if (!manager) return null
+// A hidden frame goes to auth-service and straight back with an answer, never to a login.
+const IN_FRAME = { forceIframeAuth: true, silentRequestTimeoutInSeconds: 5 }
+
+// 0afd0: a refresh token works once, so tabs take turns, and each first looks whether another has just renewed.
+// Resolves to the user, or null when they now show as signed out.
+export const createRenew = (manager, locks) => () => locks.request('rr.renew', async () => {
   const user = await manager.getUser()
-  if (!user || !user.expired) return user
-  if (!user.refresh_token) return null
-  try {
-    return await manager.signinSilent()
-  } catch {
-    await manager.removeUser()
+  if (user?.expires_in > 60) {
+    await manager.events.load(user) // another tab's tokens, for this one
+    return user
+  }
+  if (!user?.refresh_token) {
+    await manager.events.unload()
     return null
   }
+  try {
+    return await manager.signinSilent()
+  } catch (e) {
+    if (e.error === 'invalid_grant') {
+      // Signed out, or a page left while it renewed lost the new token (34y24). Only auth-service knows which.
+      // The library refuses an answer for anyone but this user.
+      const back = await manager.signinSilent(IN_FRAME).catch(() => null)
+      if (!back) await manager.removeUser()
+      return back
+    }
+    console.warn('sign-in not renewed:', e.message)
+    if (!user.expired) return user // tried again when it runs out
+    await manager.events.unload() // no connection, say: shown as signed out, but kept for the next page load
+    return null
+  }
+})
+const renew = manager && createRenew(manager, navigator.locks)
+
+// The stored user, renewed if their access token has run out (15 min), or null.
+export async function getUser() {
+  const user = await manager?.getUser()
+  return user?.expired ? renew() : user ?? null
 }
 
-// Signed in at another 521 app (1lp8v)? Asked once per tab, behind the page and after it has loaded: a hidden frame goes
-// to auth-service and straight back with an answer, never to a login. A yes comes through onUserChange.
+const pageLoaded = () => new Promise((done) => {
+  const idle = () => (window.requestIdleCallback || setTimeout)(done)
+  if (document.readyState === 'complete') idle()
+  else window.addEventListener('load', idle, { once: true })
+})
+
+// Signed in at another 521 app (1lp8v)? Asked once per tab, behind the page and after it has loaded.
+// A yes comes through onUserChange.
 // ponytail: asks for everyone signed out; a cookie all our sites can read (light-dark.md) could spare those never signed in.
 const ASKED = 'rr.quietSignIn'
 export async function quietSignIn() {
   if (!manager) return
   try {
     if (sessionStorage.getItem(ASKED)) return
+    await pageLoaded()
     sessionStorage.setItem(ASKED, '1')
-    await manager.signinSilent()
+    await manager.signinSilent(IN_FRAME)
   } catch (e) {
     if (e.error !== 'login_required') console.warn('quiet sign-in:', e.message)
   }
@@ -84,11 +114,12 @@ export function onUserChange(cb) {
   const gone = () => cb(null)
   manager.events.addUserLoaded(loaded)
   manager.events.addUserUnloaded(gone)
-  // A failed renewal retries on its own; only a token that has run out signs you out here.
-  manager.events.addAccessTokenExpired(gone)
+  manager.events.addAccessTokenExpiring(renew)
+  manager.events.addAccessTokenExpired(renew)
   return () => {
     manager.events.removeUserLoaded(loaded)
     manager.events.removeUserUnloaded(gone)
-    manager.events.removeAccessTokenExpired(gone)
+    manager.events.removeAccessTokenExpiring(renew)
+    manager.events.removeAccessTokenExpired(renew)
   }
 }
