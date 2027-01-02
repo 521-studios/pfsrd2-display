@@ -57,10 +57,11 @@ const IN_FRAME = { forceIframeAuth: true, silentRequestTimeoutInSeconds: 5 }
 export function createAuth(manager, locks = navigator.locks) {
   const alone = (fn) => locks.request('rr.renew', fn) // one tab at a time
 
+  let running // reading the user starts the library's timers, which call renew again before a slow answer is in
   let failed // the token whose renewal failed: not sent again until it has run out
   // 0afd0: a refresh token works once, so tabs take turns, and each first looks whether another has just renewed.
   // Resolves to the user, or null when they now show as signed out.
-  const renew = () => alone(async () => {
+  const renew = () => running ??= alone(async () => {
     const user = await manager.getUser()
     if (user?.expires_in > 60) {
       await manager.events.load(user) // another tab's tokens, for this one
@@ -70,9 +71,9 @@ export function createAuth(manager, locks = navigator.locks) {
       await manager.events.unload()
       return null
     }
-    if (user.refresh_token === failed && !user.expired) return user // reading the user starts the library's timer again
+    if (user.refresh_token === failed && !user.expired) return user
     try {
-      return await manager.signinSilent()
+      return await manager.signinSilent({ silentRequestTimeoutInSeconds: 5 }) // requestTimeoutInSeconds doesn't reach this call
     } catch (e) {
       let why = e
       if (e.error === 'invalid_grant') {
@@ -94,16 +95,19 @@ export function createAuth(manager, locks = navigator.locks) {
       await manager.events.unload() // shown as signed out, but kept for the next page load
       return null
     }
-  })
+  }).finally(() => { running = null })
 
   return {
     // Back where you were (the page and its ?creature= deep link) after signing in.
     signIn: () => manager.signinRedirect({ state: window.location.pathname + window.location.search }),
 
-    // Ends the auth-service session: every 521 app in this browser. Not beside a renewal, which would store its user again.
+    // Ends the auth-service session: every 521 app in this browser. The user goes while no tab is
+    // renewing, or that would store them again; the lock isn't kept for the redirect, which may be stopped.
     async signOut() {
       try { sessionStorage.setItem(ASKED, '1') } catch { /* then quietSignIn doesn't ask either */ }
-      await alone(() => manager.signoutRedirect())
+      const user = await manager.getUser()
+      await alone(() => manager.removeUser())
+      await manager.signoutRedirect({ id_token_hint: user?.id_token })
     },
 
     // The stored user, renewed if their access token has run out (15 min), or null.

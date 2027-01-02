@@ -1003,7 +1003,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   font-weight: normal;
 }
 
-.TemplatePicker__remove:focus-visible {
+.TemplatePicker__remove:focus-visible,
+.ItemSlotPicker__remove:focus-visible {
   outline-color: var(--pf-on-fill); /* the shared ring is the tag's own orange */
   outline-offset: -3px; /* inside the tag, not on the dark panel */
 }

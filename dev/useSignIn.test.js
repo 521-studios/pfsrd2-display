@@ -43,10 +43,11 @@ describe('useSignIn', () => {
     let answer
     const { seen, end } = await page({ getUser: async () => null, quietSignIn: () => new Promise((done) => { answer = done }) })
     assert.deepStrictEqual([seen.user, seen.shown], [null, undefined])
-    await act(async () => answer())
-    assert.strictEqual(seen.shown, null)
     await act(async () => seen.change(ANN))
     assert.ok(seen.shown === ANN)
+    await act(async () => seen.change(null))
+    await act(async () => answer())
+    assert.strictEqual(seen.shown, null)
     await end()
   })
 
@@ -68,11 +69,15 @@ describe('useSignIn', () => {
 
   it('says when Sign in or Sign out didn’t reach auth-service', async () => {
     const no = async () => { throw new TypeError('Failed to fetch') }
-    const { seen, end } = await page({ getUser: async () => null, signIn: no, signOut: no })
+    let signIn = no
+    const { seen, end } = await page({ getUser: async () => null, signIn: () => signIn(), signOut: no })
     await act(async () => seen.signIn())
     assert.match(seen.notice, /can’t be reached/)
     await act(async () => seen.signOut())
     assert.match(seen.notice, /^Signed out here, but not of other 521 apps/)
+    signIn = async () => {}
+    await act(async () => seen.signIn())
+    assert.strictEqual(seen.notice, null)
     await end()
   })
 })

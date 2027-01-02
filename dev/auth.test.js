@@ -56,7 +56,7 @@ const tab = (store, { refused, no } = {}, locks = oneAtATime()) => {
       return (store.user = user('new', 900))
     },
   }
-  return { auth: createAuth(manager, locks), calls, on }
+  return { auth: createAuth(manager, locks), manager, calls, on }
 }
 
 describe('renewing the sign-in', () => {
@@ -100,39 +100,77 @@ describe('renewing the sign-in', () => {
     assert.deepStrictEqual(on, {})
   })
 
-  // The library's own timers, which start again each time the user is read.
-  it('fails once in the token’s last minute, not every second', async () => {
+  it('leaves a sign-in that is still good when it fails, and tries again once that has run out', async () => {
+    const store = { user: user('old', 30) }, { auth, calls, on } = tab(store, { refused: 'offline' })
+    auth.onUserChange(() => {})
+    await quietly(async () => {
+      await on.AccessTokenExpiring()
+      await on.AccessTokenExpiring()
+      assert.deepStrictEqual(calls, ['refresh'])
+      store.user = user('old', 0)
+      await on.AccessTokenExpired()
+    })
+    assert.deepStrictEqual(calls, ['refresh', 'refresh', 'unload'])
+  })
+
+  // With the library's own timers, which start again each time the user is read.
+  const sentIn = async (ms, left, answer) => {
     const { InMemoryWebStorage, UserManager, User, WebStorageStateStore } = await import('oidc-client-ts')
-    let sent = 0
     const real = globalThis.fetch
-    globalThis.fetch = async (url, { method }) => {
-      if (method === 'POST') sent++
-      return new Response(JSON.stringify(method === 'POST' ? {} : { issuer: 'https://auth.example', token_endpoint: 'https://auth.example/token' }), { status: method === 'POST' ? 503 : 200, headers: { 'Content-Type': 'application/json' } })
+    let sent = 0
+    const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    globalThis.fetch = async (url, { method, signal }) => {
+      if (method !== 'POST') return json({ issuer: 'https://auth.example', token_endpoint: 'https://auth.example/token' }, 200)
+      sent++
+      await answer(signal)
+      return json({}, 503)
     }
-    const store = () => new WebStorageStateStore({ store: new InMemoryWebStorage() })
-    const manager = new UserManager({ authority: 'https://auth.example', client_id: 'c', redirect_uri: 'https://display.example/auth/callback', automaticSilentRenew: false, userStore: store(), stateStore: store() })
-    const stop = createAuth(manager, oneAtATime()).onUserChange(() => {})
+    const kept = () => new WebStorageStateStore({ store: new InMemoryWebStorage() })
+    const manager = new UserManager({ authority: 'https://auth.example', client_id: 'c', redirect_uri: 'https://display.example/auth/callback', automaticSilentRenew: false, userStore: kept(), stateStore: kept() })
+    const auth = createAuth(manager, oneAtATime()), stop = auth.onUserChange(() => {})
+    let got = 'nothing yet'
     try {
       await quietly(async () => {
-        const u = new User({ access_token: 'a', refresh_token: 'r', token_type: 'Bearer', profile: { sub: 'u' }, expires_at: Math.floor(Date.now() / 1000) + 50 })
+        const u = new User({ access_token: 'a', refresh_token: 'r', token_type: 'Bearer', profile: { sub: 'u' }, expires_at: Math.floor(Date.now() / 1000) + left })
         await manager.storeUser(u)
         await manager.events.load(u)
-        await new Promise((r) => setTimeout(r, 4200))
+        auth.getUser().then((g) => { got = g })
+        await new Promise((r) => setTimeout(r, ms))
       })
-      assert.strictEqual(sent, 1)
+      return [sent, got]
     } finally {
       stop()
       await manager.events.unload()
       globalThis.fetch = real
     }
-  })
+  }
+  const slowly = (ms) => () => new Promise((r) => setTimeout(r, ms))
+  const never = (signal) => new Promise((_, no) => signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))))
+
+  it('fails once in the token’s last minute, not every second', async () => assert.strictEqual((await sentIn(2600, 50, slowly(0)))[0], 1))
+  it('fails once after the token has run out, also when the no is slow', async () => assert.deepStrictEqual(await sentIn(3600, -60, slowly(1500)), [1, null]))
+  it('gives up after 5 seconds without an answer', async () => assert.deepStrictEqual(await sentIn(5600, -60, never), [1, null]))
 })
 
 describe('signing out', () => {
-  it('waits for a renewal, so that can’t put the sign-in back', async () => {
+  it('waits for another tab’s renewal, so that can’t put the sign-in back', async () => {
     const store = { user: user('old', 0) }, locks = oneAtATime(), a = tab(store, {}, locks), b = tab(store, {}, locks)
-    await Promise.all([a.auth.getUser(), b.auth.signOut()])
+    const renewing = a.auth.getUser()
+    await new Promise((r) => setTimeout(r, 1))
+    await Promise.all([renewing, b.auth.signOut()])
+    assert.deepStrictEqual(a.calls, ['refresh'])
     assert.strictEqual(store.user, null)
+  })
+
+  it('doesn’t hold up other tabs when its redirect is stopped', async () => {
+    const store = { user: user('old', 300) }, locks = oneAtATime(), { auth, manager } = tab(store, {}, locks)
+    let hint
+    const leaving = new Promise((r) => { manager.signoutRedirect = (args) => { hint = args.id_token_hint; r(); return new Promise(() => {}) } })
+    store.user.id_token = 'id'
+    auth.signOut()
+    await leaving
+    assert.strictEqual(await locks.request('rr.renew', async () => 'free'), 'free')
+    assert.strictEqual(hint, 'id')
   })
 })
 
@@ -150,7 +188,7 @@ describe('the quiet check', () => {
     const out = tab({})
     await out.auth.signOut()
     await out.auth.quietSignIn()
-    assert.deepStrictEqual(out.calls, ['out'])
+    assert.deepStrictEqual(out.calls, ['remove', 'out'])
   })
 
   it('waits for the page to load', async () => {
