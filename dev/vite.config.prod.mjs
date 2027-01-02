@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { themeHead } from '@521studios/access/theme-head'
 import { jsxInJs } from './vite-plugins.mjs'
 
 export default defineConfig({
@@ -8,6 +9,7 @@ export default defineConfig({
   plugins: [
     jsxInJs(),
     react(),
+    themeHead,
   ],
   publicDir: path.resolve(__dirname, '../assets'),
   build: {

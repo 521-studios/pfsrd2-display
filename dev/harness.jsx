@@ -25,7 +25,7 @@ import {
   entryKey,
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
-import { BrandBand } from '@521studios/access'
+import { BrandBand, followTheme } from '@521studios/access'
 import '@521studios/access/header.css'
 import '@521studios/access/colors.css'
 import { showsLab, useSeen } from './seen.js'
@@ -1455,6 +1455,7 @@ async function start() {
       window.history.replaceState(null, '', '/')
     }
   }
+  followTheme()
   createRoot(document.getElementById('root')).render(<App signInFailed={failed} />)
 }
 start()

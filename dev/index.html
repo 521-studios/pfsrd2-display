@@ -28,8 +28,6 @@
       background: var(--bg);
       color: var(--fg);
     }
-    /* vdsu5: paper is white, so the light set's dark text, whatever the screen has. */
-    @media print { html:root, html:root[data-theme] { color-scheme: light; } } /* html: header.css comes later */
     /* The band and the search stay put; the results and the open entry scroll by themselves.
        On a phone the search and its results scroll as one, and an open entry covers them. */
     #root { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }

@@ -5,6 +5,7 @@
 // auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
 // VITE_OIDC_CLIENT_ID (local development) there's no Sign in at all.
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
+import { takeTheme } from '@521studios/access'
 
 const env = import.meta.env || {} // empty under node's test runner
 export const authority = env.VITE_OIDC_AUTHORITY
@@ -36,7 +37,7 @@ export const CALLBACK_PATH = '/auth/callback'
 
 // On /auth/callback: trade the code for tokens and return the path to go back to.
 export async function completeSignIn() {
-  const user = await manager.signinRedirectCallback()
+  const user = takeTheme(await manager.signinRedirectCallback())
   return returnPath(user.state)
 }
 
@@ -80,14 +81,14 @@ export function createAuth(manager, locks = navigator.locks) {
     }
     if (user.refresh_token === failed && !user.expired) return user
     try {
-      return await manager.signinSilent({ silentRequestTimeoutInSeconds: 5 }) // requestTimeoutInSeconds doesn't reach this call
+      return takeTheme(await manager.signinSilent({ silentRequestTimeoutInSeconds: 5 })) // requestTimeoutInSeconds doesn't reach this call
     } catch (e) {
       let why = e
       if (e.error === 'invalid_grant') {
         // Signed out, or a page left while it renewed lost the new token (34y24). Only auth-service knows which.
         // Someone else's sign-in comes back as login_required too.
         try {
-          return await manager.signinSilent(IN_FRAME)
+          return takeTheme(await manager.signinSilent(IN_FRAME))
         } catch (no) {
           if (no.error === 'login_required') {
             await manager.removeUser()
@@ -139,7 +140,7 @@ export function createAuth(manager, locks = navigator.locks) {
         if (sessionStorage.getItem(ASKED)) return
         await pageLoaded()
         sessionStorage.setItem(ASKED, '1')
-        await manager.signinSilent(IN_FRAME)
+        takeTheme(await manager.signinSilent(IN_FRAME))
       } catch (e) {
         if (e.error !== 'login_required') console.warn('quiet sign-in:', e.message)
       }
