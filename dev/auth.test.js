@@ -242,20 +242,20 @@ describe('signing out', () => {
 })
 
 // cou6w. The library's own manager on the browser's storage, so this also fails if the library names its entry differently.
-describe('a sign-out in another tab', () => {
+describe('a sign-out or sign-in in another tab', () => {
   const open = async (t, left) => {
     const { User, UserManager, WebStorageStateStore } = await import('oidc-client-ts')
     const store = window.localStorage
     const kept = () => new WebStorageStateStore({ store })
     const manager = () => new UserManager({ authority: 'https://auth.example', client_id: 'c', redirect_uri: 'https://display.example/auth/callback', automaticSilentRenew: false, userStore: kept(), stateStore: kept() })
-    const someone = (token, secs) => new User({ access_token: token, refresh_token: token, token_type: 'Bearer', profile: { sub: 'u' }, expires_at: Math.floor(Date.now() / 1000) + secs })
+    const someone = (token, secs, sub = 'u') => new User({ access_token: token, refresh_token: token, token_type: 'Bearer', profile: { sub }, expires_at: Math.floor(Date.now() / 1000) + secs })
     const here = manager(), other = manager(), told = []
     await other.storeUser(someone('old', left))
-    const stop = createAuth(here, oneAtATime()).onUserChange((u) => told.push(u))
+    const auth = createAuth(here, oneAtATime()), stop = auth.onUserChange((u) => told.push(u && u.profile.sub))
     t.after(async () => { stop(); store.clear(); await here.events.unload(); await other.events.unload() })
     const fire = async (target, name) => { target.dispatchEvent(new window.Event(name)); await new Promise((r) => setTimeout(r, 5)) }
     return {
-      told, stop, renewed: () => other.storeUser(someone('new', 900)), signedOut: () => other.removeUser(),
+      auth, told, stop, signedIn: (sub, secs = 900) => other.storeUser(someone('theirs', secs, sub)), renewed: () => other.storeUser(someone('new', 900)), signedOut: () => other.removeUser(),
       hears: () => fire(window, 'storage'), comesToFront: () => fire(document, 'visibilitychange'),
     }
   }
@@ -285,6 +285,36 @@ describe('a sign-out in another tab', () => {
       tab.stop()
     }
     assert.strictEqual(sent, 0)
+  })
+
+  it('shows who is signed in now, also when the sign-out between was missed', async (t) => {
+    const tab = await open(t, 300)
+    await tab.auth.getUser()
+    await tab.signedOut()
+    await tab.signedIn('bob') // both while this tab slept
+    await tab.comesToFront()
+    await tab.hears()
+    assert.deepStrictEqual(tab.told, ['bob'])
+    await tab.signedOut()
+    await tab.hears()
+    await tab.signedIn('bob') // and back in
+    await tab.hears()
+    assert.deepStrictEqual(tab.told, ['bob', null, 'bob'])
+  })
+
+  it('asks nothing for a sign-in that has run out', async (t) => {
+    const { fetch } = globalThis
+    t.after(() => { globalThis.fetch = fetch })
+    let sent = 0
+    globalThis.fetch = async () => { sent++; throw new TypeError('Failed to fetch') }
+    const tab = await open(t, -60)
+    await quietly(() => tab.auth.getUser()) // no connection: shown as signed out, but kept
+    const before = sent
+    await tab.hears()
+    await tab.signedIn('bob', -60)
+    await tab.comesToFront()
+    assert.deepStrictEqual(tab.told, [null])
+    assert.strictEqual(sent, before)
   })
 
   it('is no longer listened for once the page is gone', async (t) => {

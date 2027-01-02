@@ -4,7 +4,7 @@
 // click Sign in (sso.md). A signed-in one renews by refresh token in the background. OIDC code + PKCE against
 // auth-service, client rules-reference-web-<env>. Without VITE_OIDC_AUTHORITY and
 // VITE_OIDC_CLIENT_ID (local development) there's no Sign in at all.
-import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
+import { User, UserManager, WebStorageStateStore } from 'oidc-client-ts'
 import { takeTheme } from '@521studios/access'
 
 const env = import.meta.env || {} // empty under node's test runner
@@ -41,7 +41,7 @@ export async function completeSignIn() {
   return returnPath(user.state)
 }
 
-// The way back of someone who pressed Cancel at the login: nothing failed (cou6w).
+// OAuth's word for "they said no": nothing failed (cou6w). auth-service's login has no Cancel today, so it never sends it.
 export const cancelled = (search) => new URLSearchParams(search).get('error') === 'access_denied'
 
 // A same-origin path only ('/x?y', never '//host'), so replaceState can't throw on it.
@@ -105,11 +105,18 @@ export function createAuth(manager, locks = navigator.locks) {
     }
   }).finally(() => { running = null })
 
-  // cou6w: signed out in another tab when the stored sign-in is gone. Anything still stored, renewed or run out, is
-  // left to renew. Not getUser: that sets the timers by the stored token, which may not be the one this tab has.
+  let shown // whose sign-in this tab shows: their sub, null for nobody, undefined until it's read
+  const shows = (user) => { shown = user?.profile?.sub ?? null }
+
+  // cou6w: another tab signed out (the stored sign-in is gone), or signed in, as someone else perhaps. The same person's,
+  // renewed or run out, is left to renew, and so is any that has run out: this never asks auth-service. Not getUser:
+  // that sets the timers by the stored token, which may not be the one this tab has.
   const look = async () => {
     const { userStore, authority, client_id } = manager.settings
-    if (!(await userStore.get(`user:${authority}:${client_id}`))) await manager.events.unload()
+    const stored = await userStore.get(`user:${authority}:${client_id}`)
+    if (!stored) return manager.events.unload()
+    const user = User.fromStorageString(stored)
+    if (shown !== undefined && user.profile.sub !== shown && !user.expired) await manager.events.load(user)
   }
 
   return {
@@ -127,8 +134,10 @@ export function createAuth(manager, locks = navigator.locks) {
 
     // The stored user, renewed if their access token has run out (15 min), or null.
     async getUser() {
-      const user = await manager?.getUser()
-      return user?.expired ? renew() : user ?? null
+      const stored = await manager?.getUser()
+      const user = stored?.expired ? await renew() : stored ?? null
+      shows(user)
+      return user
     },
 
     // Signed in at another 521 app (1lp8v)? Asked once per tab, behind the page and after it has loaded.
@@ -148,8 +157,9 @@ export function createAuth(manager, locks = navigator.locks) {
 
     onUserChange(cb) {
       if (!manager) return () => {}
-      const gone = () => cb(null)
-      manager.events.addUserLoaded(cb)
+      const came = (user) => { shows(user); cb(user) }
+      const gone = () => { shows(null); cb(null) }
+      manager.events.addUserLoaded(came)
       manager.events.addUserUnloaded(gone)
       manager.events.addAccessTokenExpiring(renew)
       manager.events.addAccessTokenExpired(renew)
@@ -158,7 +168,7 @@ export function createAuth(manager, locks = navigator.locks) {
       return () => {
         window.removeEventListener('storage', look)
         document.removeEventListener('visibilitychange', look)
-        manager.events.removeUserLoaded(cb)
+        manager.events.removeUserLoaded(came)
         manager.events.removeUserUnloaded(gone)
         manager.events.removeAccessTokenExpiring(renew)
         manager.events.removeAccessTokenExpired(renew)
