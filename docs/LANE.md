@@ -52,8 +52,14 @@ Monster Lab's creatures (monster-lab), applying a template or a rune (the data A
 - **Patch paths are JSON Pointers by position.** An app that removes or reorders parts of a creature must fix the
   pointers it passes too.
 - **Two entries can share a game id.** Open a pick by `entryKey(row)`, never by `row.game_id`.
-- **The site works with no account.** Someone signed out asks auth-service only for the public list of apps. Nothing may
-  wait for sign-in, and nobody is sent to a login unless they press Sign in.
+- **The site works with no account.** For someone signed out it asks auth-service only for the public list of apps and,
+  once per tab, whether they're signed in already: in a hidden frame, after the page has loaded (`quietSignIn`). Nothing
+  may wait for sign-in, and nobody is sent to a login unless they press Sign in. Until that answer comes, or for 5
+  seconds, the header's right side is empty.
+- **The quiet check needs this site to be allowed in a frame of its own.** A `frame-ancestors 'none'` or
+  `X-Frame-Options: DENY` on it would stop the check without a word; `'self'` is fine.
+- **Tabs take turns to renew the sign-in** (`renew` in `dev/auth.js`), because a refresh token works once. Only
+  auth-service saying no signs someone out; with no connection they show as signed out until the next page load.
 - **The sign-in client and the API paths** come from `deploy.yml` at build time. A local build without
   `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` has no Sign in at all.
 - **The edition toggle hides nothing.** It picks which half of a pair leads.
@@ -81,11 +87,11 @@ Monster Lab's creatures (monster-lab), applying a template or a rune (the data A
   `assert.ok(a === b)`. A guard is in `test/support`; on the shared box cap the memory as well, as below.
 - **The package tests read `dist/`.** `npm ci` builds it; after that, or in a worktree that borrows `node_modules`, run
   `npm run build` before the tests.
-- **Colors.** `styles/index.css` has its own set today. From #196 on it takes the shared names, and follows the device.
+- **Colors.** An app with no light version must say `:root { color-scheme: dark }` before it takes #196 or later, or it
+  turns light. `README.md` has the note. Check each app when its pin moves.
 - **Vite's dev server keeps old CSS** after a `git stash` or a branch switch. Start it again with `--force`.
 - **The data API refuses a search text over 200 characters.** Every search box needs `maxLength`.
 - **Merging a PR deletes its branch, and GitHub closes PRs based on it.** Point them at `main` first.
-- **Two open pages renew the sign-in separately.** That's an open fault, `0afd0`, and it now matters in production too.
 - **An open entry covers the page on a phone.** A message has to sit above it, at the foot, to be seen.
 
 ## Before a merge
@@ -143,40 +149,16 @@ State on 2027-01-02. Each ticket has a handoff comment with the details and next
 
 ### Blocks the opening: #196
 
-Draft, branch `feat/header-and-colors`, head `6fb223fbed3384f981032bd4cacb2563bb28e213`, one commit ahead of what #195
-merged; merges with `main` without conflict. Tickets `q0bjn`, `vdsu5`, `1lp8v`, `j52f2`.
+Branch `feat/header-and-colors`. Tickets `zbfvc`, `o2ph4`, `q0bjn`, `vdsu5`, `1lp8v`, `j52f2`, `0afd0`. The shared header
+from `access`, dark and light colors, the quiet check, and tabs taking turns to renew.
 
-**Built**
-- the shared header from `access` (pinned at `f5cb10fb24a180dc4836b5111e90c095ad4ce49f`), with the app menu and the
-  account picture, in place of this site's own bar and menus;
-- every color on the site and in the library by its shared name, dark and light, following the device. Print is always
-  dark on white;
-- a quiet check: someone signed in at another 521 app shows as signed in here without a click. It's asked once per tab,
-  in a hidden frame, after the page has loaded, and sends nobody to a login.
-
-**Checked** by its author only: all unit tests, CI, and a build in the browser. Each kind of page except one, dark and
-light, 1440 and 390: no text under 4.5:1, nothing wider than the screen. The quiet check worked against staging's real
-sign-in, and showed the person after 1.6 s.
-
-**Not checked**
-- an affliction's page (curse or disease), in any color: no name in the test list matched one;
-- the picture failing to load, and a person with an uploaded picture rather than a Gravatar;
-- the quiet check in a browser that blocks third-party or all storage (`eupk9` is an older fault there);
-- any app that uses the library with the new colors.
-
-**To do, in order**
-1. A note in `README.md`: an app without a light version must say `:root { color-scheme: dark }`, or it gets the light
-   colors when it takes this version. Let's Roll has no such line as far as I found.
-2. Look at one affliction, dark and light, at both widths.
-3. An independent reader: the colors in `styles/index.css`, `dev/auth.js` (`quietSignIn`, `inQuietFrame`,
-   `answerQuietly`) and `dev/seen.js`.
-4. Design looks at the exact head, and answers two questions: page text stays 14px, where the header's general line says
-   16px; and "· open" on the chosen row is plain text, because the link color there is just under 4.5:1 in light.
-5. The owner of auth-service reads the quiet check.
-6. Merge request to the PM. On staging: signed out, signed in, and signed in only at another app.
-7. **Devon sees it before production.**
+After the merge:
+1. On staging: signed out, signed in, signed in only at another app, and a person with an uploaded picture.
+2. **Devon sees it before production.**
+3. Each app that moves its pin past it: `color-scheme` first, then a look at its stat blocks.
 
 Still Devon's own: signing in for real on the production site (`1lp8v`). Only the signed-out side was checked there.
+With all site storage blocked the page is blank; that's older than #196 (`eupk9`).
 
 ### Also open
 

@@ -38,6 +38,15 @@ in your app entry point:
 import '@521studios/pfsrd2-display/style.css'
 ```
 
+It has a dark and a light set of colors, and the page's `color-scheme` picks one. **An app with no light version
+must say so**, or people whose device is set to light, and every page that sets no `color-scheme`, get the light colors:
+
+```css
+:root { color-scheme: dark; }
+```
+
+This needs `light-dark()`: Chrome 123, Firefox 120 or Safari 17.5. An app that has both says `color-scheme: light dark`. `data-pf-theme="light"` on any element forces light inside it.
+
 ## Usage
 
 ```jsx
