@@ -60,6 +60,11 @@ Monster Lab's creatures (monster-lab), applying a template or a rune (the data A
   `X-Frame-Options: DENY` on it would stop the check without a word; `'self'` is fine.
 - **Tabs take turns to renew the sign-in** (`renew` in `dev/auth.js`), because a refresh token works once. Only
   auth-service saying no signs someone out; with no connection they show as signed out until the next page load.
+- **A sign-out or a sign-in shows in the other tabs at once** (`look` in `dev/auth.js`): they look whether the stored
+  sign-in is gone or someone else's, and never ask auth-service. It reads the entry by the name `oidc-client-ts` gives it;
+  a test fails if an update changes that.
+- **With site storage blocked there's no Sign in**, because a sign-in can't be kept through the login and back. The rest
+  works.
 - **The sign-in client and the API paths** come from `deploy.yml` at build time. A local build without
   `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` has no Sign in at all.
 - **The edition toggle hides nothing.** It picks which half of a pair leads.
@@ -158,7 +163,6 @@ After the merge:
 3. Each app that moves its pin past it: `color-scheme` first, then a look at its stat blocks.
 
 Still Devon's own: signing in for real on the production site (`1lp8v`). Only the signed-out side was checked there.
-With all site storage blocked the page is blank; that's older than #196 (`eupk9`).
 
 ### Also open
 

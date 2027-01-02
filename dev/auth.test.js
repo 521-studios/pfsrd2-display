@@ -1,5 +1,7 @@
 import { describe, it, after } from 'node:test'
 import assert from 'node:assert'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { JSDOM } from 'jsdom'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://display.example/?creature=x' })
@@ -7,7 +9,7 @@ globalThis.window = dom.window
 globalThis.document = dom.window.document
 // Node 21+ ships a global navigator; Node 20 (CI) doesn't, and react-dom reads it.
 if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator
-const { createAuth, inQuietFrame, returnPath } = await import('./auth.js')
+const { cancelled, createAuth, inQuietFrame, returnPath } = await import('./auth.js')
 
 after(() => {
   delete globalThis.window
@@ -23,6 +25,12 @@ describe('returnPath', () => {
   })
 })
 
+describe('cancelled', () => {
+  it('is only the login’s own word for it', () => {
+    assert.strictEqual(cancelled('?error=access_denied&state=x'), true)
+    for (const not of ['?error=server_error&state=x', '?code=x&state=x', '']) assert.strictEqual(cancelled(not), false)
+  })
+})
 
 // A promise-based stand-in for navigator.locks.
 const oneAtATime = () => {
@@ -58,6 +66,37 @@ const tab = (store, { refused, no } = {}, locks = oneAtATime()) => {
   }
   return { auth: createAuth(manager, locks), manager, calls, on }
 }
+
+// auth.js as the site has it, with sign-in set up: node's test runner has no import.meta.env.
+const built = async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('auth.js', import.meta.url))], bundle: true, format: 'esm', write: false,
+    define: { 'import.meta.env': JSON.stringify({ VITE_OIDC_AUTHORITY: 'https://auth.example', VITE_OIDC_CLIENT_ID: 'c' }) },
+  })
+  return import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}#${Math.random()}`)
+}
+
+describe('blocked site storage (eupk9)', () => {
+  it('leaves the page signed out, with no Sign in and nothing asked', async () => {
+    assert.strictEqual((await built()).enabled, true)
+    const blocked = { get() { throw new Error('blocked') }, configurable: true }
+    const real = Object.getOwnPropertyDescriptor(window, 'localStorage')
+    Object.defineProperty(window, 'localStorage', blocked)
+    Object.defineProperty(globalThis, 'sessionStorage', blocked)
+    try {
+      const { enabled, auth } = await built()
+      assert.strictEqual(enabled, false)
+      auth.onUserChange(() => {})()
+      assert.strictEqual(await auth.getUser(), null)
+      await auth.quietSignIn()
+      assert.strictEqual(document.querySelector('iframe'), null)
+    } finally {
+      if (real) Object.defineProperty(window, 'localStorage', real)
+      else delete window.localStorage
+      delete globalThis.sessionStorage
+    }
+  })
+})
 
 describe('renewing the sign-in', () => {
   const run = async (left, answers) => {
@@ -102,7 +141,7 @@ describe('renewing the sign-in', () => {
 
   it('leaves a sign-in that is still good when it fails, and tries again once that has run out', async () => {
     const store = { user: user('old', 30) }, { auth, calls, on } = tab(store, { refused: 'offline' })
-    auth.onUserChange(() => {})
+    const stop = auth.onUserChange(() => {})
     await quietly(async () => {
       await on.AccessTokenExpiring()
       await on.AccessTokenExpiring()
@@ -111,6 +150,7 @@ describe('renewing the sign-in', () => {
       await on.AccessTokenExpired()
     })
     assert.deepStrictEqual(calls, ['refresh', 'refresh', 'unload'])
+    stop()
   })
 
   // With the library's own timers, which start again each time the user is read.
@@ -152,6 +192,33 @@ describe('renewing the sign-in', () => {
   it('gives up after 5 seconds without an answer', async () => assert.deepStrictEqual(await sentIn(5600, -60, never), [1, null]))
 })
 
+// vdsu5: the account's Dark or Light, in each new ID token.
+describe('the account’s theme', () => {
+  const idToken = (theme) => `.${btoa(JSON.stringify({ theme, iat: Math.floor(Date.now() / 1000) }))}.`
+  // Each makes auth-service give a token, or only reads the stored one.
+  const ways = {
+    'a renewal': [{}, (auth) => auth.getUser(), 0],
+    'a renewal in the frame': [{ refused: 'invalid_grant' }, (auth) => auth.getUser(), 0],
+    'the quiet check': [{}, (auth) => auth.quietSignIn(), 0],
+    'the stored sign-in, which can be older than the choice': [{}, (auth) => auth.getUser(), 300, true],
+  }
+  for (const [way, [answers, go, left, stored]] of Object.entries(ways)) {
+    it(`${stored ? 'isn’t taken from' : 'comes with'} ${way}`, async (t) => {
+      globalThis.sessionStorage = { getItem: () => null, setItem() {} }
+      t.after(() => {
+        delete globalThis.sessionStorage
+        document.cookie = 'theme-local=; Max-Age=0; Path=/; Secure'
+        document.documentElement.removeAttribute('data-theme')
+      })
+      const { auth, manager } = tab({ user: { ...user('old', left), id_token: idToken('light') } }, answers)
+      const { signinSilent } = manager
+      manager.signinSilent = async (args) => ({ ...(await signinSilent(args)), id_token: idToken('dark') })
+      await go(auth)
+      assert.strictEqual(document.documentElement.getAttribute('data-theme'), stored ? null : 'dark')
+    })
+  }
+})
+
 describe('signing out', () => {
   it('waits for another tab’s renewal, so that can’t put the sign-in back', async () => {
     const store = { user: user('old', 0) }, locks = oneAtATime(), a = tab(store, {}, locks), b = tab(store, {}, locks)
@@ -171,6 +238,92 @@ describe('signing out', () => {
     await leaving
     assert.strictEqual(await locks.request('rr.renew', async () => 'free'), 'free')
     assert.strictEqual(hint, 'id')
+  })
+})
+
+// cou6w. The library's own manager on the browser's storage, so this also fails if the library names its entry differently.
+describe('a sign-out or sign-in in another tab', () => {
+  const open = async (t, left) => {
+    const { User, UserManager, WebStorageStateStore } = await import('oidc-client-ts')
+    const store = window.localStorage
+    const kept = () => new WebStorageStateStore({ store })
+    const manager = () => new UserManager({ authority: 'https://auth.example', client_id: 'c', redirect_uri: 'https://display.example/auth/callback', automaticSilentRenew: false, userStore: kept(), stateStore: kept() })
+    const someone = (token, secs, sub = 'u') => new User({ access_token: token, refresh_token: token, token_type: 'Bearer', profile: { sub }, expires_at: Math.floor(Date.now() / 1000) + secs })
+    const here = manager(), other = manager(), told = []
+    await other.storeUser(someone('old', left))
+    const auth = createAuth(here, oneAtATime()), stop = auth.onUserChange((u) => told.push(u && u.profile.sub))
+    t.after(async () => { stop(); store.clear(); await here.events.unload(); await other.events.unload() })
+    const fire = async (target, name) => { target.dispatchEvent(new window.Event(name)); await new Promise((r) => setTimeout(r, 5)) }
+    return {
+      auth, told, stop, signedIn: (sub, secs = 900) => other.storeUser(someone('theirs', secs, sub)), renewed: () => other.storeUser(someone('new', 900)), signedOut: () => other.removeUser(),
+      hears: () => fire(window, 'storage'), comesToFront: () => fire(document, 'visibilitychange'),
+    }
+  }
+
+  for (const how of ['hears', 'comesToFront']) {
+    it(`shows when this one ${how === 'hears' ? 'hears of it' : 'comes to the front'}`, async (t) => {
+      const tab = await open(t, 300)
+      await tab.signedOut()
+      await tab[how]()
+      assert.deepStrictEqual(tab.told, [null])
+    })
+  }
+
+  it('is not what a renewal or a lost connection is', async (t) => {
+    const { fetch } = globalThis
+    t.after(() => { globalThis.fetch = fetch })
+    let sent = 0
+    globalThis.fetch = async () => { sent++; throw new TypeError('Failed to fetch') }
+    for (const left of [300, 30, -60]) {
+      const tab = await open(t, left)
+      await tab.hears()
+      await tab.comesToFront()
+      await tab.renewed()
+      await tab.hears()
+      await tab.comesToFront()
+      assert.deepStrictEqual(tab.told, [])
+      tab.stop()
+    }
+    assert.strictEqual(sent, 0)
+  })
+
+  it('shows who is signed in now, also when the sign-out between was missed', async (t) => {
+    const tab = await open(t, 300)
+    await tab.auth.getUser()
+    await tab.signedOut()
+    await tab.signedIn('bob') // both while this tab slept
+    await tab.comesToFront()
+    await tab.hears()
+    assert.deepStrictEqual(tab.told, ['bob'])
+    await tab.signedOut()
+    await tab.hears()
+    await tab.signedIn('bob') // and back in
+    await tab.hears()
+    assert.deepStrictEqual(tab.told, ['bob', null, 'bob'])
+  })
+
+  it('asks nothing for a sign-in that has run out', async (t) => {
+    const { fetch } = globalThis
+    t.after(() => { globalThis.fetch = fetch })
+    let sent = 0
+    globalThis.fetch = async () => { sent++; throw new TypeError('Failed to fetch') }
+    const tab = await open(t, -60)
+    await quietly(() => tab.auth.getUser()) // no connection: shown as signed out, but kept
+    const before = sent
+    await tab.hears()
+    await tab.signedIn('bob', -60)
+    await tab.comesToFront()
+    assert.deepStrictEqual(tab.told, [null])
+    assert.strictEqual(sent, before)
+  })
+
+  it('is no longer listened for once the page is gone', async (t) => {
+    const tab = await open(t, 300)
+    tab.stop()
+    await tab.signedOut()
+    await tab.hears()
+    await tab.comesToFront()
+    assert.deepStrictEqual(tab.told, [])
   })
 })
 
