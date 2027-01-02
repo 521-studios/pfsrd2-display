@@ -101,6 +101,13 @@ export function createAuth(manager, locks = navigator.locks) {
     }
   }).finally(() => { running = null })
 
+  // cou6w: signed out in another tab when the stored sign-in is gone. Anything still stored, renewed or run out, is
+  // left to renew. Not getUser: that sets the timers by the stored token, which may not be the one this tab has.
+  const look = async () => {
+    const { userStore, authority, client_id } = manager.settings
+    if (!(await userStore.get(`user:${authority}:${client_id}`))) await manager.events.unload()
+  }
+
   return {
     // Back where you were (the page and its ?creature= deep link) after signing in.
     signIn: () => manager.signinRedirect({ state: window.location.pathname + window.location.search }),
@@ -142,7 +149,11 @@ export function createAuth(manager, locks = navigator.locks) {
       manager.events.addUserUnloaded(gone)
       manager.events.addAccessTokenExpiring(renew)
       manager.events.addAccessTokenExpired(renew)
+      window.addEventListener('storage', look) // another tab wrote
+      document.addEventListener('visibilitychange', look) // a tab the browser had put to sleep may have missed that
       return () => {
+        window.removeEventListener('storage', look)
+        document.removeEventListener('visibilitychange', look)
         manager.events.removeUserLoaded(cb)
         manager.events.removeUserUnloaded(gone)
         manager.events.removeAccessTokenExpiring(renew)
