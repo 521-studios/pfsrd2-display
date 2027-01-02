@@ -11,6 +11,13 @@ import CreatureStatBlockV1_3 from './CreatureStatBlockV1_3'
 const rendererFor = ({ schema_version }) =>
   parseFloat(schema_version) >= 1.3 ? CreatureStatBlockV1_3 : CreatureStatBlockV1_2
 
+// fc82.111: the offensive actions a character has crossed out (labs.md section 7), as JSON pointers.
+// They keep their numbers in the stat block. An imported file can hold anything, so nothing is assumed.
+const crossedOut = (data) => {
+  const crossed = data.character?.crossed
+  return new Set(Array.isArray(crossed) ? crossed.flatMap((c) => c?.strikes ?? []) : [])
+}
+
 const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMonster, onOpenLink, get, editLabel, onEdit, editSpan, editNote, editing, sectionEnd, openSections, imageBaseUrl }) => {
   if (!data) { return null }
 
@@ -33,6 +40,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
     monsterName: data.name || '',
     homebrew: !data['game-id'] && data.aonid == null, // every published creature has one
     changedPaths,
+    crossed: crossedOut(data),
     appliedTemplates: appliedTemplates || null,
   }
 
@@ -48,7 +56,7 @@ const CreatureStatBlock = ({ data, patches, appliedTemplates, onRoll, onLoadMons
 }
 
 CreatureStatBlock.propTypes = {
-  data: PropTypes.object, // a creature entry; null renders nothing
+  data: PropTypes.object, // a creature entry, or a character's whole json: `character` says what's crossed out. null renders nothing
   patches: PropTypes.array, // merged template patch groups → change-highlighting
   appliedTemplates: PropTypes.array,
   onRoll: PropTypes.func, // ({ type, label, ... }) => void; presence makes numbers roll buttons

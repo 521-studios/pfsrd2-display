@@ -19,6 +19,7 @@ const DisplayContext = createContext({
   imageBaseUrl: '',
   monsterName: '',
   changedPaths: null,
+  crossed: null, // a Set of the offensive actions crossed out, as JSON pointers
   appliedTemplates: null,
 })
 
