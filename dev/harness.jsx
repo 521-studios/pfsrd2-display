@@ -25,8 +25,10 @@ import {
   entryKey,
 } from '../src/index.js'
 import Markdown from '../src/shared/Markdown'
-import AccountMenu from './AccountMenu.jsx'
-import AppMenu, { showsLab, useSeen } from './AppMenu.jsx'
+import { BrandBand } from '@521studios/access'
+import '@521studios/access/header.css'
+import '@521studios/access/colors.css'
+import { showsLab, useSeen } from './seen.js'
 import * as auth from './auth.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
@@ -61,7 +63,7 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       return (
-        <div style={{ color: '#f55', padding: 16, fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
+        <div style={{ color: 'var(--error)', padding: 16, fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
           <strong>Render Error:</strong>{'\n'}{this.state.error.message}{'\n'}{this.state.error.stack}
         </div>
       )
@@ -363,7 +365,7 @@ function ItemDetail({ item }) {
 
   return (
     <div className="detail-panel" data-testid="item-detail">
-      {error && <div style={{ color: '#f55' }}><Why of={error} /></div>}
+      {error && <div style={{ color: 'var(--error)' }}><Why of={error} /></div>}
       {data && !customizing && (
         // ak57: its own row, right-aligned like the creature's Copy link row, clear of the title.
         <div style={styles.itemBar}>
@@ -387,7 +389,7 @@ function ItemDetail({ item }) {
           searchSpells={searchSpells}
         />
       )}
-      {shown && <ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} />}
+      {shown && <div style={styles.statBlock}><ItemCard data={shown} patches={patches} variant={variant} onVariantChange={setVariant} /></div>}
       {shown && <Licence key={entryKey(item)} data={shown} added={stack.map((s) => s.license).filter(Boolean)} />}
     </div>
   )
@@ -732,7 +734,7 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
   return (
     <div className="detail-panel">
       {loading && <div style={styles.status}>Loading...</div>}
-      {error && <div style={{ ...styles.status, color: '#f55' }}><Why of={`Error: ${error}`} /></div>}
+      {error && <div style={{ ...styles.status, color: 'var(--error)' }}><Why of={`Error: ${error}`} /></div>}
       {displayedCreature && (
         <>
           <div style={styles.topBar}>
@@ -788,10 +790,10 @@ function DetailPanel({ selected, onLoadMonster, initialStack, onInitialStackCons
           </button>
           {rolls.map((r, i) => (
             <div key={r.ts + i} style={styles.rollEntry}>
-              <span style={{ color: '#7af' }}>{r.label}</span>
-              {r.formula && <span style={{ color: '#aaa' }}> — {r.formula}</span>}
+              <span style={{ color: 'var(--roll)' }}>{r.label}</span>
+              {r.formula && <span style={{ color: 'var(--muted)' }}> — {r.formula}</span>}
               {r.type === 'complex' && r.structuredFormula && (
-                <span style={{ color: '#aaa' }}>
+                <span style={{ color: 'var(--muted)' }}>
                   {' — '}
                   {r.structuredFormula.formulas
                     .map((f) => f.formula || f.label)
@@ -1056,7 +1058,7 @@ function SpellCombobox({ options, value, disabled, placeholder, onChange }) {
               role="option"
               aria-selected={i === active}
               style={i === active
-                ? { ...styles.comboOption, background: '#3d3d46' }
+                ? { ...styles.comboOption, background: 'var(--hover)' }
                 : styles.comboOption}
               onMouseEnter={() => setActive(i)}
               onMouseDown={() => commit(o)}
@@ -1214,7 +1216,7 @@ function SelectionsPanel({ entry, answers, baseCreature, onChange, busy, error, 
       })}
       {busy ? <div style={styles.selectionNote}>Applying…</div> : null}
       {!busy && error ? (
-        <div style={{ ...styles.selectionNote, color: '#e07070' }}>
+        <div style={{ ...styles.selectionNote, color: 'var(--error)' }}>
           Failed: {error} — the stat block was not changed; remove or fix the offending choice.
         </div>
       ) : null}
@@ -1277,12 +1279,24 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
   return ITEMS.has(entry.type) ? <ItemDetail key={entryKey(entry)} item={entry} /> : <RulesDetail entry={entry} />
 }
 
+// Once the page has loaded and has nothing else to do.
+function afterLoad(fn) {
+  const idle = () => (window.requestIdleCallback || setTimeout)(fn)
+  if (document.readyState === 'complete') idle()
+  else window.addEventListener('load', idle, { once: true })
+}
+
 function App() {
-  // h1hn.20.5: optional sign-in, read from storage only (no trip to the auth host).
+  // h1hn.20.5: optional sign-in, read from storage.
   const [user, setUser] = useState(undefined) // until we know
   useEffect(() => {
-    auth.getUser().then(setUser, () => setUser(null))
-    return auth.onUserChange(setUser)
+    const stop = auth.onUserChange(setUser)
+    const known = (u) => {
+      setUser(u)
+      if (!u) afterLoad(auth.quietSignIn)
+    }
+    auth.getUser().then(known, () => known(null))
+    return stop
   }, [])
   const seen = useSeen(user)
   // Monster Lab needs the reference's sign-in, so it's there only where sign-in is, and for who can see it (04mpl.7).
@@ -1291,11 +1305,9 @@ function App() {
 
   return (
     <>
-      {/* 2ibz: the shared orange brand band (TEAM.md), which stays put with the search. */}
-      <header className="brand-band">
-        <AppMenu can={seen.can} />
-        {auth.enabled ? <AccountMenu user={user} onSignIn={auth.signIn} onSignOut={auth.signOut} /> : null}
-      </header>
+      <BrandBand app="rules-reference" authority={auth.authority} clientId={auth.clientId} seen={seen}
+        user={user && { email: user.profile.email, picture: user.profile.picture }}
+        onSignIn={auth.enabled ? auth.signIn : undefined} onSignOut={auth.signOut} />
       <TooMany />
       <LicenceContext.Provider value={LICENCE}>
         <RulesSearch
@@ -1315,38 +1327,38 @@ const styles = {
   modeBtn: {
     flex: 1,
     padding: '6px 10px',
-    border: '1px solid #555',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
-    background: '#1a1a1a',
-    color: '#aaa',
+    background: 'var(--field)',
+    color: 'var(--muted)',
     cursor: 'pointer',
     fontSize: 13,
   },
   status: {
     padding: 12,
-    color: '#888',
+    color: 'var(--muted)',
   },
   statBlock: {
-    background: '#2a2a2a',
+    background: 'var(--card)',
     borderRadius: 6,
     padding: 16,
     marginBottom: 16,
   },
-  formatLine: { display: 'block', margin: '-8px 0 16px', textAlign: 'right', color: '#999', fontSize: 12 },
+  formatLine: { display: 'block', margin: '-8px 0 16px', textAlign: 'right', color: 'var(--muted)', fontSize: 12 },
   formatSelect: {
     padding: '2px 6px',
-    border: '1px solid #555',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
-    background: '#1a1a1a',
-    color: '#bbb',
+    background: 'var(--field)',
+    color: 'var(--muted)',
     fontSize: 12,
   },
   templateSelect: {
     padding: '4px 8px',
-    border: '1px solid #555',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
-    background: '#1a1a1a',
-    color: '#e0e0e0',
+    background: 'var(--field)',
+    color: 'var(--fg)',
     fontSize: 12,
     cursor: 'pointer',
   },
@@ -1364,89 +1376,90 @@ const styles = {
     maxWidth: '100%',
     minWidth: 0,
     padding: '4px 8px',
-    background: '#1a1a1f',
-    color: '#bbb',
-    border: '1px solid #555',
+    background: 'var(--field)',
+    color: 'var(--muted)',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
     fontSize: 12,
     fontFamily: 'monospace',
   },
   shareCopy: {
     padding: '3px 12px',
-    background: '#333',
-    color: '#ddd',
-    border: '1px solid #555',
+    background: 'var(--field)',
+    color: 'var(--fg)',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
     cursor: 'pointer',
   },
-  shareStatus: { color: '#aaa', fontSize: 12 },
+  shareStatus: { color: 'var(--muted)', fontSize: 12 },
   selectionsPanel: {
     margin: '8px 12px',
     padding: '8px 12px',
-    background: '#26212b',
-    border: '1px solid #4a3a5a',
+    background: 'var(--card)',
+    border: '1px solid var(--line)',
     borderRadius: 6,
   },
   selectionBlock: { margin: '8px 0' },
-  selectionDesc: { color: '#caa', marginBottom: 4 },
+  selectionDesc: { color: 'var(--muted)', marginBottom: 4 },
   selectionOption: { display: 'flex', alignItems: 'center', gap: 8, margin: '2px 0 2px 12px', cursor: 'pointer' },
-  selectionOff: { color: '#998', cursor: 'default' },
-  selectionNote: { color: '#998', margin: '4px 0 4px 12px' },
+  selectionOff: { color: 'var(--muted)', cursor: 'default' },
+  selectionNote: { color: 'var(--muted)', margin: '4px 0 4px 12px' },
   spellSwap: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '4px 0 4px 12px' },
   comboWrap: { position: 'relative', display: 'inline-block' },
   comboInput: {
     padding: '4px 26px 4px 8px',
-    background: '#2a2a30',
-    color: '#ddd',
-    border: '1px solid #555',
+    background: 'var(--card)',
+    color: 'var(--fg)',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
     minWidth: 240,
     cursor: 'pointer',
   },
   comboArrow: {
     position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
-    pointerEvents: 'none', color: '#999', fontSize: 11,
+    pointerEvents: 'none', color: 'var(--muted)', fontSize: 11,
   },
   comboList: {
     position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 30,
     maxHeight: 220, overflowY: 'auto',
-    background: '#2a2a30', border: '1px solid #555', borderRadius: 4,
+    background: 'var(--card)', border: '1px solid var(--edge)', borderRadius: 4,
     boxShadow: '0 4px 12px rgba(0,0,0,.5)',
   },
-  comboOption: { padding: '5px 10px', cursor: 'pointer', borderBottom: '1px solid #3a3a40' },
-  comboEmpty: { padding: '5px 10px', color: '#888' },
+  comboOption: { padding: '5px 10px', cursor: 'pointer', borderBottom: '1px solid var(--line)' },
+  comboEmpty: { padding: '5px 10px', color: 'var(--muted)' },
   spellResult: {
     padding: '2px 10px',
-    background: '#2a4a3a',
-    color: '#dfd',
-    border: '1px solid #4a6a5a',
+    background: 'var(--field)',
+    color: 'var(--good)',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
     cursor: 'pointer',
   },
   rollLogClear: {
     marginLeft: 12,
     padding: '2px 10px',
-    background: '#333',
-    color: '#ddd',
-    border: '1px solid #555',
+    background: 'var(--field)',
+    color: 'var(--fg)',
+    border: '1px solid var(--edge)',
     borderRadius: 4,
     cursor: 'pointer',
   },
   rollLog: {
-    background: '#1a1a1a',
+    background: 'var(--field)',
     borderRadius: 6,
     padding: 12,
     fontSize: 12,
     lineHeight: '1.6em',
   },
   rollEntry: {
-    borderBottom: '1px solid #2a2a2a',
+    borderBottom: '1px solid var(--line)',
     padding: '4px 0',
   },
 }
 
 // Back from auth-service: finish signing in, return to the page it started on, then render.
 async function start() {
+  if (auth.enabled && auth.inQuietFrame()) return auth.answerQuietly().catch((e) => console.warn('quiet sign-in:', e.message))
   if (auth.enabled && window.location.pathname === auth.CALLBACK_PATH) {
     try {
       window.history.replaceState(null, '', await auth.completeSignIn())

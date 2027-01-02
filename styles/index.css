@@ -1,31 +1,31 @@
-/* hy5r: theme tokens for text on the consumer's own ground. The defaults are the
-   dark values this sheet always used; an app opts a subtree into the light set with
-   data-pf-theme="light" on any ancestor (the library never keys off
-   prefers-color-scheme). The light values follow Monster Lab's sheet and are at least
-   4.5:1 on #fff and on #f7f2e7 parchment. Surfaces (inputs, chips, trait badges,
-   search panels) keep their own colours. */
+/* vdsu5: the one dark and one light set every 521 app uses (design's page/colors/SPEC.md), under this library's own
+   names so that it needs no other stylesheet. The page's color-scheme picks the set: an app without a light version
+   must say `:root { color-scheme: dark }`, or it gets the light one. data-pf-theme="light" on any ancestor forces
+   light. Trait badges keep their own colours in both. */
 :root {
-  --pf-heading: #e8c882;    /* names, ability names, headings */
-  --pf-label: #D9C484;      /* sidebar, template and family titles */
-  --pf-muted: #bbb;         /* section, template and family text */
-  --pf-faint: #999;         /* source line, masked name; 5.0:1 on #2a2a2a */
-  --pf-roll: #64b0f7;
-  --pf-roll-hover: #3a3a3a;
-  --pf-accent: #F79639;     /* links, change marks, focus rings */
+  --pf-text: light-dark(#1d1a17, #e6e6e6);
+  --pf-heading: light-dark(#5e0000, #e8c882); /* names, ability names, headings */
+  --pf-label: var(--pf-heading);              /* sidebar, template and family titles */
+  --pf-muted: light-dark(#595146, #b5b5b5);   /* quiet text */
+  --pf-faint: var(--pf-muted);                /* source line, masked name */
+  --pf-roll: light-dark(#0a4f9e, #7ab8f5);
+  --pf-roll-hover: var(--pf-hover);
+  --pf-accent: light-dark(#934600, #f79639);  /* links, change marks, focus rings */
+  --pf-error: light-dark(#8f1010, #ff9d91);
+  --pf-panel: light-dark(#f6f0e4, #222222);
+  --pf-card: light-dark(#fffaf0, #2a2a2a);
+  --pf-field: light-dark(#fffaf0, #1a1a1a);   /* inputs, and buttons without a fill */
+  --pf-hover: light-dark(#e6d6b8, #3a3a3a);
+  --pf-chosen: light-dark(#f4ddb9, #33271a);
+  --pf-line: light-dark(#cfc5b5, #3b3b3b);    /* only divides */
+  --pf-edge: light-dark(#7d6f5d, #808080);    /* outlines of inputs and buttons */
+  --pf-fill: #f79639;                         /* the main button and what's picked */
+  --pf-on-fill: #1d1206;
 }
-[data-pf-theme="light"] {
-  --pf-text: #1d1a17;
-  --pf-heading: #5e0000;
-  --pf-label: #5e0000;
-  --pf-muted: #625a50;
-  --pf-faint: #595959;
-  --pf-roll: #0b57a4;
-  --pf-roll-hover: #ebe3d3; /* the roll is 5.6:1 on it; hover also underlines */
-  --pf-accent: #a34f00;
-}
+[data-pf-theme="light"] { color-scheme: light; }
 [data-pf-theme="light"] .Monster { color: var(--pf-text); }
 [data-pf-theme="light"] .Monster__level { color: var(--pf-muted); }
-/* At its 0.8 opacity, muted would be ~4.2:1 on parchment; text stays over 7:1. */
+/* At its 0.8 opacity, muted would be too faint on parchment. */
 [data-pf-theme="light"] .Monster__sidebar-type { color: var(--pf-text); }
 
 /* Monster stat block styles */
@@ -103,7 +103,7 @@
 /* On a page of rules a trait finds the others that have it (EntryLinks). */
 button.Monster__trait { font-family: inherit; line-height: inherit; cursor: pointer; }
 button.Monster__trait:hover { text-decoration: underline; }
-button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+button.Monster__trait:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: -2px; }
 @media (pointer: coarse) { button.Monster__trait { min-height: 32px; } }
 .Monster__trait--alignment {
   background-color: #576293;
@@ -155,14 +155,11 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   font: inherit;
   line-height: inherit;
   cursor: pointer;
-  /* ak57: at least 4.5:1 on every ground the block is drawn on (#2a2a2a card 6.2:1,
-     #1a1a1a 7.5:1); #177ddc was 3.4:1 on the card. */
   color: var(--pf-roll);
 }
 
 .Monster__roll:hover {
-  /* A dark lift, not the old cream (#64b0f7 on cream is 1.8:1); 4.9:1 here. The lift
-     alone is faint on the card (1.26:1), so hover also underlines (521-design). */
+  /* The lift alone is faint on the card, so hover also underlines (521-design). */
   background-color: var(--pf-roll-hover);
   color: var(--pf-roll);
   text-decoration: underline;
@@ -202,7 +199,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .TemplatePicker__clear:focus-visible,
 .ItemSlotPicker__remove:focus-visible,
 .ItemSlotPicker__clear:focus-visible {
-  outline: 2px solid #F79639;
+  outline: 2px solid var(--pf-accent);
   outline-offset: 1px;
 }
 
@@ -221,8 +218,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Monster__uma-expansion {
   margin: 4px 0 4px 1.5em;
   padding: 6px 10px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border-left: 2px solid #555;
+  background-color: var(--pf-panel);
+  border-left: 2px solid var(--pf-edge);
   border-radius: 0 4px 4px 0;
   font-size: 13px;
   line-height: 1.4em;
@@ -261,7 +258,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Monster__changed--block {
   background-color: transparent;
   border-bottom: none;
-  border-left: 3px solid #F79639;
+  border-left: 3px solid var(--pf-accent);
   padding: 0 0 0 8px;
   border-radius: 0;
   margin: 2px 0;
@@ -269,9 +266,9 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 /* Traits have strong background colors — swap to orange background */
 .Monster__changed > .Monster__trait {
-  background-color: #F79639 !important;
-  color: #1a1a1a;
-  border-color: #F79639;
+  background-color: var(--pf-fill) !important;
+  color: var(--pf-on-fill);
+  border-color: var(--pf-fill);
 }
 
 /* Sections (flavor text, sidebars) */
@@ -334,8 +331,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Monster__sidebar {
   margin: 8px 0;
   padding: 8px 12px;
-  border-left: 3px solid #D9C484;
-  background-color: rgba(217, 196, 132, 0.08);
+  border-left: 3px solid var(--pf-heading);
+  background-color: var(--pf-panel);
   border-radius: 0 4px 4px 0;
 }
 
@@ -407,8 +404,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 .Markdown__table th,
 .Monster__template-adjustments th {
-  background-color: #D9C484;
-  color: #1a1a1a;
+  background-color: var(--pf-heading);
+  color: var(--pf-card);
   padding: 3px 8px;
   text-align: left;
   font-weight: bold;
@@ -421,7 +418,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Markdown__table td,
 .Monster__template-adjustments td {
   padding: 2px 8px;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid var(--pf-line);
 }
 
 .Monster__template-abilities {
@@ -571,13 +568,13 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   margin-left: 12px;
   margin-bottom: 8px;
   padding: 8px;
-  background-color: #444;
+  background-color: var(--pf-hover);
   border-radius: 4px;
   text-align: center;
 }
 
 .MonsterCard__portrait {
-  border: 1px solid #3C3C3C;
+  border: 1px solid var(--pf-line);
   background-color: #ccc;
 }
 
@@ -664,10 +661,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .ItemSearch__input {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #e0e0e0;
+  background: var(--pf-field);
+  color: var(--pf-text);
   font-size: 14px;
   outline: none;
   box-sizing: border-box;
@@ -677,33 +674,33 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .ItemSearch__result {
   padding: 8px 12px;
   cursor: pointer;
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--pf-line);
 }
 
 /* One highlight for mouse and keyboard: hovering a row makes it the active
    option (TypeAhead), so Enter always opens the row that looks selected. The
-   orange bar keeps it above 3:1 against the #222 rows (WCAG 1.4.11). */
+   bar keeps it above 3:1 against the rows (WCAG 1.4.11). */
 .CreatureSearch__result[aria-selected="true"],
 .ItemSearch__result[aria-selected="true"] {
-  background: #333;
-  box-shadow: inset 3px 0 0 #F79639;
+  background: var(--pf-hover);
+  box-shadow: inset 3px 0 0 var(--pf-accent);
 }
 
 /* fm8k: the entry open beside the list (`current`): a full orange outline, so it
    reads apart from the hover/keyboard bar, plus an "open" tag. */
 .CreatureSearch__result.CreatureSearch__result--current,
 .ItemSearch__result.ItemSearch__result--current {
-  box-shadow: inset 0 0 0 2px #F79639;
+  box-shadow: inset 0 0 0 2px var(--pf-accent);
 }
 /* Active too: the outline and the bar together. */
 .CreatureSearch__result.CreatureSearch__result--current[aria-selected="true"],
 .ItemSearch__result.ItemSearch__result--current[aria-selected="true"] {
-  box-shadow: inset 3px 0 0 #F79639, inset 0 0 0 2px #F79639;
+  box-shadow: inset 3px 0 0 var(--pf-accent), inset 0 0 0 2px var(--pf-accent);
 }
 .CreatureSearch__open,
 .ItemSearch__open {
   font-weight: normal;
-  color: #F79639;
+  color: var(--pf-accent);
 }
 
 .CreatureSearch__name,
@@ -714,7 +711,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .CreatureSearch__meta,
 .ItemSearch__meta {
   font-size: 12px;
-  color: #888;
+  color: var(--pf-muted);
   margin-top: 2px;
 }
 
@@ -723,7 +720,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   display: block;
   font: inherit;
   font-size: 12px;
-  color: #f79639;
+  color: var(--pf-accent);
   margin-top: 2px;
   padding: 0;
   border: 0;
@@ -735,14 +732,14 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 .CreatureSearch__alternate:focus-visible,
 .ItemSearch__alternate:focus-visible {
-  outline: 2px solid #F79639;
+  outline: 2px solid var(--pf-accent);
   outline-offset: 2px;
 }
 
 .CreatureSearch__status,
 .ItemSearch__status {
   padding: 8px 12px;
-  color: #888;
+  color: var(--pf-muted);
   font-size: 13px;
 }
 
@@ -758,22 +755,22 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .EditionToggle__option {
   flex: 1;
   padding: 6px 10px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px 0 0 4px;
-  background: #1a1a1a;
-  color: #aaa;
+  background: var(--pf-field);
+  color: var(--pf-muted);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .EditionToggle__option + .EditionToggle__option { border-left: 0; border-radius: 0 4px 4px 0; }
 .EditionToggle__option[aria-pressed="true"] {
-  background: #F79639;
-  border-color: #F79639;
-  color: #1a1a1a;
+  background: var(--pf-fill);
+  border-color: var(--pf-fill);
+  color: var(--pf-on-fill);
   font-weight: bold;
 }
-.EditionToggle__option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; position: relative; }
+.EditionToggle__option:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; position: relative; }
 
 /* LabCreatureSearch's My creatures / Community tabs (its list uses CreatureSearch's classes). */
 .LabCreatureSearch__tabs {
@@ -785,19 +782,19 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .LabCreatureSearch__tab {
   flex: 1;
   padding: 6px 10px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #aaa;
+  background: var(--pf-field);
+  color: var(--pf-muted);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
 .LabCreatureSearch__tab[aria-pressed="true"] {
-  background: #F79639;
-  border-color: #F79639;
-  color: #1a1a1a;
+  background: var(--pf-fill);
+  border-color: var(--pf-fill);
+  color: var(--pf-on-fill);
   font-weight: bold;
 }
 
@@ -806,7 +803,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   padding: 0;
   border: none;
   background: none;
-  color: #F79639;
+  color: var(--pf-accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -841,20 +838,20 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #888;
+  color: var(--pf-muted);
 }
 .CreatureSearch__level-input,
 .ItemSearch__level-input {
   width: 4.5em;
   padding: 5px 6px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #e0e0e0;
+  background: var(--pf-field);
+  color: var(--pf-text);
   font-size: 13px;
 }
 .CreatureSearch__level-dash,
-.ItemSearch__level-dash { color: #888; }
+.ItemSearch__level-dash { color: var(--pf-muted); }
 
 .CreatureSearch__filter,
 .ItemSearch__filter {
@@ -874,10 +871,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   flex: 1;
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #e0e0e0;
+  background: var(--pf-field);
+  color: var(--pf-text);
   font-size: 13px;
 }
 
@@ -891,10 +888,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   align-items: center;
   gap: 4px;
   padding: 2px 6px;
-  background: #3a2a12;
-  border: 1px solid #f79639;
+  background: var(--pf-chosen);
+  border: 1px solid var(--pf-accent);
   border-radius: 12px;
-  color: #f79639;
+  color: var(--pf-accent);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -904,7 +901,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   padding: 0;
   border: none;
   background: none;
-  color: #f79639;
+  color: var(--pf-accent);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -915,10 +912,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   flex: 1;
   min-width: 80px;
   padding: 4px 6px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #e0e0e0;
+  background: var(--pf-field);
+  color: var(--pf-text);
   font-size: 13px;
   outline: none;
 }
@@ -931,8 +928,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   right: 0;
   z-index: 5;
   margin-top: 2px;
-  background: #1a1a1a;
-  border: 1px solid #555;
+  background: var(--pf-field);
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
   max-height: 180px;
   overflow-y: auto;
@@ -947,7 +944,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 .CreatureSearch__chip-option:hover,
 .ItemSearch__chip-option:hover {
-  background: #333;
+  background: var(--pf-hover);
 }
 
 /* TemplatePicker — library control for applying/stacking templates.
@@ -955,7 +952,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .TemplatePicker {
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #2a2a2a;
+  background: var(--pf-card);
   border-radius: 6px;
 }
 
@@ -971,10 +968,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .TemplatePicker__select {
   min-width: 0; /* narrower than its longest option on a phone */
   padding: 4px 8px;
-  border: 1px solid #555;
+  border: 1px solid var(--pf-edge);
   border-radius: 4px;
-  background: #1a1a1a;
-  color: #e0e0e0;
+  background: var(--pf-field);
+  color: var(--pf-text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -991,8 +988,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  background: #f79639;
-  color: #1a1a1a;
+  background: var(--pf-fill);
+  color: var(--pf-on-fill);
   border-radius: 3px;
   font-size: 12px;
   font-weight: bold;
@@ -1006,7 +1003,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 
 .TemplatePicker__remove:focus-visible {
-  outline-color: #1a1a1a; /* the shared ring is the tag's own orange */
+  outline-color: var(--pf-on-fill); /* the shared ring is the tag's own orange */
   outline-offset: -3px; /* inside the tag, not on the dark panel */
 }
 
@@ -1017,14 +1014,14 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 
 .TemplatePicker__clear {
   font-size: 11px;
-  color: #888;
+  color: var(--pf-muted);
   cursor: pointer;
   margin-left: 4px;
 }
 
 .TemplatePicker__error {
   margin-top: 6px;
-  color: #f88;
+  color: var(--pf-error);
 }
 
 @media (pointer: coarse) {
@@ -1047,15 +1044,15 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   display: flex;
   gap: 0.6rem;
   padding: 0.5rem 0.7rem;
-  background: #221d16;
-  border: 1px solid #3a332a;
-  border-left: 3px solid #3a332a;
+  background: var(--pf-card);
+  border: 1px solid var(--pf-line);
+  border-left: 3px solid var(--pf-line);
   border-radius: 0.25rem;
 }
 .Monster__variant--selectable { cursor: pointer; }
 .Monster__variant--selectable:hover {
-  border-color: #4d4437;
-  border-left-color: #b0a894;
+  border-color: var(--pf-line);
+  border-left-color: var(--pf-edge);
 }
 .Monster__variant--selectable:focus-visible {
   outline: 2px solid var(--pf-accent);
@@ -1064,7 +1061,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .Monster__variant--selected {
   background: rgba(247, 150, 57, 0.12);
   border-color: rgba(247, 150, 57, 0.45);
-  border-left-color: #F79639;
+  border-left-color: var(--pf-accent);
 }
 /* the ○ / ● selection dot */
 .Monster__variant-radio {
@@ -1073,16 +1070,16 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  border: 2px solid #b0a894;
+  border: 2px solid var(--pf-edge);
   position: relative;
 }
-.Monster__variant--selected .Monster__variant-radio { border-color: #F79639; }
+.Monster__variant--selected .Monster__variant-radio { border-color: var(--pf-accent); }
 .Monster__variant--selected .Monster__variant-radio::after {
   content: "";
   position: absolute;
   inset: 3px;
   border-radius: 50%;
-  background: #F79639;
+  background: var(--pf-fill);
 }
 .Monster__variant-main { flex: 1 1 auto; min-width: 0; }
 .Monster__variant-header {
@@ -1138,23 +1135,23 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 .ItemSlotPicker__name-label {
   font-weight: bold;
-  color: #f79639;
+  color: var(--pf-accent);
 }
 .ItemSlotPicker__name-input {
   min-width: 0; /* an input won't shrink below its own width otherwise */
   flex: 1;
   padding: 4px 8px;
-  background: #1a1a1a;
-  border: 1px solid #777;
+  background: var(--pf-field);
+  border: 1px solid var(--pf-edge);
   border-radius: 3px;
-  color: #e0e0e0;
+  color: var(--pf-text);
 }
 .ItemSlotPicker__filter {
   padding: 4px 8px;
-  background: #1a1a1a;
-  border: 1px solid #777;
+  background: var(--pf-field);
+  border: 1px solid var(--pf-edge);
   border-radius: 3px;
-  color: #e0e0e0;
+  color: var(--pf-text);
 }
 /* Caps the browse list so the resulting item (name, level, price) the consumer
    renders after the picker stays in view while choosing. */
@@ -1177,11 +1174,11 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 .ItemSlotPicker__empty {
   margin: 0;
-  color: #888;
+  color: var(--pf-muted);
   font-size: 13px;
 }
 .ItemSlotPicker__section {
-  border: 1px solid #2c261e;
+  border: 1px solid var(--pf-line);
   border-radius: 4px;
   padding: 0.4rem 0.6rem;
 }
@@ -1190,7 +1187,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #f79639;
+  color: var(--pf-accent);
 }
 .ItemSlotPicker__list {
   list-style: none;
@@ -1211,7 +1208,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .ItemSlotPicker__item-desc,
 .ItemSlotPicker__grade-price {
   font-size: 11px;
-  color: #999;
+  color: var(--pf-muted);
 }
 /* 24px target (WCAG 2.5.8); 44px on touch, below (after the base rule so it wins). */
 .ItemSlotPicker__price-mode {
@@ -1230,18 +1227,18 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .ItemSlotPicker__badge {
   font-size: 10px;
   text-transform: uppercase;
-  color: #c9a24b;
-  border: 1px solid #6a5a2a;
+  color: var(--pf-heading);
+  border: 1px solid var(--pf-edge);
   border-radius: 2px;
   padding: 0 4px;
 }
 .ItemSlotPicker__add,
 .ItemSlotPicker__apply-grade {
   padding: 2px 10px;
-  border: 1px solid #4a4030;
+  border: 1px solid var(--pf-line);
   border-radius: 3px;
-  background: #221d16;
-  color: #e0e0e0;
+  background: var(--pf-card);
+  color: var(--pf-text);
   cursor: pointer;
   font-size: 12px;
 }
@@ -1266,20 +1263,20 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 .ItemSlotPicker__constraints {
   margin: 0 0 0.3rem;
   font-size: 12px;
-  color: #bbb;
+  color: var(--pf-muted);
 }
 .ItemSlotPicker__spell-input:focus-visible,
 .ItemSlotPicker__spell-tradition:focus-visible,
 .ItemSlotPicker__name-input:focus-visible {
-  outline: 2px solid #F79639;
+  outline: 2px solid var(--pf-accent);
 }
 .ItemSlotPicker__spell-input {
   width: 100%;
   padding: 4px 8px;
-  background: #1a1a1a;
-  border: 1px solid #777;
+  background: var(--pf-field);
+  border: 1px solid var(--pf-edge);
   border-radius: 3px;
-  color: #e0e0e0;
+  color: var(--pf-text);
 }
 .ItemSlotPicker__spell-search {
   display: flex;
@@ -1292,10 +1289,10 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 .ItemSlotPicker__spell-tradition {
   padding: 4px 8px;
-  background: #1a1a1a;
-  border: 1px solid #777;
+  background: var(--pf-field);
+  border: 1px solid var(--pf-edge);
   border-radius: 3px;
-  color: #e0e0e0;
+  color: var(--pf-text);
 }
 .ItemSlotPicker__spell-note:not(:empty) {
   flex-basis: 100%;
@@ -1312,11 +1309,11 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   padding: 3px 8px;
   background: none;
   border: none;
-  color: #e0e0e0;
+  color: var(--pf-text);
   cursor: pointer;
 }
 .ItemSlotPicker__spell-option:hover {
-  background: #221d16;
+  background: var(--pf-card);
 }
 .ItemSlotPicker__stack {
   display: flex;
@@ -1328,8 +1325,8 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  background: #f79639;
-  color: #1a1a1a;
+  background: var(--pf-fill);
+  color: var(--pf-on-fill);
   border-radius: 3px;
   font-size: 12px;
   font-weight: bold;
@@ -1341,7 +1338,7 @@ button.Monster__trait:focus-visible { outline: 2px solid #fff; outline-offset: -
 }
 .ItemSlotPicker__clear {
   font-size: 11px;
-  color: #888;
+  color: var(--pf-muted);
   cursor: pointer;
   margin-left: 4px;
 }

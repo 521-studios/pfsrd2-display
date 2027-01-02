@@ -6,8 +6,8 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 
 const env = import.meta.env || {} // empty under node's test runner
-const authority = env.VITE_OIDC_AUTHORITY
-const clientId = env.VITE_OIDC_CLIENT_ID
+export const authority = env.VITE_OIDC_AUTHORITY
+export const clientId = env.VITE_OIDC_CLIENT_ID
 
 export const enabled = !!(authority && clientId)
 
@@ -17,6 +17,7 @@ const manager = enabled
       client_id: clientId,
       redirect_uri: `${window.location.origin}/auth/callback`,
       post_logout_redirect_uri: `${window.location.origin}/`,
+      silent_redirect_uri: `${window.location.origin}/auth/callback`, // quietSignIn's frame
       response_type: 'code',
       scope: 'openid', // auth-service adds offline_access, so a refresh token comes too
       loadUserInfo: true, // the email for the account menu
@@ -59,6 +60,24 @@ export async function getUser() {
   }
 }
 
+// Signed in at another 521 app (1lp8v)? Asked once per tab, behind the page and after it has loaded: a hidden frame goes
+// to auth-service and straight back with an answer, never to a login. A yes comes through onUserChange.
+// ponytail: asks for everyone signed out; a cookie all our sites can read (light-dark.md) could spare those never signed in.
+const ASKED = 'rr.quietSignIn'
+export async function quietSignIn() {
+  if (!manager) return
+  try {
+    if (sessionStorage.getItem(ASKED)) return
+    sessionStorage.setItem(ASKED, '1')
+    await manager.signinSilent()
+  } catch (e) {
+    if (e.error !== 'login_required') console.warn('quiet sign-in:', e.message)
+  }
+}
+// The frame's own page: hand the answer to the page around it, and draw nothing.
+export const inQuietFrame = () => window.parent !== window && window.location.pathname === CALLBACK_PATH
+export const answerQuietly = () => manager.signinSilentCallback()
+
 export function onUserChange(cb) {
   if (!manager) return () => {}
   const loaded = (u) => cb(u)
@@ -72,14 +91,4 @@ export function onUserChange(cb) {
     manager.events.removeUserUnloaded(gone)
     manager.events.removeAccessTokenExpired(gone)
   }
-}
-
-// auth-service's /account sections (TEAM.md common patterns), back to this page.
-export function accountLinks(returnTo) {
-  const url = `${authority}/account?${new URLSearchParams({ client_id: clientId, return_to: returnTo })}`
-  return [
-    { name: 'Account settings', href: url },
-    { name: 'Password and sign-in', href: `${url}#security` },
-    { name: 'API tokens', href: `${url}#tokens` },
-  ]
 }
