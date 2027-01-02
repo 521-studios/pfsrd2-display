@@ -1,6 +1,9 @@
 # pfsrd2-display
 
-Reusable React library for rendering Pathfinder 2e creature stat blocks from pfsrd2-data JSON.
+Reusable React library for rendering Pathfinder 2e creature stat blocks from pfsrd2-data JSON. `dev/` is also the public
+Rules Reference site.
+
+**New here? Read `docs/LANE.md` first**: what this repo owns, traps, checks before a merge and a release, what is waiting.
 
 ## Architecture
 
@@ -11,7 +14,7 @@ pfsrd2-display/
 │   ├── context/          # DisplayContext (onRoll, onLoadMonster, changedPaths)
 │   ├── shared/           # RollableText, Changed, Markdown, utils, patches
 │   ├── creatures/        # CreatureStatBlock router + V1_2/V1_3 renderers
-│   │   └── components/   # 34 presentational components (AC, Attack, Ability, etc.)
+│   │   └── components/   # Presentational components (AC, Attack, Ability, etc.)
 │   └── constants/        # PropTypes shapes
 ├── dev/                  # Development harness (Vite + React)
 │   ├── harness.jsx       # The open entry: stat blocks, templates, item and rules cards, sign-in
@@ -287,7 +290,7 @@ When `patches` is provided (merged `applied_patches` from the template API), mod
 
 ## Ported Components
 
-The 34 components in `src/creatures/components/` were extracted from `lets-roll/app/javascript/components/components/Monsters/PF2/`.
+Most components in `src/creatures/components/` were extracted from `lets-roll/app/javascript/components/components/Monsters/PF2/`.
 
 ## CSS Customization
 
