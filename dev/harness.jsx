@@ -29,7 +29,8 @@ import { BrandBand } from '@521studios/access'
 import '@521studios/access/header.css'
 import '@521studios/access/colors.css'
 import { showsLab, useSeen } from './seen.js'
-import * as auth from './auth.js'
+import * as oidc from './auth.js'
+import { useSignIn } from './useSignIn.js'
 import { togglePick, howMany, isFull, onlyOne, optionName, pickedOptions, withAnswer } from './picks.js'
 import { picksWithout, placeFor, replay, withPicks } from './stack.js'
 import OptionWords from './OptionWords.jsx'
@@ -1265,12 +1266,6 @@ function ShareLink() {
 }
 
 // --- App ---
-// Signing in from Monster Lab comes back to it (?mode=lab).
-const signInToLab = () => {
-  window.history.replaceState(null, '', '?mode=lab')
-  return auth.signIn()
-}
-
 // An open entry: creatures take templates, items take runes and spells, the rest is a card.
 function Entry({ entry, stack, onStackUsed, onOpen }) {
   // A link's templates belong to its own creature, and are put on once.
@@ -1280,31 +1275,24 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
 }
 
 function App() {
-  // h1hn.20.5: optional sign-in, read from storage.
-  const [user, setUser] = useState(undefined) // until we know
-  const [asking, setAsking] = useState(false) // for someone signed in at another app; the page doesn't wait for it
-  useEffect(() => {
-    const stop = auth.onUserChange(setUser)
-    const known = (u) => {
-      setUser(u)
-      if (u) return
-      setAsking(true)
-      auth.quietSignIn().then(() => setAsking(false))
-    }
-    auth.getUser().then(known, () => known(null))
-    return stop
-  }, [])
+  const { user, shown, notice, signIn, signOut } = useSignIn(oidc.auth)
+  // Signing in from Monster Lab comes back to it (?mode=lab).
+  const signInToLab = () => {
+    window.history.replaceState(null, '', '?mode=lab')
+    return signIn()
+  }
   const seen = useSeen(user)
   // Monster Lab needs the reference's sign-in, so it's there only where sign-in is, and for who can see it (04mpl.7).
-  const hasLab = auth.enabled && showsLab(seen, window.location.search)
+  const hasLab = oidc.enabled && showsLab(seen, window.location.search)
   const lab = useMemo(() => (hasLab ? (...args) => searchLab(user, ...args) : null), [user, hasLab])
 
   return (
     <>
-      <BrandBand app="rules-reference" authority={auth.authority} clientId={auth.clientId} seen={seen}
-        user={user ? { email: user.profile.email, picture: user.profile.picture } : asking ? undefined : user}
-        onSignIn={auth.enabled ? auth.signIn : undefined} onSignOut={auth.signOut} />
+      <BrandBand app="rules-reference" authority={oidc.authority} clientId={oidc.clientId} seen={seen}
+        user={shown && { email: shown.profile.email, picture: shown.profile.picture }}
+        onSignIn={oidc.enabled ? signIn : undefined} onSignOut={signOut} />
       <TooMany />
+      <div role="alert" className="too-many">{notice ? <p>{notice}</p> : null}</div>
       <LicenceContext.Provider value={LICENCE}>
         <RulesSearch
           Entry={Entry}
@@ -1455,10 +1443,10 @@ const styles = {
 
 // Back from auth-service: finish signing in, return to the page it started on, then render.
 async function start() {
-  if (auth.enabled && auth.inQuietFrame()) return auth.answerQuietly().catch((e) => console.warn('quiet sign-in:', e.message))
-  if (auth.enabled && window.location.pathname === auth.CALLBACK_PATH) {
+  if (oidc.enabled && oidc.inQuietFrame()) return oidc.answerQuietly().catch((e) => console.warn('quiet sign-in:', e.message))
+  if (oidc.enabled && window.location.pathname === oidc.CALLBACK_PATH) {
     try {
-      window.history.replaceState(null, '', await auth.completeSignIn())
+      window.history.replaceState(null, '', await oidc.completeSignIn())
     } catch (e) {
       console.error('sign-in failed', e) // a stale or replayed callback: carry on signed out
       window.history.replaceState(null, '', '/')

@@ -58,7 +58,7 @@ Monster Lab's creatures (monster-lab), applying a template or a rune (the data A
   seconds, the header's right side is empty.
 - **The quiet check needs this site to be allowed in a frame of its own.** A `frame-ancestors 'none'` or
   `X-Frame-Options: DENY` on it would stop the check without a word; `'self'` is fine.
-- **Tabs take turns to renew the sign-in** (`createRenew` in `dev/auth.js`), because a refresh token works once. Only
+- **Tabs take turns to renew the sign-in** (`renew` in `dev/auth.js`), because a refresh token works once. Only
   auth-service saying no signs someone out; with no connection they show as signed out until the next page load.
 - **The sign-in client and the API paths** come from `deploy.yml` at build time. A local build without
   `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` has no Sign in at all.

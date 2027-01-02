@@ -296,6 +296,10 @@ Most components in `src/creatures/components/` were extracted from `lets-roll/ap
 
 All visual elements use BEM-style class names under `.Monster__*`. Override in your app's CSS to customize appearance.
 
+The colors are `--pf-*` variables, each with a dark and a light value; the page's `color-scheme` picks one. An app with
+no light version must say `:root { color-scheme: dark; }`, or it gets the light colors. One with both says
+`light dark`. `data-pf-theme="light"` on any element forces light inside it.
+
 ### Core layout
 | Class | Purpose |
 |-------|---------|
