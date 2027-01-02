@@ -20,9 +20,9 @@ after(() => {
 
 const ANN = { profile: { sub: 'ann' } }
 // What the page knows once `auth` has answered what it can.
-async function page(auth) {
+async function page(auth, cameBackWithout) {
   const seen = {}, { warn } = console
-  const Page = () => { Object.assign(seen, useSignIn(all)); return null }
+  const Page = () => { Object.assign(seen, useSignIn(all, cameBackWithout)); return null }
   const all = { onUserChange: (cb) => { seen.change = cb; return () => {} }, quietSignIn: async () => {}, ...auth }
   const root = createRoot(document.body.appendChild(document.createElement('div')))
   console.warn = () => {}
@@ -65,6 +65,29 @@ describe('useSignIn', () => {
     const { seen, end } = await page({ getUser: async () => { throw new Error('blocked') } })
     assert.strictEqual(seen.shown, null)
     await end()
+  })
+
+  it('says that signing in failed beside Sign in, until they press it or are signed in', async () => {
+    let answer
+    const auth = { getUser: async () => null, quietSignIn: () => new Promise((done) => { answer = done }), signIn: async () => {} }
+    const { seen, end } = await page(auth, true)
+    assert.strictEqual(seen.failed, false) // auth-service may still say they're signed in
+    await act(async () => answer())
+    assert.strictEqual(seen.failed, true)
+    await act(async () => seen.signIn())
+    assert.strictEqual(seen.failed, false)
+    await end()
+
+    const later = await page({ getUser: async () => null }, true)
+    await act(async () => later.seen.change(ANN))
+    assert.strictEqual(later.seen.failed, false)
+    await act(async () => later.seen.change(null)) // signed out again: that's no failure
+    assert.strictEqual(later.seen.failed, false)
+    await later.end()
+
+    const fine = await page({ getUser: async () => null })
+    assert.strictEqual(fine.seen.failed, false)
+    await fine.end()
   })
 
   it('says when Sign in or Sign out didn’t reach auth-service', async () => {

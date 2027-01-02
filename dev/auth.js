@@ -40,6 +40,9 @@ export async function completeSignIn() {
   return returnPath(user.state)
 }
 
+// The way back of someone who pressed Cancel at the login: nothing failed (cou6w).
+export const cancelled = (search) => new URLSearchParams(search).get('error') === 'access_denied'
+
 // A same-origin path only ('/x?y', never '//host'), so replaceState can't throw on it.
 export const returnPath = (state) => (typeof state === 'string' && /^\/(?![/\\])/.test(state) ? state : '/')
 

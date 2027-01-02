@@ -34,6 +34,7 @@
        On a phone the search and its results scroll as one, and an open entry covers them. */
     #root { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
     .h5 { flex: none; } /* the shared header (@521studios/access) */
+    .signin-failed p { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--error); text-align: right; } /* under Sign in */
     .rules { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / clamp(320px, 27vw, 400px) minmax(0, 1fr); background: var(--panel); }
     .rules-bar { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
     .rules-row, .rules-types, .rules-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }

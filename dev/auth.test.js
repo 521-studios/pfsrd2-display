@@ -9,7 +9,7 @@ globalThis.window = dom.window
 globalThis.document = dom.window.document
 // Node 21+ ships a global navigator; Node 20 (CI) doesn't, and react-dom reads it.
 if (typeof navigator === 'undefined') globalThis.navigator = dom.window.navigator
-const { createAuth, inQuietFrame, returnPath } = await import('./auth.js')
+const { cancelled, createAuth, inQuietFrame, returnPath } = await import('./auth.js')
 
 after(() => {
   delete globalThis.window
@@ -25,6 +25,12 @@ describe('returnPath', () => {
   })
 })
 
+describe('cancelled', () => {
+  it('is only the login’s own word for it', () => {
+    assert.strictEqual(cancelled('?error=access_denied&state=x'), true)
+    for (const not of ['?error=server_error&state=x', '?code=x&state=x', '']) assert.strictEqual(cancelled(not), false)
+  })
+})
 
 // A promise-based stand-in for navigator.locks.
 const oneAtATime = () => {

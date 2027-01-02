@@ -1274,8 +1274,8 @@ function Entry({ entry, stack, onStackUsed, onOpen }) {
   return ITEMS.has(entry.type) ? <ItemDetail key={entryKey(entry)} item={entry} /> : <RulesDetail entry={entry} />
 }
 
-function App() {
-  const { user, shown, notice, signIn, signOut } = useSignIn(oidc.auth)
+function App({ signInFailed }) {
+  const { user, shown, notice, failed, signIn, signOut } = useSignIn(oidc.auth, signInFailed)
   // Signing in from Monster Lab comes back to it (?mode=lab).
   const signInToLab = () => {
     window.history.replaceState(null, '', '?mode=lab')
@@ -1291,6 +1291,7 @@ function App() {
       <BrandBand app="rules-reference" authority={oidc.authority} clientId={oidc.clientId} seen={seen}
         user={shown && { email: shown.profile.email, picture: shown.profile.picture }}
         onSignIn={oidc.enabled ? signIn : undefined} onSignOut={signOut} />
+      <div role="alert" className="signin-failed">{failed ? <p>Signing in didn’t work. Please try again.</p> : null}</div>
       <TooMany />
       <div role="alert" className="too-many">{notice ? <p>{notice}</p> : null}</div>
       <LicenceContext.Provider value={LICENCE}>
@@ -1443,15 +1444,17 @@ const styles = {
 
 // Back from auth-service: finish signing in, return to the page it started on, then render.
 async function start() {
+  let failed = false
   if (oidc.enabled && oidc.inQuietFrame()) return oidc.answerQuietly().catch((e) => console.warn('quiet sign-in:', e.message))
   if (oidc.enabled && window.location.pathname === oidc.CALLBACK_PATH) {
     try {
       window.history.replaceState(null, '', await oidc.completeSignIn())
     } catch (e) {
-      console.error('sign-in failed', e) // a stale or replayed callback: carry on signed out
+      console.error('sign-in failed', e) // a stale or replayed callback too: carry on signed out
+      failed = !oidc.cancelled(window.location.search)
       window.history.replaceState(null, '', '/')
     }
   }
-  createRoot(document.getElementById('root')).render(<App />)
+  createRoot(document.getElementById('root')).render(<App signInFailed={failed} />)
 }
 start()
