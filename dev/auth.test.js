@@ -1,5 +1,7 @@
 import { describe, it, after } from 'node:test'
 import assert from 'node:assert'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { JSDOM } from 'jsdom'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://display.example/?creature=x' })
@@ -58,6 +60,37 @@ const tab = (store, { refused, no } = {}, locks = oneAtATime()) => {
   }
   return { auth: createAuth(manager, locks), manager, calls, on }
 }
+
+// auth.js as the site has it, with sign-in set up: node's test runner has no import.meta.env.
+const built = async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('auth.js', import.meta.url))], bundle: true, format: 'esm', write: false,
+    define: { 'import.meta.env': JSON.stringify({ VITE_OIDC_AUTHORITY: 'https://auth.example', VITE_OIDC_CLIENT_ID: 'c' }) },
+  })
+  return import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}#${Math.random()}`)
+}
+
+describe('blocked site storage (eupk9)', () => {
+  it('leaves the page signed out, with no Sign in and nothing asked', async () => {
+    assert.strictEqual((await built()).enabled, true)
+    const blocked = { get() { throw new Error('blocked') }, configurable: true }
+    const real = Object.getOwnPropertyDescriptor(window, 'localStorage')
+    Object.defineProperty(window, 'localStorage', blocked)
+    Object.defineProperty(globalThis, 'sessionStorage', blocked)
+    try {
+      const { enabled, auth } = await built()
+      assert.strictEqual(enabled, false)
+      auth.onUserChange(() => {})()
+      assert.strictEqual(await auth.getUser(), null)
+      await auth.quietSignIn()
+      assert.strictEqual(document.querySelector('iframe'), null)
+    } finally {
+      if (real) Object.defineProperty(window, 'localStorage', real)
+      else delete window.localStorage
+      delete globalThis.sessionStorage
+    }
+  })
+})
 
 describe('renewing the sign-in', () => {
   const run = async (left, answers) => {

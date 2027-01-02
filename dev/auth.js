@@ -10,7 +10,11 @@ const env = import.meta.env || {} // empty under node's test runner
 export const authority = env.VITE_OIDC_AUTHORITY
 export const clientId = env.VITE_OIDC_CLIENT_ID
 
-export const enabled = !!(authority && clientId)
+// Null where the browser blocks this site's storage (eupk9): just reading it throws. A sign-in couldn't be kept
+// through the login and back, so there's no Sign in then either.
+const storage = (() => { try { return window.localStorage } catch { return null } })()
+
+export const enabled = !!(authority && clientId && storage)
 
 const manager = enabled
   ? new UserManager({
@@ -24,7 +28,7 @@ const manager = enabled
       loadUserInfo: true, // the email for the account menu
       requestTimeoutInSeconds: 5, // one that hangs would hold the lock in renew
       automaticSilentRenew: false, // renew does it, one tab at a time
-      userStore: new WebStorageStateStore({ store: window.localStorage }),
+      userStore: new WebStorageStateStore({ store: storage }),
     })
   : null
 
